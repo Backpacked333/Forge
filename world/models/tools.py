@@ -57,4 +57,4 @@ if len(sys.argv) > 1:
     mat('gold').node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.8, .55, .2, 1)
     for i, n in enumerate(('mill10', 'facemill', 'probe', 'drill', 'mill4')): bpy.data.objects[n].location.x = (i - 1) * .07
     c = bpy.data.objects['holder']; bpy.data.objects['holder'].location.x = -.07; bpy.data.objects['spindle'].location.x = -.07
-    sky(sys.argv[1]); shot('/tmp/claude-0/s/183803141104/scratchpad/w3/tools.png', (.02, -.42, .09), (.0, 0, .045), 50, (1000, 620), 32)
+    sky(sys.argv[1]); shot('/tmp/forge/w3/tools.png', (.02, -.42, .09), (.0, 0, .045), 50, (1000, 620), 32)

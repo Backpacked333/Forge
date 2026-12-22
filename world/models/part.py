@@ -68,8 +68,8 @@ export(OUT + '/part.glb')
 if len(sys.argv) > 2:
     for o in meshes(): o.hide_render = o.name != 'cracked'
     mat('machined').node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.75, .76, .77, 1); mat('machined').node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 1; mat('machined').node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .3
-    sky(sys.argv[2]); shot('/tmp/claude-0/s/183803141104/scratchpad/w3/old.png', (.1, -.16, .14), (.01, .0, .012), 60, (900, 560), 32)
+    sky(sys.argv[2]); shot('/tmp/forge/w3/old.png', (.1, -.16, .14), (.01, .0, .012), 60, (900, 560), 32)
     for o in meshes(): o.hide_render = o.name in ('cracked',)
     for o in meshes():
         if o.name not in ('mount', 'cracked'): o.location.z += .016
-    shot('/tmp/claude-0/s/183803141104/scratchpad/w3/new.png', (.1, -.16, .14), (.0, .0, .012), 60, (900, 560), 32)
+    shot('/tmp/forge/w3/new.png', (.1, -.16, .14), (.0, .0, .012), 60, (900, 560), 32)

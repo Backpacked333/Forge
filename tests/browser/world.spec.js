@@ -25,7 +25,9 @@ for (const id of scenes) {
     await open(page, id);
     await step(page, 30);
     expect(await contrast(page)).toBeGreaterThan(id === 'ridge' ? 12 : 30);
-    await expect(page.locator('#line')).not.toBeEmpty();
+    // Some scenes open on a silent beat, but nobody should wait five seconds for words.
+    for (let i = 0; i < 6 && !(await page.locator('#line').textContent()); i++) await step(page, 15);
+    await expect(page.locator('#line')).not.toBeEmpty({timeout: 1000});
     // The same acts have to be there for a keyboard.
     expect(await page.locator('#hands input, #hands button').count()).toBeGreaterThan(0);
     // The back of the card explains the scene.

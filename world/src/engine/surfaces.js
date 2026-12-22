@@ -14,7 +14,10 @@ const list={
  fracture:[0x9a9c9d,.85,.62,{bump:.9,scale:30}],concrete:[0x77746e,0,.78,{wear:.4,tint:.5,bump:.4,scale:.6}],wall:[0xa7a59d,0,.88,{tint:.3,bump:.3,scale:.8}],
  card:[0xa67a4a,0,.86,{tint:.2,bump:.2,scale:4}],yellow:[0xd8931a,0,.45,{wear:.4,tint:.25,scale:4}],red:[0xa11a12,0,.4,{wear:.3,tint:.2,scale:5}],blue:[0x173f80,0,.42,{wear:.3,tint:.2,scale:4}],
  white:[0xe2e2de,0,.5,{tint:.08,scale:3}],plastic:[0x1b1e20,0,.42,{wear:.3,scale:8}],wood:[0x7a5233,0,.66,{tint:.4,brush:.8,scale:2}],fabric:[0x27313d,0,.95,{tint:.3,bump:.8,scale:14}],skin:[0xb07c5c,0,.55,{tint:.1,scale:6}],
- lamp:[0xffffff,0,1,{glow:9}],lampLow:[0xffffff,0,1,{glow:1.6}],day:[0xffffff,0,1,{glow:1.5,glowColor:0xffa865}],screen:[0x050607,0,.12,{coat:1}]
+ lamp:[0xffffff,0,1,{glow:9}],lampLow:[0xffffff,0,1,{glow:1.6}],day:[0xffffff,0,1,{glow:1.5,glowColor:0xffa865}],screen:[0x050607,0,.12,{coat:1}],
+ arm:[0xd18a12,0,.4,{wear:.3,tint:.16,scale:4}],granite:[0x101113,0,.15,{wear:.25,tint:.5,scale:12}],
+ // The turbine and its village.
+ shellwhite:[0xcbcece,0,0.38,{wear:.35,tint:.10,scale:.35}],boxgreen:[0x526c5f,0,0.45,{wear:.4,tint:.2,scale:2}],tiles:[0x7c5242,0,0.85,{tint:.6,bump:.3,scale:.5}],plaster:[0xbcb3a4,0,0.9,{tint:.35,scale:.3}],stone:[0x958e84,0,0.92,{tint:.6,bump:.5,scale:.4}],timber:[0x5d4d40,0,0.85,{tint:.5,brush:.8,scale:.5}],brick:[0x8b5f4d,0,0.9,{tint:.6,scale:.5}],pane:[0x191d1f,0,0.07,{}],ironpaint:[0xadb1af,0,0.46,{wear:.22,tint:.3,bump:.16,scale:1.1}],gearsteel:[0x9e9b97,1,0.33,{wear:.55,tint:.25,brush:.4,scale:4}],motorgrey:[0x737c81,0,0.42,{wear:.4,tint:.2,scale:4}],plate:[0xadafb1,1,0.4,{wear:.5,tint:.3,bump:.4,scale:6}],paintwhite:[0xe1e1dd,0,0.5,{wear:.3,tint:.2,scale:9}],pot:[0xad813f,0,0.12,{coat:1}],alarm:[0xa01d16,0,0.18,{coat:1}],grease:[0x4d3c1f,0,0.16,{coat:1,scale:20}],glassfibre:[0xa2a08e,0,0.62,{wear:.4,tint:.35,bump:.7,brush:.5,scale:2.5}]
 };
 
 // Shared by every material: only one place is drawn at a time.
@@ -53,7 +56,8 @@ vec3 grimeAt(float s){vec3 p=gAt*s;return texture2D(grime,p.yz).rgb*gWeight.x+te
 // Bend a normal by a height whose screen derivatives are known.
 vec3 bend(vec3 n,vec2 dh,float facing){
  vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,n),r2=cross(n,sx);float det=dot(sx,r1)*facing;
- return normalize(abs(det)*n-sign(det)*(dh.x*r1+dh.y*r2));
+ // Seen exactly edge-on there is nothing to divide by, so keep the plain normal.
+ vec3 k=abs(det)*n-sign(det)*(dh.x*r1+dh.y*r2);float L=length(k);return L>0.&&L<1e20?k/L:n;
 }
 // A ripple of height amp and phase p. When it gets finer than a pixel it stops
 // being a shape and becomes roughness, as it does on real metal.
@@ -86,9 +90,11 @@ export function surface(name,extra={}){
  m.name=base;dress(m,o);cache.set(key,m);return m
 }
 export function dress(m,o={}){
- const wear=o.wear||0,tint=o.tint||0,bump=o.bump||0,brush=o.brush||0,scale=o.scale||4,f=n=>Number(n).toFixed(5);
+ const wear=o.wear||0,tint=o.tint||0,bump=o.bump||0,brush=o.brush||0,scale=o.scale||4;
+ // The amounts are uniforms, not constants, so two hundred materials can share a few programs.
+ const own={uWear:{value:new T.Vector4(wear,tint,bump,brush)},uGrain:{value:new T.Vector2(scale,o.markScale||1)}};
  m.onBeforeCompile=s=>{
-  Object.assign(s.uniforms,room,o.uniforms);
+  Object.assign(s.uniforms,room,own,o.uniforms);
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+vary+(o.vertexHead||''))
    .replace('#include <begin_vertex>',(o.vertex||'#include <begin_vertex>'))
    .replace('#include <project_vertex>',`#include <project_vertex>
@@ -97,19 +103,19 @@ export function dress(m,o={}){
      p=instanceMatrix*p;
     #endif
     vSpot=(modelMatrix*p).xyz;vOwn=${o.world?'vSpot':'transformed'};vOwnN=${o.flatOwn?'vec3(0.,1.,0.)':'objectNormal'};}`);
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n#define MARK '+f(o.markScale||1)+'\n'+helpers.replace(vary,vary+(o.fragmentHead||'')))
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec4 uWear;uniform vec2 uGrain;\n#define MARK uGrain.y\n'+helpers.replace(vary,vary+(o.fragmentHead||'')))
    .replace('#include <envmap_physical_pars_fragment>',readEnv)
    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
     gAt=vOwn;gWeight=pow(abs(normalize(vOwnN+1e-5)),vec3(6.));gWeight/=dot(gWeight,vec3(1.));
-    vec3 g1=grimeAt(${f(scale)}),g2=grimeAt(${f(scale*.23)});
-    roughnessFactor=clamp(roughnessFactor*(1.+${f(wear)}*(g1.r+g2.r-1.)*1.6)+${f(wear*.22)}*g1.g+${f(brush*.12)}*(g1.b-.5),.05,1.);
-    diffuseColor.rgb*=1.+${f(tint)}*(g2.r*1.3+g1.r*.7-1.);`)
+    vec3 g1=grimeAt(uGrain.x),g2=grimeAt(uGrain.x*.23);
+    roughnessFactor=clamp(roughnessFactor*(1.+uWear.x*(g1.r+g2.r-1.)*1.6)+uWear.x*.22*g1.g+uWear.w*.12*(g1.b-.5),.05,1.);
+    diffuseColor.rgb*=1.+uWear.y*(g2.r*1.3+g1.r*.7-1.);`)
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-    ${bump||brush?`{float h=(g1.r*${f(bump)}+g1.b*${f(brush*.35)})*${f(.0011/scale*8)};normal=bend(normal,vec2(dFdx(h),dFdy(h)),faceDirection);}`:''}
+    ${bump||brush?`{float h=(g1.r*uWear.z+g1.b*uWear.w*.35)*(.0088/uGrain.x);normal=bend(normal,vec2(dFdx(h),dFdy(h)),faceDirection);}`:''}
     ${o.marks?marks:''}${o.fragment||''}`)
    .replace('#include <lights_fragment_maps>',lightChunk);
  };
- m.customProgramCacheKey=()=>JSON.stringify([wear,tint,bump,brush,scale,o.marks,o.markScale,o.world,o.key||'']);
+ const key=JSON.stringify([!!(bump||brush),!!o.marks,!!o.world,!!o.flatOwn,o.key||'',o.vertexHead,o.vertex,o.fragmentHead,o.fragment]);m.customProgramCacheKey=()=>key;
  return m
 }
 // Baked light replaces the diffuse half of the surroundings. Where little light

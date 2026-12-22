@@ -83,7 +83,7 @@ if 'look' in sys.argv:
         if o.name in ('cracked', 'outer', 'inner', 'cage') or o.name.startswith('ball'): o.hide_render = True
     m = mat('machined').node_tree.nodes['Principled BSDF'].inputs; m['Base Color'].default_value = (.8, .81, .82, 1); m['Metallic'].default_value = 1; m['Roughness'].default_value = .28
     b = box((.116, .092, .006), (0, 0, -.0052), 'alu', .0003)
-    shot('/tmp/claude-0/s/183803141104/scratchpad/w3/in1.png', (.2, -.34, .2), (0, 0, -.01), 42, (900, 540), 20, exposure=.3); shot('/tmp/claude-0/s/183803141104/scratchpad/w3/in2.png', (-.05, -.5, .42), (.0, .1, -.05), 20, (900, 540), 20, exposure=.3)
+    shot('/tmp/forge/w3/in1.png', (.2, -.34, .2), (0, 0, -.01), 42, (900, 540), 20, exposure=.3); shot('/tmp/forge/w3/in2.png', (-.05, -.5, .42), (.0, .1, -.05), 20, (900, 540), 20, exposure=.3)
 else:
     size = 2048 if 'final' in sys.argv else 1024
     panorama(OUT + '/inside.hdr', (0, 0, .05), 1024, 96); lightmap(room, OUT + '/inside-light.webp', size, 256)

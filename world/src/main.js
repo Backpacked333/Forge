@@ -15,16 +15,21 @@ const rend=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-per
 rend.toneMapping=T.AgXToneMapping;rend.shadowMap.enabled=true;rend.shadowMap.type=T.PCFShadowMap;
 rend.info.autoReset=false;
 const post=makePost(rend),eye=makeCamera(),born=performance.now();
+// Programs are built for the picture they will be drawn into. Without this three
+// builds a second set for the bare canvas that nothing ever uses.
+const build=rend.compileAsync.bind(rend);rend.compileAsync=(...a)=>{const was=rend.getRenderTarget();rend.setRenderTarget(post.target);try{return build(...a)}finally{rend.setRenderTarget(was)}};
+// Reading back each program's log makes the page wait for the driver, so only do it when testing.
+rend.debug.checkShaderErrors=q.has('still')||q.has('check');
 let scale=1,fine=true;const fit=()=>{const d=Math.min(devicePixelRatio,small?1.8:1.6,Math.sqrt(3.6e6/innerWidth/innerHeight))*scale;rend.setSize(Math.round(innerWidth*d),Math.round(innerHeight*d),false)};fit();addEventListener('resize',fit);
 
 // Things the visitor decided, kept from scene to scene.
 const store={stamps:{},opened:{},heard:{},door:null};
 const made=new Map(),order=scenes.map(s=>s.id),main=scenes.filter(s=>!s.door);
-let now=null,here=null,turn=1,time=0,touched=performance.now(),busy=false,done=0,film=false;
+let now=null,here=null,turn=1,time=0,busy=false,done=0,film=false;
 const hub=new T.Vector2(.5,.5),v3=new T.Vector3();
 
 // Words --------------------------------------------------------------------
-function say(text,hint=''){const p=$('line');if(p.dataset.t===text)return void ($('hint').textContent=hint);p.dataset.t=text;p.classList.remove('in');void p.offsetWidth;p.textContent=text;p.classList.add('in');$('hint').textContent=hint;const v=here&&spoken(here.id,text);if(v&&!store.heard[v[0]]){store.heard[v[0]]=[here.id,v[1]];speak(v[0])}}
+function say(text,hint=''){const p=$('line');if(p.dataset.t===text)return void ($('hint').textContent=hint);p.dataset.t=text;p.classList.remove('in');void p.offsetWidth;p.innerHTML=esc(text).replace(/\w+(-\w+)+/g,'<span>$&</span>');p.classList.add('in');$('hint').textContent=hint;const v=here&&spoken(here.id,text);if(v&&!store.heard[v[0]]){store.heard[v[0]]=[here.id,v[1]];speak(v[0])}}
 const hint=t=>{$('hint').textContent=t};
 function stamp(text,id=here?.id){const fresh=store.stamps[id]!==text;store.stamps[id]=text;drawCard(fresh);if(fresh&&now?.sound)now.sound.hit([[64,.16,1],[140,.08,.5]],{gain:.4,snap:.5})}
 function finish(){if(done)return;done=performance.now();document.body.classList.add('done')}
@@ -52,25 +57,27 @@ const sync=()=>{for(const c of controls)if(c.type==='range'){const b=$('c-'+c.id
 $('hands').onsubmit=e=>e.preventDefault();
 
 // Moving between scenes ------------------------------------------------------
-const touch=()=>{touched=performance.now();if(film&&!busy)play(false)};let arrived=0;
+// Seconds without a touch, counted in frames so a slow load is not taken for a bored visitor.
+let quiet=0;const touch=()=>{quiet=0;if(film&&!busy)play(false)};let arrived=0;
 async function ready(id){
  if(!made.has(id))made.set(id,(async()=>{const d=scenes.find(s=>s.id===id),m=await d.load(),ch=channel();
-  const ctx={rend,small,still,eye,room,store,sound:ch,grime:await picture('grime.webp',false),say,hint,stamp:t=>stamp(t,id),done:finish,go,next:()=>go(after(id)),idle:()=>(performance.now()-Math.max(touched,arrived))/1000+(film?7:0),get film(){return film}};
+  const ctx={rend,small,still,eye,room,store,sound:ch,grime:await picture('grime.webp',false),say,hint,stamp:t=>stamp(t,id),done:finish,go,next:()=>go(after(id)),idle:()=>quiet+(film?7:0),get film(){return film}};
   const s=await m.make(ctx);s.sound=ch;s.def=d;s.shots??={};room.grime.value=ctx.grime;try{await rend.compileAsync(s.scene,eye.cam)}catch{}return s})().catch(e=>{made.delete(id);throw e}));
  return made.get(id)
 }
 const after=(id=here?.id)=>{const d=scenes.find(s=>s.id===id);if(d?.door)return 'doors';const k=main.findIndex(s=>s.id===id);return main[Math.min(main.length-1,k+1)].id},before=(id=here?.id)=>{const d=scenes.find(s=>s.id===id);if(d?.door)return 'doors';return main[Math.max(0,main.findIndex(s=>s.id===id)-1)].id};
-async function drop(keep){for(const [id,p] of made)if(!keep.includes(id)){made.delete(id);const s=await p.catch(()=>null);if(!s||s===now)continue;s.sound.end();s.scene.traverse(o=>{o.geometry?.dispose();for(const m of [o.material].flat())m?.lightMap?.dispose()});s.dispose?.()}}
+function free(s){s.sound.end();s.scene.traverse(o=>{o.geometry?.dispose();for(const m of [o.material].flat())m?.lightMap?.dispose()});s.dispose?.()}
+async function drop(keep){for(const [id,p] of made)if(!keep.includes(id)){made.delete(id);const s=await p.catch(()=>null);if(s&&s!==now)free(s)}}
 async function go(id){
- if(busy||id===here?.id||!order.includes(id))return;busy=true;touched=performance.now();const d=scenes.find(s=>s.id===id);
+ if(busy||id===here?.id||!order.includes(id))return;busy=true;const d=scenes.find(s=>s.id===id);
  try{
   document.body.classList.add('moving');const slow=setTimeout(()=>document.body.classList.add('loading'),350),next=await ready(id);clearTimeout(slow);
   if(now){if(now.leave&&!still)await now.leave(id);aim();post.keep=true;draw(1/60);hush(.25);now.sound.end();now.exit?.();made.delete(here.id);turn=still?0:0}
-  const from=here;now=next;here=d;done=0;arrived=performance.now();document.body.classList.remove('done','loading','moving');document.body.dataset.scene=id;cardOpen=false;document.body.classList.remove('card');eye.push=0;
+  const from=here,left=now;now=next;here=d;done=0;quiet=0;arrived=performance.now();document.body.classList.remove('done','loading','moving');document.body.dataset.scene=id;cardOpen=false;document.body.classList.remove('card');eye.push=0;
   eye.limit(next.limits||{});if(next.shots[next.start])eye.cut(next.shots[next.start]);room.boxed.value=0;room.grime.value??=null;say('');next.enter?.({from:from?.id});aim();
   drawControls();drawCard();drawRule();try{history.replaceState(null,'','#'+id)}catch{}
   document.title=d.name+' · FORGE World';
-  if(!q.has('still'))setTimeout(()=>{const a=after(id);drop([id,a,before(id)]);if(a!==id)ready(a).catch(()=>{})},1800)
+  if(!q.has('still'))setTimeout(()=>{if(left&&left!==now)free(left);if(here?.id!==id)return;const a=after(id);drop([id,a,before(id)]);if(a!==id)ready(a).catch(()=>{})},1800)
  }catch(e){console.error(e);document.body.classList.remove('loading','moving');hint('That scene did not load. Try again.')}finally{busy=false}
 }
 // Where the part is on screen, so the next place can open from there.
@@ -89,7 +96,7 @@ canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',
 let pull=0,lock=0;
 canvas.addEventListener('wheel',e=>{e.preventDefault();touch();const d=e.deltaY*(e.deltaMode?30:1);if(now?.wheel?.(d,false))return;if(performance.now()<lock)return;pull+=d;if(Math.abs(pull)>260){const f=pull>0;pull=0;lock=performance.now()+1300;go(f?after():before())}},{passive:false});
 setInterval(()=>{pull*=.6},120);
-addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;touch();if(e.key==='Tab')document.body.classList.add('keys');if(/INPUT|BUTTON|A/.test(document.activeElement?.tagName)&&/^(Arrow|Enter| )/.test(e.key))return;
+addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;touch();if(e.key==='Tab')document.body.classList.add('keys');if(/^(INPUT|BUTTON|A)$/.test(document.activeElement?.tagName)&&/^(Arrow|Enter| )/.test(e.key))return;
  if(now?.key?.(e)){e.preventDefault();sync();return}
  if(e.key==='ArrowRight'||e.key==='PageDown')go(after());else if(e.key==='ArrowLeft'||e.key==='PageUp')go(before());else if(e.key==='c')$('turnCard').click();else if(e.key==='m')$('sound').click();else if(e.key==='Escape'&&cardOpen)$('turnCard').click()});
 addEventListener('keyup',e=>{wake();now?.keyup?.(e)});
@@ -97,9 +104,9 @@ $('next').onclick=()=>{wake();go(after())};$('back').onclick=()=>{wake();go(befo
 $('sound').onclick=()=>{mute(sound.on);const b=$('sound');b.textContent=sound.on?'Sound on':'Sound off';b.setAttribute('aria-pressed',sound.on)};$('sound').textContent='Sound on';$('sound').setAttribute('aria-pressed',true);
 
 // Hands off: every scene acts itself out and the walk goes on, doors and all.
-function play(v){film=v;const b=$('film');b.textContent=v?'Stop playing':'Play it for me';b.setAttribute('aria-pressed',v);if(v){wake();touched=performance.now()-3000}}
+function play(v){film=v;const b=$('film');b.textContent=v?'Stop playing':'Play it for me';b.setAttribute('aria-pressed',v);if(v){wake();quiet=Math.max(quiet,3)}}
 $('film').onclick=()=>{const v=!film;film=false;play(v)};
-setInterval(()=>{if(!film||!here||busy||document.hidden||cardOpen)return;const t=performance.now(),k=order.indexOf(here.id);if(done&&t-done>7500||t-arrived>95000){if(k<order.length-1)go(order[k+1]);else play(false)}},500);
+setInterval(()=>{if(!film||!here||busy||document.hidden||cardOpen)return;const t=performance.now(),k=order.indexOf(here.id);if(done&&t-done>7500||t-arrived>(now.length||95)*1000){if(k<order.length-1)go(order[k+1]);else play(false)}},500);
 if(q.has('film'))play(true);
 
 // The rule along the bottom, and the full list -------------------------------
@@ -107,9 +114,8 @@ function drawRule(){
  const k=main.findIndex(s=>s.id===(here.door?'doors':here.id));
  $('rule').innerHTML=main.map((s,i)=>`<li class="${i<k?'past':i===k?'on':''}"><button type="button" data-go="${s.id}" ${i===k?'aria-current="step"':''}><span>${esc(s.name)}</span></button></li>`).join('');
  $('where').querySelector('span').textContent=`${here.act}: ${here.name}`;
- $('next').textContent=here.door?'Back to the street':k===main.length-1?'Start again':'Next: '+main[k+1].name;$('next').disabled=false;$('back').hidden=!k&&!here.door;
- if(k===main.length-1&&!here.door)$('next').onclick=()=>{wake();go(main[0].id)};else $('next').onclick=()=>{wake();go(after())};
- let act='';$('map').innerHTML=`<button type="button" id="filmToo">Play it for me</button>`+scenes.map(s=>`${s.act!==act?`<h2>${act=s.act}</h2>`:''}<button type="button" data-go="${s.id}" class="${s.door?'door':''}" ${s.id===here.id?'aria-current="page"':''}>${esc(s.name)}</button>`).join('')
+ const end=k===main.length-1&&!here.door;$('next').hidden=end;$('next').innerHTML=here.door?'Back to the street':end?'':`Next<span>: ${esc(main[k+1].name)}</span>`;$('back').hidden=!k&&!here.door;
+ let act='';$('map').innerHTML=`<button type="button" id="filmToo">Play it for me</button>`+scenes.map(s=>`${s.act!==act?`<h2>${act=s.act}</h2>`:''}<button type="button" data-go="${s.id}" class="${s.door?'door':''}" ${s.id===here.id?'aria-current="page"':''}>${esc(s.name)}</button>`).join('')+'<a href="credits.html">Who made what</a>'
 }
 document.addEventListener('click',e=>{if(e.target.id==='filmToo'){showMap(false);play(true);return}const b=e.target.closest?.('[data-go]');if(b){wake();showMap(false);go(b.dataset.go)}});
 const showMap=v=>{$('map').hidden=!v;$('where').setAttribute('aria-expanded',v)};$('where').onclick=()=>showMap($('map').hidden);
@@ -119,10 +125,10 @@ let last=performance.now(),slowFor=0,seen=0,ms=16;
 function draw(dt){
  room.clock.value=time;rend.info.reset();const f=now.focus?.(eye.cam)??eye.now.focus;post(now.scene,eye.cam,{focus:f,look:typeof now.look==='function'?now.look():now.look,time,turn,hub,fine})
 }
-function frame(dt){time+=dt;if(turn<1)turn=Math.min(1,turn+dt/1.5);now.update?.(dt,time);eye.update(dt,innerWidth/innerHeight);draw(dt)}
+function frame(dt){time+=dt;quiet+=dt;if(turn<1)turn=Math.min(1,turn+dt/1.5);now.update?.(dt,time);eye.update(dt,innerWidth/innerHeight);draw(dt)}
 // Slow machines get fewer pixels, then a simpler lens. Never fewer things.
 function pace(raw){ms+=(raw-ms)*.06;if(++seen<50||busy||document.hidden)return;if(ms>27){if(++slowFor>45){slowFor=0;seen=20;if(scale>.62)scale*=.84,fit();else if(fine)fine=false}}else slowFor=0}
-window.forge={go,store,eye,scenes,get s(){return now},get id(){return here?.id},step:(n,dt=1/30)=>{for(let i=0;i<n;i++){time+=dt;turn=Math.min(1,turn+dt/1.5);now.update?.(dt,time);eye.update(dt,innerWidth/innerHeight)}draw(dt)},touch,get busy(){return busy},ready:false,sound,rend};
+window.forge={go,store,eye,scenes,get s(){return now},get id(){return here?.id},step:(n,dt=1/30)=>{for(let i=0;i<n;i++){time+=dt;quiet+=dt;turn=Math.min(1,turn+dt/1.5);now.update?.(dt,time);eye.update(dt,innerWidth/innerHeight)}draw(dt)},touch,get busy(){return busy},ready:false,sound,rend};
 const first=q.get('scene')||location.hash.slice(1);await go(order.includes(first)?first:order[0]);
 if(q.get('shot'))eye.cut(now.shots[q.get('shot')]);if(q.get('t'))now.jump?.(+q.get('t'));
 if(!q.has('still')){rend.setAnimationLoop(t=>{const raw=t-last,dt=Math.min(.05,Math.max(0,raw/1000));last=t;if(now){frame(dt);pace(raw)}})}else frame(1/60);

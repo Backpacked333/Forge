@@ -1,0 +1,61 @@
+// What one cell is made of, sorted by who could make it. Every row is our own
+// estimate for a cell with three small five-axis mills; treat each as plus or
+// minus a quarter. Cost is what a builder pays. Screws and nuts are left out of
+// the piece count.
+//  A: this cell could cut it today. B: we could make it, with a foundry, a big
+//  mill, a sheet shop and a grinder beside it. C: bought, whoever builds the cell.
+// [key, name, who, kg, pieces, cost in $1,000]
+export const rows=[
+ ['cast','Beds, columns and saddles','B',11700,21,90],['skin','Doors, covers and trays','B',1950,360,57],['table','Tables and tilting bodies','B',690,12,21],
+ ['bracket','Brackets, mounts and housings','A',900,780,42],['rail','Guide rails and ball screws','C',570,72,48],['bearing','Bearings, seals and belts','C',135,450,21],
+ ['spindle','Spindle housings and shafts','B',135,18,12],['motor','Motors','C',600,36,54],['control','Controls, drives and cables','C',570,540,102],
+ ['sensor','Scales, probes and sensors','C',30,90,39],['fluid','Pumps, valves and hoses','C',660,270,36],['glass','Window glass and lamps','C',60,12,3],
+ ['arm','Robot arm castings','B',150,14,10],['drive','Robot motors, gears and control','C',230,120,45],['beam','Rail beams and frame','B',1900,20,16],
+ ['plate','Carriage plates and nests','A',180,40,8],['track','Robot rail guides and rack','C',320,30,22],['jaw','Vises, jaws and rest pads','A',260,90,24],
+ ['finger','Gripper body and fingers','A',14,24,6],['valve','Gripper cylinders and valves','C',6,14,4],['granite','Gauge base and frame','B',420,8,8],
+ ['holder','Gauge brackets and nest','A',25,24,5],['camera','Gauge camera and scales','C',15,20,28],['fence','Fence, gate and racks','B',850,90,14],
+ ['clip','Fence and rack brackets','A',40,80,4],['safety','Safety switches and computer','C',45,40,20],['air','Air compressor and tank','C',480,30,18],['cutter','Cutters and holders','C',60,90,24]
+].map(([key,name,who,kg,pieces,cost])=>({key,name,who,kg,pieces,cost}));
+const sum=(who,k)=>rows.reduce((a,r)=>a+(who.includes(r.who)?r[k]:0),0);
+export const whole={kg:sum('ABC','kg'),pieces:sum('ABC','pieces'),cost:sum('ABC','cost')};
+export const share=(who,k)=>sum(who,k)/whole[k];
+export const crate={kg:sum('C','kg'),pieces:sum('C','pieces'),cost:sum('C','cost')};
+export const byKey=Object.fromEntries(rows.map(r=>[r.key,r]));
+// Why, in about five words. Said when someone pulls out a piece they doubt.
+export const why={
+ cast:'Cast first, then milled flat',skin:'Cut, bent and welded sheet',table:'Cast, then turned and ground',bracket:'Cut from plate in minutes',
+ rail:'Ground straighter than we can',bearing:'Rounder than a mill can cut',spindle:'Turned, then ground round',motor:'Copper, magnets and thin steel',
+ control:'Chips come from chip plants',sensor:'Finer than it can measure',fluid:'Seals and coils, not blocks',glass:'Glass is poured, not cut',
+ arm:'Cast, then bored in line',drive:'Gears too fine to cut',beam:'Welded, then milled flat',plate:'Flat plate and some holes',track:'Ground and hardened by specialists',
+ jaw:'It cuts these every day',finger:'Small, simple, cut in minutes',valve:'Tiny seals and springs',granite:'Sawn stone, rubbed flat',holder:'Small brackets, easily cut',
+ camera:'Glass and chips again',fence:'Bent sheet and welded tube',clip:'Cut from offcuts',safety:'Certified parts, always bought',air:'Bought whole, with its papers',cutter:'Harder than anything it cuts',screw:'Cheaper by the thousand'};
+// Time. The pieces a cell can cut itself, on its own three mills, against the crate.
+export const each=40,busy=.86,mills=3;                       // minutes a piece (estimate), share of the day a mill cuts
+export const cutDays=sum('A','pieces')*each/60/mills/busy/24;
+export const crateWeeks=26;                                  // planning assumption: no published figure we would cite
+// Cells standing after some weeks, when every cell sends for one crate at a time.
+export const cellsAt=(week,most=8)=>Math.min(most,2**Math.floor(week/crateWeeks+1e-9));
+// Money is a second brake: years to double if each cell can spare this much a year
+// (assumption). Making a part still uses metal and mill hours, so only part of its cost is saved.
+export const spare=400;
+export const doubling=({A=true,B=true}={})=>Math.LN2*whole.cost*(1-(A?.25*share('A','cost'):0)-(B?.4*share('B','cost'):0))/spare;
+
+// How a piece leaves. e runs from 0 (built) to 1 (all apart). A piece waits for its
+// turn, moves along its own way out, goes a hair too far and settles.
+export const span=.3,over=.9;
+export const settle=x=>{const u=Math.min(1,Math.max(0,x))-1;return 1+(over+1)*u*u*u+over*u*u};
+export const gone=(e,order)=>settle((e*(1+span)-order)/span);
+// The same sum for the graphics card.
+export const goneGLSL=`float settle(float x){float u=clamp(x,0.,1.)-1.;return 1.+${(over+1).toFixed(3)}*u*u*u+${over.toFixed(3)}*u*u;}float gone(float e,float o){return settle((e*${(1+span).toFixed(3)}-o)/${span.toFixed(3)});}`;
+// Into the crate: big things first, each set down where the pile is lowest, turned
+// if that helps it fit. boxes are [w,h,d] full sizes, floor is [length,depth].
+// Returns the middle of each box, crate corner at 0,0, and how high the pile got.
+export function pack(boxes,[L,D],{cell=.05,tries=26,seed=7}={}){
+ const nx=Math.round(L/cell),nz=Math.round(D/cell),top=new Float32Array(nx*nz),at=boxes.map(()=>null);let s=seed,high=0;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+ const order=boxes.map((b,i)=>i).sort((a,b)=>boxes[b][0]*boxes[b][1]*boxes[b][2]-boxes[a][0]*boxes[a][1]*boxes[a][2]);
+ for(const i of order){const [w,h,d]=boxes[i],cx=Math.min(nx,Math.max(1,Math.ceil(w/cell))),cz=Math.min(nz,Math.max(1,Math.ceil(d/cell)));let best=1e9,bx=0,bz=0;
+  for(let t=0;t<tries;t++){const x=Math.floor(rnd()*(nx-cx+1)),z=Math.floor(rnd()*(nz-cz+1));let y=0;for(let a=x;a<x+cx;a++)for(let b=z;b<z+cz;b++)y=Math.max(y,top[a*nz+b]);if(y<best){best=y;bx=x;bz=z}}
+  for(let a=bx;a<bx+cx;a++)for(let b=bz;b<bz+cz;b++)top[a*nz+b]=best+h;high=Math.max(high,best+h);
+  const wide=Math.max(w,cx*cell),deep=Math.max(d,cz*cell);at[i]=[Math.min(L-w/2,bx*cell+wide/2),best+h/2,Math.min(D-d/2,bz*cell+deep/2)]}
+ return {at,high}
+}

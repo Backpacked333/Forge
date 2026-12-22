@@ -9,7 +9,8 @@ export const MM=.01;
 export async function makeInside(ctx){
  const [inside,kit,ops,lm,env]=await Promise.all([model('inside.glb'),model('tools.glb'),json('path.json'),light('inside-light.webp'),around(ctx.rend,'inside.hdr')]);
  const sc=new T.Scene();sc.environment=env.env;sc.environmentIntensity=1.25;sc.background=new T.Color(0x050607);
- const box=inside.scene;box.scale.setScalar(10);dressAll(box);sc.add(box);
+ // A copy, so two scenes can each have their own room.
+ const box=inside.scene.clone(true),parts={};box.scale.setScalar(10);dressAll(box);sc.add(box);box.traverse(o=>{if(o.name)parts[o.name]=o});
  box.traverse(o=>{if(!o.isMesh)return;const base=o.geometry.attributes.uv1;if(base){o.material=o.material.clone();const src=surface(o.material.name);o.material.onBeforeCompile=src.onBeforeCompile;o.material.customProgramCacheKey=src.customProgramCacheKey;o.material.lightMap=lm;o.material.lightMapIntensity=1.35}
   if(/lamp|day/.test(o.material.name))o.castShadow=false});
  // The lamp that throws the shadows. Its bounce is already in the bake.
@@ -94,7 +95,7 @@ export async function makeInside(ctx){
    dummy.position.copy(c.p);dummy.rotation.copy(c.r);dummy.scale.setScalar(c.s);dummy.updateMatrix();chips.setMatrixAt(n,dummy.matrix)}if(moved)chips.instanceMatrix.needsUpdate=true}
  // The lamp FORGE thinks with. It points at whatever is being looked at.
  const lamp=new T.SpotLight(0xffc98f,0,0,.17,.55,2);lamp.position.set(3.6,3.4,3.2);sc.add(lamp,lamp.target);const lampTo=new T.Vector3(),L={on:0,at:lampTo,power:150};
- return {scene:sc,box,parts:inside.parts,kit,S,stock,metal,foot,run,ops,R,L,key,warm,rake,head,spin,spindle,holder,bits,chips,throwChip,advance,restart,jump,pose,chipsOn,upload,
+ return {scene:sc,box,parts,kit,S,stock,metal,foot,run,ops,R,L,key,warm,rake,head,spin,spindle,holder,bits,chips,throwChip,advance,restart,jump,pose,chipsOn,upload,
   get time(){return time},get tip(){return tip},set tip(v){tip=v},get opNow(){return opNow},set opNow(v){opNow=v;show=''},get at(){return i},
   // Play up to the start of operation n, at whatever speed, and stop there.
   before(n){const k=run.moves.findIndex(m=>m.op===n);return k<0?run.total:run.moves[k].t},

@@ -42,7 +42,7 @@ export function makePost(rend){
  void main(){
   float depth=z(v);vec2 e=v-.5;
   vec3 c=vec3(texture2D(image,v+e*dot(e,e)*.0016).r,texture2D(image,v).g,texture2D(image,v-e*dot(e,e)*.0016).b);
-  float s=0.,w=.0001;for(int i=0;i<4;i++)for(int j=0;j<4;j++){vec2 q=v+(vec2(float(i),float(j))-1.5)*2./res;float k=exp(-abs(z(q)-depth)/depth*90.);s+=texture2D(shade,q).r*k;w+=k;}
+  float s=.0001,w=.0001;for(int i=0;i<4;i++)for(int j=0;j<4;j++){vec2 q=v+(vec2(float(i),float(j))-1.5)*2./res;float k=exp(-abs(z(q)-depth)/depth*90.);s+=texture2D(shade,q).r*k;w+=k;}
   float o=mix(1.,s/w,occlusion);c*=o;
   if(fog>0.)c=mix(c,fogColor,1.-exp(-depth*fog));
   vec4 b=texture2D(blurred,v);float r=abs(coc(depth))*res.y;c=mix(c,b.rgb,max(smoothstep(.7,2.6,r),b.a));
@@ -70,8 +70,8 @@ export function makePost(rend){
   for(let i=levels-2;i>=0;i--){grow.uniforms.image.value=from.texture;grow.uniforms.base.value=down[i].texture;grow.uniforms.texel.value.set(1/from.width,1/from.height);draw(grow,up[i]);from=up[i]}
   const u=grade.uniforms;lens.res.value.set(w,h);u.halo.value=from.texture;u.turn.value=turn;if(hub)u.hub.value.copy(hub);u.time.value=time;
   for(const k of ['exposure','bloom','vignette','grain','contrast','saturation','fog'])u[k].value=L[k];u.occlusion.value=fine?L.occlusion:0;u.fogColor.value.fromArray(L.fogColor);u.shadows.value.fromArray(L.shadows);u.lights.value.fromArray(L.lights);
-  draw(grade,render.keep?kept:null);if(render.keep){render.keep=false;flat.uniforms.image.value=kept.texture;draw(flat,null)}
+  u.past.value=render.keep?null:kept.texture;draw(grade,render.keep?kept:null);if(render.keep){render.keep=false;flat.uniforms.image.value=kept.texture;draw(flat,null)}
   rend.shadowMap.autoUpdate=auto;rend.setRenderTarget(null)
  }
- render.keep=false;return render
+ render.keep=false;render.target=rt;return render
 }
