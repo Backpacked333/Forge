@@ -2,7 +2,7 @@
 // where the sound has to follow the hand. Each scene gets its own channel, which
 // fades when the visitor leaves it.
 const at=new URL('assets/sound/',document.baseURI).href,files=new Map();
-let ctx=null,out=null,scene=null,on=true,noise=null;const waiting=[],listeners=new Set();
+let ctx=null,out=null,scene=null,on=true,noise=null;const waiting=[];
 export const state={get on(){return on},get live(){return ctx?.state==='running'}};
 export function wake(){
  if(!on)return;
@@ -11,8 +11,7 @@ export function wake(){
   noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);const d=noise.getChannelData(0);let s=1;for(let i=0;i<d.length;i++){s=(s*16807)%2147483647;d[i]=s/1073741823.5-1}}
  ctx.resume?.();out.gain.setTargetAtTime(.9,ctx.currentTime,.15);while(waiting.length)waiting.shift()()
 }
-export function mute(v){on=!v;if(!ctx){if(on)wake();return}if(on)wake();else out.gain.setTargetAtTime(0,ctx.currentTime,.06);for(const f of listeners)f(on)}
-export const heard=f=>listeners.add(f);
+export function mute(v){on=!v;if(!ctx){if(on)wake();return}if(on)wake();else out.gain.setTargetAtTime(0,ctx.currentTime,.06);}
 const file=name=>{if(!files.has(name))files.set(name,fetch(at+name+'.mp3').then(r=>{if(!r.ok)throw Error(name);return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).catch(()=>null));return files.get(name)};
 // One narrator, one sentence at a time. The room drops back while he speaks.
 let talk=null,turnOf=0;export const talking=()=>!!talk;

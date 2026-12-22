@@ -1,5 +1,4 @@
 // The journey, in order. Each scene is its own file, loaded when it is near.
-// seat says who owns the hard part: robots, machining or software.
 export const scenes=[
  {id:'ridge',name:'The turbine',short:'It stopped',act:'Stopped',load:()=>import('./ridge.js')},
  {id:'weeks',name:'Three weeks',short:'Weeks',act:'Stopped',load:()=>import('./weeks.js')},

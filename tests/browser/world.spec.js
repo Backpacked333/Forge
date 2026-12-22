@@ -73,6 +73,24 @@ test('breaking a cutter at night moves the finish time and shows which mill stop
   await expect(page.locator('#rows')).toContainText('of 50');
 });
 
+test('a slider stays under the finger while the buttons beside it change', async ({page}) => {
+  await open(page, 'weeks');
+  await step(page, 60);
+  const day = page.locator('#c-day'), box = await day.boundingBox(), y = box.y + box.height / 2;
+  await day.evaluate(e => { window.held = e; });
+  await page.mouse.move(box.x + 12, y);
+  await page.mouse.down();
+  for (let i = 1; i <= 6; i++) {
+    await page.mouse.move(box.x + 12 + (box.width - 24) * .9 * i / 6, y);
+    await step(page, 3);
+    await page.waitForTimeout(130);
+  }
+  const end = await day.evaluate(e => ({same: e === window.held, at: (e.value - e.min) / (e.max - e.min)}));
+  await page.mouse.up();
+  expect(end.same).toBe(true);
+  expect(end.at).toBeGreaterThan(.75);
+});
+
 test('Next and Back walk the scenes in order', async ({page}) => {
   await open(page, 'hold');
   await page.locator('#next').click();
