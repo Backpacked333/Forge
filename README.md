@@ -88,6 +88,8 @@ The project includes all generated examples and model weights. No Python setup i
 
 ## Deploy a copy
 
-Use `npm ci` followed by `npm run build` on a Node 22+ build host. Publish the contents of `dist/` at the web root with directory index support. Serve `.wasm` files as `application/wasm`. The hash routes share the same main page. Keep the `planning/` subdirectory and the asset tree intact.
+On Vercel, import the repository and choose **Deploy**. [vercel.json](vercel.json) holds the build settings. Choose `main` as the production branch.
+
+For any other static host, use `npm ci` followed by `npm run build` on a Node 22+ build host. Publish the contents of `dist/` at the web root with directory index support. Serve `.wasm` files as `application/wasm`. The hash routes share the same main page. Keep the `planning/` subdirectory and the asset tree intact.
 
 Preserve the [asset credits](src/assets/credits.txt), [CAD engine notices](src/assets/occt/NOTICE.txt) and [planning dependency notices](planning/notices/) when redistributing.
