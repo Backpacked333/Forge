@@ -24,5 +24,9 @@ for(const o of [{cells:1},{cells:2},{cells:2,provers:2},{cells:1,provers:2},{cel
  const s=start(400);let a;for(let h=0;h<168*8;h+=.25){if(h===168*4)a={...s};step(s,.25,o)}const want=flow(o),f={...o};
  near((s.came-a.came)/4,asked,.01,'a hundred a week');near((s.door+s.buffer-a.door-a.buffer)/4,(s.came-s.made-a.came+a.made)/4,1e-6,'nothing is lost');
  if(want.limit==='first')near((s.passed-a.passed)/4,passes(f.provers??1,f),.01,'first parts a week')}
+// The two shortcuts the picture takes: a person's hours spread over the day, and cells that
+// only turn while somebody is there. Both must come out at the same week.
+for(const [name,o,at] of [['even',{cells:1},()=>({cells:1,even:true})],['days only',{cells:2,provers:2,alone:false},s=>({cells:s.t%24>=9?0:2,provers:2})]]){
+ const s=start(400);let a;for(let h=0;h<168*8;h+=.25){if(h===168*4)a={...s};step(s,.25,at(s))}near((s.made-a.made)/4,flow(o).made,.6,name+', orders a week')}
 const [lo,hi]=could();near(lo,.78,.005,'45 of 50, lowest true rate');near(hi,.97,.005,'45 of 50, highest true rate');
 console.log('Hall: 1 first-part mill passes 63 designs a week, so 100 leave 37 behind. Two of each: '+money(flow({cells:2,provers:2}).profit)+' a year.');

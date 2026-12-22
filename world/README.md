@@ -11,6 +11,8 @@ One broken part, followed from a stopped wind turbine, through a mill that liste
 | `src/scenes/<id>.js` | One scene. Exports `make(ctx)` |
 | `src/sim/` | The arithmetic, with no drawing code. Tests run these files on their own |
 | `src/engine/` | Lens and film (`post.js`), surfaces, camera, loading, sound |
+| `src/engine/forge.js` | The FORGE stage: light, grid floor, marked places, lines that fill, ours in white and mint, theirs in graphite |
+| `src/engine/plant.js` | The machines of the original hall, one call each |
 | `models/*.py` | Blender scripts that model every object and bake its light |
 | `src/voice.js` | What the narrator says, keyed by the line on screen. Recordings are in `assets/voice/` |
 | `credits.mjs` | Gathers `assets/CREDITS-*.md` into `/world/credits.html` |

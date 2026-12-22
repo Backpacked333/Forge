@@ -1,31 +1,29 @@
 // node world/tests/weeks.mjs
 import assert from 'node:assert/strict';
-import {counted,tracks,end,where,finished,worked,dust,turnsAt,hourAt,coast,sunDir,sunlit,light,open,cutMinutes,parts} from '../src/sim/weeks.js';
-import {say,sunAt,ready,sooner} from '../src/sim/facts.js';
+import {counted,runs,end,where,worked,spent,stretches,ahead,open,cutMinutes,parts} from '../src/sim/weeks.js';
+import {say,ready,sooner} from '../src/sim/facts.js';
 const near=(a,b,e=1e-6)=>assert.ok(Math.abs(a-b)<e,`${a} is not ${b}`);
 // The order: 11.5 days of waiting in 14.85, ready the third Friday.
 near(counted.waiting,11.5);near(counted.working,3.35);near(counted.days,14.85);near(counted.share,.774,.001);
-const [slow,fast]=tracks,s=say(end[0]),f=say(end[1]);
+const {slow,faster,forge}=runs,s=say(end.slow),q=say(end.faster),f=say(end.forge);
 assert.deepEqual([s.day,s.week,s.clock],['Friday',2,'15:48']);assert.deepEqual([f.day,f.week,f.clock],['Tuesday',0,'14:42']);near(ready.fast,30.7);near(sooner,17.05,.01);
-// Steps follow each other and nothing overlaps.
-for(const t of tracks){assert.equal(t.length,7);t.forEach((r,i)=>{assert.ok(r.from<=r.start&&r.start<r.end);if(i)near(r.from,t[i-1].end,1e-6)})}
-// Work only ever starts and ends in opening hours.
-for(const r of slow){assert.ok(open(r.start+.01)&&open(r.end-.01),r.key)}
-// The first run waits, the second does not until the van.
-assert.ok(where(1).waits);assert.ok(!where(.05,true).waits);assert.ok(where(20,true).waits);assert.equal(where(20,true).step.key,'ship');
+// A mill twice as fast is ready one day earlier, and no more.
+assert.deepEqual([q.day,q.week],['Thursday',2]);assert.ok(end.slow-end.faster>16&&end.slow-end.faster<25,end.slow-end.faster);
+for(const k of Object.keys(runs)){const t=runs[k];near(t.at(-1).end,end[k],.01);assert.equal(t.length,7);
+ // Steps follow each other and nothing overlaps.
+ t.forEach((r,i)=>{assert.ok(r.from<=r.start&&r.start<r.end);if(i)near(r.from,t[i-1].end,1e-6)});
+ // The stretches cover every hour once.
+ const l=stretches(k);near(l[0].from,0);l.forEach((x,i)=>{assert.ok(x.to>x.from);if(i)near(x.from,l[i-1].to)});const {on,off}=spent(end[k],k);near(on+off,end[k],.01)}
+// Work only ever happens in opening hours, and adds up to what was planned.
+for(const r of slow)assert.ok(open(r.start+.01)&&open(r.end-.01),r.key);
+for(const x of stretches('slow'))if(x.on)assert.ok(open(x.from+.01)&&open((x.from+x.to)/2)&&open(x.to-.01),JSON.stringify(x));
+near(spent(end.slow).on,counted.working*8,.01);near(worked(24*7),40);near(worked(end.slow),14.85*8,.01);
+// With nobody waiting, the only wait left is for the van.
+assert.ok(where(1).waits&&!where(.05,'forge').waits&&where(20,'forge').waits);assert.equal(where(20,'forge').step.key,'ship');near(spent(end.forge,'forge').off,12,.001);
 // The mill: 20 parts at 46 minutes, the same in both runs.
-near((fast[4].end-fast[4].start)*60/cutMinutes,parts,.05);near((worked(slow[4].end)-worked(slow[4].start))*60/cutMinutes,parts,.05);
-assert.equal(finished(end[0]),20);assert.equal(finished(fast[4].start+cutMinutes/60+.001,true),1);assert.equal(finished(slow[4].start-1),0);assert.ok(where(slow[4].start+.1).cutting&&!where(slow[4].start+1).cutting);
-near(worked(24*7),40);near(worked(end[0]),14.85*8,.01);
-// The sun: noon height and dusk as in the brief, and it moves left to right.
-near(sunAt(8).el,2.9,.15);near(sunAt(12).el,21.5,.1);near(sunAt(16).el,4.2,.15);assert.ok(sunAt(17).el<-4);
-let x=-9;for(let c=8;c<16.4;c+=.2){const d=sunDir(c);near(Math.hypot(...d),1);assert.ok(d[0]>x);x=d[0]}
-// The beam crosses the block on the bench (0.95 m up) for much of the day, never at night.
-const hours=[];for(let c=0;c<24;c+=.1)if(sunlit(0,.95,0,c))hours.push(c);assert.ok(hours.length*.1>2.5,String(hours.length));assert.ok(hours[0]>8&&hours.at(-1)<16.6);
-assert.ok(!sunlit(0,.95,0,3)&&!sunlit(0,.95,4,12)&&sunlit(0,3,-5.35,12));
-// Dragging: one turn is one day, there and back.
-for(const h of [0,3.3,17,40,205.5,439.8]){near(hourAt(turnsAt(h)),h,1e-6);near(turnsAt(h+24)-turnsAt(h),1,1e-6)}
-assert.ok(coast(9,.1,9)<=1.5);assert.ok(coast(1,1,1)<coast(1,1,8));
-assert.ok(dust(60)>dust(10)&&dust(slow[1].start+.1)<dust(slow[1].start-.1));
-assert.ok(light(12).sun>.9&&light(2).sun===0&&light(2).sky<.01);
-console.log('Three weeks: all sums hold. The sun is on the block from',hours[0].toFixed(1),'to',hours.at(-1).toFixed(1));
+near((forge[4].end-forge[4].start)*60/cutMinutes,parts,.05);near((worked(slow[4].end)-worked(slow[4].start))*60/cutMinutes,parts,.05);
+assert.ok(where(slow[4].start+.1).cutting&&!where(slow[4].start+1).cutting);
+// The queue: four orders ahead after two days' wait begins, fewer every day, none when the work starts.
+assert.equal(ahead(0),4);assert.equal(ahead(slow[0].start-20),1);assert.equal(ahead(slow[0].start-.01),0);assert.equal(ahead(slow[0].start+.01),0);assert.equal(ahead(slow[1].from+.01),3);assert.equal(ahead(5,'forge'),0);
+let was=9;for(let h=slow[4].from+.01;h<slow[4].start;h+=1){assert.ok(ahead(h)<=was);was=ahead(h)}
+console.log('Three weeks: all sums hold.',{ready:end,worked:spent(end.slow).on.toFixed(1),waited:spent(end.slow).off.toFixed(1)})

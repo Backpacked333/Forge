@@ -27,12 +27,13 @@ export function flow({cells=0,provers=1,repeats=0,plan=true,alone=true}={}){
  return {passed,ready,made,busy,atDoor:news-passed,atCells:ready-made,grows:asked-made,limit:news-passed>.5?'first':ready-made>.5?'cells':'',profit:yearOf(made,cells,provers,{plan}),dark:busy.filter(b=>b<.05).length}
 }
 // The same hall, an hour at a time. s: {t (hours), door, buffer, made}. The person
-// goes home; the cells and the door don't.
+// goes home; the cells and the door don't. even: true spreads the person's hours over the
+// day, for a clock that runs so fast that a day is a blink.
 export const start=(door=0)=>({t:0,door,buffer:0,made:0,passed:0,came:0});
 export function step(s,h,o){
- const {repeats=0,provers=1,cells=0}=o,day=s.t%24<shift,come=asked/hours*h,old=come*repeats;
+ const {repeats=0,provers=1,cells=0,even=false}=o,day=s.t%24<shift,come=asked/hours*h,old=come*repeats;
  s.t+=h;s.came+=come;s.door+=come-old;
- const p=Math.min(s.door,day?passes(provers,o)/watch*h:0);s.door-=p;s.passed+=p;s.buffer+=p+old;
+ const p=Math.min(s.door,even?passes(provers,o)/hours*h:day?passes(provers,o)/watch*h:0);s.door-=p;s.passed+=p;s.buffer+=p+old;
  const c=Math.min(s.buffer,cuts(cells,o)/hours*h);s.buffer-=c;s.made+=c;return s
 }
 // The first test: 50 orders, 45 out on the promised day. What that would tell us:

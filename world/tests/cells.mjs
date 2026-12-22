@@ -1,9 +1,9 @@
 // Thirty nights: the faults, the money, and where the cell fits, against the brief.
 import assert from 'node:assert/strict';
-import {calls,clean,cells,guide,month,count,best,payback,range,even,fits,spot,hall,list} from '../src/sim/calls.js';
+import {feeFor,visit,calls,clean,cells,guide,month,count,best,payback,range,even,fits,spot,hall,list} from '../src/sim/calls.js';
 const near=(a,b,t,m)=>assert.ok(Math.abs(a-b)<=t,`${m}: ${a.toFixed(3)}, not ${b}`);
 near(clean(),.732,.001,'clean nights');near(calls(),8,.05,'calls at the start');near(calls(best),2.2,.05,'chips and tools fixed');near(calls([...best,'drop']),1.6,.05,'and dropped parts');near(calls(['chip','nest']),3.9,.05,'two fixes');near(calls(['arm','air','probe']),7.9,.05,'the robot arm first');near(guide,10.1,.05,'eight faults, one night in twenty');
-near(cells(),3.7,.05,'cells a person at the start');near(cells(best),13.7,.1,'after');near(even,2.63,.01,'calls that use up the fee');near(payback(8),28,.6,'months at 8');near(payback(2.2),23,.6,'months at 2.2');
+near(cells(),3.7,.05,'cells a person at the start');near(cells(best),13.7,.1,'after');near(even,2.63,.01,'calls that use up the fee');assert.ok(visit.cost*8>feeFor&&visit.cost*2<feeFor,'eight visits eat the fee, two do not');near(payback(8),28,.6,'months at 8');near(payback(2.2),23,.6,'months at 2.2');
 const [lo,hi]=range();near(lo,.25,.02,'true rate, low end');near(hi,7.2,.05,'high end');
 // The month on show is an ordinary one, and only the dull fixes pass.
 assert.equal(count(month()),8);assert.equal(count(month(best)),2);assert.ok(count(month(['arm','air','probe']))>=7);

@@ -1,4 +1,4 @@
-import {slow} from './facts.js';
+import {slow,part} from './facts.js';
 // Make it near: who gets a part to a stopped machine first, and why.
 // Lengths in km, times in hours, places as [latitude, longitude].
 const R=6371.0088,rad=Math.PI/180;
@@ -10,6 +10,8 @@ export const apart=(a,b)=>{const p=(b[0]-a[0])*rad,l=(b[1]-a[1])*rad,h=Math.sin(
 export const make=8;
 // The ordinary shop's wait, from the same steps as every other page, in calendar hours.
 export const wait=slow.days*7/5*24;
+// Most of that wait the order lies still, between one person and the next.
+export const still=wait*slow.waiting/slow.days;
 // Door to door by air: 36 h to collect and send, 36 h for customs and delivery, the
 // flight at 850 km/h with a tenth more for the way round, 12 h if it changes planes.
 export const fly=d=>72+d*1.1/850+(d>2000?12:0);
@@ -19,12 +21,18 @@ export const byRoad=800,move=d=>d<=byRoad?road(d):fly(d);
 export const fileMs=d=>d*1.5/200;
 export const seaDays=km=>19+km/27.2/24;
 
-export const maker=[31.2,121.5];
+// The ordinary shop stands in Shanghai. For a place on the far side of the Earth from
+// there it stands in Stuttgart instead, so both ends of the flight can be seen.
+export const maker=[31.2,121.5],maker2=[48.8,9.2],from=pin=>apart(maker,pin)>13500?maker2:maker;
 // The first hundred places of a greedy cover over 18,840 cities of 20,000 people or
 // more (GeoNames): each new place is the one that brings the most people within 400 km.
 // It ignores borders and seas. It is arithmetic, not a plan, and none of them exists.
 export const places=[[30.9,117.8],[37.5,116.3],[51.9,4.5],[36.7,137.2],[29.4,75.7],[24.8,113.6],[21,75.6],[24.4,88.6],[40.1,124.4],[20.6,-100.4],[-23.2,-46.9],[40.7,-74],[39.8,30.5],[15.8,78],[7.6,6.2],[51.1,17],[31.3,32.3],[-6.9,107.5],[35.5,129.3],[35.4,-119],[29.6,106.6],[45.5,9.2],[53.4,-3],[35.5,44.4],[42.3,-83],[14.6,121.1],[25.4,81.8],[38.3,-0.5],[45.8,126.7],[32,112.1],[3.1,101.6],[6.3,-75.6],[48.5,35],[-27.8,29.9],[26.1,119.3],[9.9,78.1],[-34.6,-58.4],[27.7,68.9],[44.8,20.5],[37,35.3],[33.9,-5.5],[10.2,-68],[34,71.6],[32.7,-97.1],[8.5,124.6],[25.8,-80.2],[6.7,-1.6],[59.4,24.8],[40.9,14.3],[19.7,96.1],[-9.1,-78.6],[-19.9,-43.9],[-4.3,15.3],[18.5,-69.9],[36.4,6.6],[13.8,100.5],[13.7,-89.1],[47.2,27.6],[22.8,108.3],[-10.9,-37.1],[19.2,82.5],[10.9,106.8],[40.7,46.4],[-33.5,-70.6],[-7.7,114],[11.9,-15.6],[43.6,1.4],[-29.2,-51.2],[29.1,48.1],[25.1,55.3],[25.8,-100.3],[38.5,106.3],[35.2,-80.8],[10.3,9.8],[47.6,-122.3],[41.3,69.2],[55.7,12.6],[54.7,25.3],[23,72.6],[21.4,39.8],[25,102.7],[38.6,-90.2],[-0.2,-78.5],[33.4,-111.8],[40.6,22.9],[-18.9,-48.3],[-3.4,36.7],[45.6,-73.7],[-25.5,-54.6],[14.8,43],[3.9,11.5],[14.4,33.5],[-1.9,30.1],[43.1,141.3],[-32.9,151.8],[24.7,46.7],[43.4,83.2],[41.7,-4.7],[9,38.7],[38,58.4]];
-export const within={1:3.6,3:9.6,10:26.7,30:51.8,50:66.2,100:83.3};
+// The town each of them is nearest to, for a name to put on it.
+export const towns='Wuhu,Dezhou,Rotterdam,Toyama,Hisar,Shaoguan,Jalgaon,Rajshahi,Dandong,Queretaro,São Paulo,New York,Eskisehir,Kurnool,Okene,Wroclaw,Port Said,Bandung,Ulsan,Bakersfield,Chongqing,Milan,Liverpool,Kirkuk,Detroit,Manila,Allahabad,Alicante,Harbin,Xiangyang,Kuala Lumpur,Medellin,Dnipro,Newcastle,Fuzhou,Madurai,Buenos Aires,Sukkur,Belgrade,Adana,Meknes,Valencia,Peshawar,Dallas,Cagayan de Oro,Miami,Kumasi,Tallinn,Naples,Naypyidaw,Chimbote,Belo Horizonte,Kinshasa,Santo Domingo,Constantine,Bangkok,San Salvador,Iasi,Nanning,Aracaju,Nabarangpur,Bien Hoa,Ganja,Santiago,Situbondo,Bissau,Toulouse,Caxias do Sul,Kuwait City,Dubai,Monterrey,Yinchuan,Charlotte,Bauchi,Seattle,Tashkent,Copenhagen,Vilnius,Ahmedabad,Mecca,Kunming,St. Louis,Quito,Phoenix,Thessaloniki,Uberlandia,Arusha,Montreal,Foz do Iguacu,Hodeidah,Yaounde,Wad Madani,Kigali,Sapporo,Newcastle,Riyadh,Xinyuan,Valladolid,Addis Ababa,Ashgabat'.split(',');
+// The share of those city people, in percent, within reach (km) of the first n places.
+// By road that is about eight hours, so call it a day's drive.
+export const reach=400,share=[3.6,6.7,9.6,12.4,15.2,18,20.3,22.6,24.7,26.7,28.6,30.3,31.9,33.5,35,36.3,37.7,39,40.2,41.5,42.6,43.7,44.8,45.8,46.9,47.9,48.9,49.9,50.8,51.8,52.7,53.6,54.5,55.4,56.3,57.1,58,58.8,59.6,60.3,61,61.7,62.4,63,63.6,64.2,64.7,65.2,65.7,66.2,66.7,67.1,67.6,68,68.4,68.9,69.3,69.8,70.2,70.6,71,71.5,71.9,72.3,72.7,73.1,73.5,73.9,74.2,74.6,75,75.4,75.8,76.1,76.5,76.8,77.2,77.5,77.8,78.2,78.5,78.8,79.1,79.4,79.7,79.9,80.2,80.5,80.7,81,81.2,81.5,81.7,82,82.2,82.4,82.7,82.9,83.1,83.3];
 export function cover(cities,km,n,can=()=>true){
  // cities: [[lat,lon,people]]. Returns the places chosen and the share reached after each.
  const v=cities.map(([a,o])=>[Math.cos(a*rad)*Math.cos(o*rad),Math.cos(a*rad)*Math.sin(o*rad),Math.sin(a*rad)]),near=Math.cos(km/6371),all=cities.reduce((s,c)=>s+c[2],0),done=new Uint8Array(cities.length),may=cities.map((c,i)=>i).filter(i=>can(cities[i],i));
@@ -58,3 +66,5 @@ export const making=km=>wait/(wait+fly(km));
 export const sayTime=h=>h===Infinity?'not before November':h<1.5?'1 hour':h<36?`${Math.round(h)} hours`:`${Math.round(h/24)} days`;
 // Goes at one design before a season of 90 days is over, five days to try each one.
 export const tries=(days,season=90,test=5)=>Math.floor(season/(days+test));
+// The proof that travels back: one seat, measured in the shop that cut it. An example.
+export const proof={want:part.seat,got:42.011};

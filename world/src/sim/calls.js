@@ -3,14 +3,14 @@
 // N is nights between two events that need a person. Our own estimates.
 import {cellCase} from '../../../src/vision15.js';
 export const list=[
- {id:'chip',name:'A chip under the part',n:10,fix:'Air jets clear every pad'},
- {id:'nest',name:'A tangle round the tool',n:12,fix:'A camera looks at every tool'},
- {id:'cutter',name:'A broken cutter',n:15,fix:'A twin for every cutter'},
- {id:'drop',name:'A dropped part',n:40,fix:'Fingers that weigh what they hold'},
- {id:'gate',name:'The gate switch',n:60,fix:'A switch that checks twice'},
- {id:'air',name:'The air supply',n:200,fix:'A tank that holds an hour of air'},
- {id:'probe',name:'The probe battery',n:365,fix:'A battery that warns early'},
- {id:'arm',name:'The robot arm',n:1000,fix:'A better robot arm'}];
+ {id:'chip',name:'Chips under the part',n:10,fix:'Air jets blow every seat clean'},
+ {id:'nest',name:'Chips round the tool',n:12,fix:'A camera looks at every tool'},
+ {id:'cutter',name:'Broken cutter',n:15,fix:'A spare twin for every cutter'},
+ {id:'drop',name:'Dropped part',n:40,fix:'Fingers that feel the weight they hold'},
+ {id:'gate',name:'Gate switch',n:60,fix:'A switch that checks twice'},
+ {id:'air',name:'Air supply',n:200,fix:'A tank that holds an hour of air'},
+ {id:'probe',name:'Probe battery',n:365,fix:'A battery that warns early'},
+ {id:'arm',name:'Robot arm',n:1000,fix:'A better robot arm'}];
 export const nights=30,rarer=10,pass=2,best=['chip','nest','cutter'];
 export const chance=(fixed=[],hard=1)=>list.map(f=>(f.id==='cutter'?hard:1)/(f.n*(fixed.includes(f.id)?rarer:1)));
 export const clean=(fixed=[],hard=1)=>chance(fixed,hard).reduce((p,c)=>p*(1-c),1);
@@ -27,6 +27,7 @@ export function month(fixed=[]){const p=chance(fixed);return Array.from({length:
 export const count=m=>m.filter(Boolean).length;
 // Money. The price, the hours and the fee come from the page before this one.
 export const visit={cost:1500,lost:1950},fee=48000;
+export const feeFor=fee*nights/365;                      // what a customer pays us to look after it for thirty nights
 export const spent=perMonth=>perMonth*365/nights*visit.cost;
 export const even=fee/(365/nights*visit.cost);          // calls in 30 nights that use up the fee
 export function payback(perMonth){const c=cellCase(),p=perMonth/nights;return 1100000/(c.gain-250*p*visit.lost)*12}

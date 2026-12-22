@@ -12,19 +12,32 @@ export const plans=[
 export const ring={force:4000,radius:53.5,wall:9.2,tall:33,E:70000,floor:.1};
 export function squash({force,radius,wall,tall,E,floor}=ring){const I=tall*wall**3/12;return .149*force*radius**3/(E*I)/2*floor}
 // The jaws push the ring in along one line. The bore is cut round while it is
-// squeezed. Let go, and the bore springs back the other way.
-export const spring=squash(),shown=400;
+// squeezed. Let go, and the bore springs back the other way. Drawn `shown` times too big.
+export const spring=squash(),shown=250;
 export const oval=(angle,d=spring,times=1)=>d*times*Math.cos(2*angle);
-// Sag of the 3 mm plate if a vise pushed on its edges is not worked out here;
-// what matters is time. A laser follows every edge once and stops to pierce.
+// Could a gentler squeeze save it? The cutter pushes sideways with 905 N (the same cut
+// as in Hold) and steel on aluminium grips with 0.15 of the squeeze, once on each side.
+// The bore may be 97.000 mm, 0.020 more or less, so each side may move half of that.
+export const cut={push:905,friction:.15},bore={size:97,allow:.020},needs=cut.push/(2*cut.friction),may=bore.allow/2;
+export function squeezed(force){const moves=squash({...ring,force});return {moves,slips:force<needs,oval:moves>may,wide:bore.size+2*moves,narrow:bore.size-2*moves}}
+export const most=ring.force*may/spring;   // the hardest squeeze that still leaves the bore round enough
+// A thin sheet squeezed at its edges bows up. Push the edges `close` mm nearer and the
+// middle rises by the root of 3/8 of width times close (a shallow arc of the same length).
+export const sheet={wide:142,thick:3,close:4},rise=({wide,close}=sheet)=>Math.sqrt(.375*wide*close);
+// What matters for the 3 mm plate is time. A laser follows every edge once and stops to pierce.
 export function laserSeconds(loops,{feed=3000,pierce:hole=.8}={}){let mm=0;for(const l of loops)for(let i=0;i<l.length;i+=2){const j=(i+2)%l.length;mm+=Math.hypot(l[j]-l[i],l[j+1]-l[i+1])}return {mm,seconds:mm/feed*60+loops.length*hole}}
-// A shop with one programmer: 40 hours of planning a week, of which 12 are left.
-const c=softwareCase({shops:1});
-export const shop={before:40,after:Math.round(40-c.yearly/50),hours:c.yearly,value:c.value,price:c.price};
+// A shop with one programmer. Each new design takes 4 hours to plan; 7 in 10 of those are saved.
+export const week=40,perDesign=4;
+export function hours(designs=10){const c=softwareCase({shops:1,designs,hours:perDesign});return {before:designs*perDesign,after:designs*perDesign-c.yearly/50,saved:c.yearly/50,yearly:c.yearly,value:c.value,price:c.price}}
+const c=hours();
+export const shop={before:c.before,after:Math.round(c.after),hours:c.yearly,value:c.value,price:c.price};
 // Four mills, the same plan. The spread of each must fit inside the limit.
 export const limit=.025,mills=[.010,.012,.040,.008].map((spread,i)=>({name:'Plant '+(i+1),spread,fits:spread<limit}));
+export const fits=(l=limit)=>mills.map(m=>m.spread<l);
+// Where the parts from one mill land, as a share of half its spread. Always the same parts.
+export const parts=(plant,n=26)=>Array.from({length:n},(_,i)=>{const a=(i*2.39996+plant*1.7)%(2*Math.PI),r=i===0?1:Math.sqrt((i+.5)/n)*.96;return [Math.cos(a)*r,Math.sin(a)*r]});
 // Pass mark, and how sure 80 out of 100 would make us (exact 95% range).
 export const mark={pass:80,of:100};
 const choose=(n,k)=>{let s=0;for(let i=1;i<=k;i++)s+=Math.log((n-k+i)/i);return s};
 const atLeast=(k,n,p)=>{let s=0;for(let i=k;i<=n;i++)s+=Math.exp(choose(n,i)+i*Math.log(p)+(n-i)*Math.log(1-p));return s};
-export function sure(k=mark.pass,n=mark.of){const find=f=>{let a=1e-6,b=1-1e-6;for(let i=0;i<60;i++){const m=(a+b)/2;f(m)?b=m:a=m}return (a+b)/2};return [find(p=>atLeast(k,n,p)>.025),find(p=>1-atLeast(k+1,n,p)<.025)]}
+export function sure(k=mark.pass,n=mark.of){const find=f=>{let a=1e-6,b=1-1e-6;for(let i=0;i<60;i++){const m=(a+b)/2;f(m)?b=m:a=m}return (a+b)/2};return [find(p=>atLeast(k,n,p)>.025),k===n?1:find(p=>1-atLeast(k+1,n,p)<.025)]}

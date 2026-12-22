@@ -39,6 +39,10 @@ export function happens(b,F,weak=1){
  if(spring(b,F)*weak<1)return 'springs';
  return 'holds'
 }
+// The same four sums as answers: how many times over it grips and stands against the
+// push, how far the cutter passes above the jaws (mm), how oval the seat springs and
+// how oval it may be (thousandths of a millimetre).
+export const checks=(b,F,weak=1)=>({slide:slide(b,F)*weak,tip:tip(b,F)*1.15*weak,clear:block.strip-1-b,bend:oval(b,F),may:12.5*weak});
 // What FORGE asks for before it says yes: half the friction, 1 mm of clear air
 // over the jaw, and no more than 8 of the 25 ticks.
 export const margin=(b,F)=>Math.min(slide(b,F,2),tip(b,F),jaw(b,1),spring(b,F,8));
@@ -52,6 +56,8 @@ export function everyGrip(){
  return out
 }
 export const best=()=>everyGrip().reduce((a,g)=>g.margin>a.margin?g:a);
+// Would it still hold with oil on the jaws, which is half the friction?
+export const oily=g=>g.ends==='holds'&&slide(g.b,g.F,2)*g.weak>=1;
 // Hard to rough, then half of it for the light last cuts, which push with 155 N.
 export const plan={bite:6.5,rough:8,finish:4};
 export const holdsFinish=(F=plan.finish)=>2*friction*F*1000/cut.finish;

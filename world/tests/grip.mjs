@@ -19,4 +19,7 @@ assert.equal(all.length,400);assert.ok(count('holds')>=54&&count('holds')<=66,co
 assert.ok(all.filter(q=>q.safe).every(q=>q.ends==='holds'));
 // The island is one piece: every grip that holds has a neighbour that holds.
 for(const q of all.filter(q=>q.ends==='holds'))assert.ok(all.some(r=>r.ends==='holds'&&r!==q&&Math.abs(r.i-q.i)<2&&Math.abs(r.j-q.j)<2),q.b+' '+q.F);
+// The four answers on the screen say the same as the outcome.
+for(const q of all){const c=g.checks(q.b,q.F,q.weak),bad=c.slide<1?'slides':c.tip<1?'tips':c.clear<=0?'hits':c.bend>c.may?'springs':'holds';assert.equal(bad,q.ends,q.b+' '+q.F)}
+const oiled=all.filter(g.oily).length;assert.ok(oiled>13&&oiled<count('holds'));console.log({oiled});
 console.log('grip ok')

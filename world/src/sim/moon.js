@@ -1,18 +1,15 @@
 // The Moon, in numbers: how late a message is, what a cutter does meanwhile, and
 // what the cold does to a seat. No drawing code.
 import {part} from './facts.js';
+export {part};
 export const light=299792.458;           // km a second, by definition
 export const far=384400;                 // km, average. https://science.nasa.gov/moon/facts
-export const range=[357000,407000];      // km. https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html
 export const there=far/light,back=2*there;  // 1.282 s one way, 2.564 s there and back
 export const earth=12742,moon=3475;      // km across
-export const wide=2*Math.atan(earth/2/far)*180/Math.PI; // how big the Earth looks from there, in degrees
 
-// The rail on the desk: everything a billion times smaller, light included.
-export const scale=1e9,mm=km=>km*1e6/scale;
-export const rail={earth:mm(earth),moon:mm(moon),gap:mm(far),light:mm(light)};
-// A message sent at 0. It goes out, then the picture of what it did comes home.
-export function pulse(t){if(t<0||t>=back)return {leg:0,at:t<0?0:1,home:t>=back};return t<there?{leg:1,at:t/there}:{leg:-1,at:2-t/there}}
+// The line in the control room, `gap` metres long, with the Earth and the Moon on it to
+// the same scale. A light on it that keeps to the scale takes the real time to cross.
+export const line=gap=>({gap,earth:earth/far*gap,moon:moon/far*gap,speed:light/far*gap});
 
 // The cut. Two teeth, 12,000 turns a minute, a tenth of a millimetre a tooth (assumed).
 export const cutter={teeth:2,rpm:12000,bite:.1};
@@ -22,7 +19,9 @@ export const onSpot=.04;                 // s, noticing within a turn and brakin
 // How far the cutter ploughs on, for a person this quick, 2.564 s away.
 export const plough=react=>Math.max(0,feed*(back+react));
 export const nick=feed*onSpot;           // 1.6 mm
-export const turns=react=>(back+react)*cutter.rpm/60;
+export const across=116;                 // mm from where it breaks to the far edge: the most it can ruin
+// Where the lost length comes from: the news on its way, the person, the STOP on its way.
+export const legs=react=>({news:feed*there,you:feed*Math.max(0,react),stop:feed*there});
 // One try. Both times are read off the same clock in front of the visitor.
 export function late(brokeAt,pressAt){const stopAt=pressAt+back,mm=Math.max(0,feed*(stopAt-brokeAt));return {stopAt,mm,early:pressAt<brokeAt,good:stopAt<=brokeAt,react:pressAt-brokeAt}}
 
@@ -46,7 +45,7 @@ export const slack=(seat,T,outer=part.bearing.most)=>seat-outer-closes(T);
 export const day=29.53;
 export const share=days=>Math.max(0,Math.cos(2*Math.PI*days/day));
 export const dark=day/4;                 // 7.4 days until a stuck panel is edge-on
+export const since=turned=>turned/2/Math.PI*day; // days it has been stuck, from how far the Sun has moved off
 
-// Weight and freight. A million dollars a kilogram is a 2019 planning figure.
-export const pull=1.62;                  // m/s2
+// Freight. A million dollars a kilogram is a 2019 planning figure.
 export const freight=1e6*part.grams/1000;

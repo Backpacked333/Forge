@@ -1,142 +1,120 @@
 import * as T from 'three';
 import {shotOf} from '../engine/camera.js';
-import {model} from '../engine/load.js';
-import {makeHall,makeCrowd,bays,fuse,fused} from './hallset.js';
-import {makeCloud,CRATE,reason} from './copy-pieces.js';
-import {keyDir} from './copy-studio.js';
-import {makeLand} from './copy-land.js';
-import {share,crate,byKey,crateWeeks,cutDays,cellsAt} from '../sim/copy.js';
-
-// A factory that makes factories. One cell is pulled apart and asked which of its
-// own pieces it could make. What it can't make fills one crate, and that crate sets
-// the pace: one hall fills no faster than crates arrive.
-const V=(...a)=>new T.Vector3(...a),clamp=T.MathUtils.clamp,damp=T.MathUtils.damp,pct=x=>Math.round(x*100);
-const NAMES={screw:'A screw'},K=v=>'$'+Math.round(v)+',000';
+import {stage,mint,amber} from '../engine/forge.js';
+import {makeCloud,CRATEZ,MOST} from './copy-pieces.js';
+import {crates,floor,campus,place,middle} from './copy-hall.js';
+import {share,whole,crate,byKey,why,one,cutDays,cutWeeks,crateWeeks,step,full,cellsAt,cellAt,roundOf} from '../sim/copy.js';
+// A factory that makes factories. One FORGE cell comes apart in the air and every piece
+// says who could make it. Then the cell is copied: what it cuts itself is soon done, what
+// has to be bought comes in one crate, and the crate sets the pace. Weights, prices and
+// weeks are in sim/copy.js, and all of them are estimates.
+const {clamp,lerp,damp,smoothstep}=T.MathUtils,V=(...a)=>new T.Vector3(...a),pct=x=>Math.round(x*100)+'%',n0=v=>Math.round(v).toLocaleString('en-US'),kinds=['A','B','C'],weeks=v=>(v=Math.round(v))+(v===1?' week':' weeks'),days=v=>(v=Math.round(v))+(v===1?' day':' days');
+const WHO={A:['Cut here today','#35dfc0','Cut here'],B:['With bigger shops','#e6edf0','Bigger shops'],C:['Has to be bought','#ffa14a','Bought']};
+// Shares as whole numbers that add up to a hundred.
+const part=(k,q)=>k==='B'?(Math.round(share('AB',q)*100)-Math.round(share('A',q)*100))/100:share(k,q);
 export async function make(ctx){
- const {small,still,sound:snd}=ctx,[H,P,cloud,crowd]=await Promise.all([makeHall(ctx),model('hall-props.glb'),makeCloud(ctx),makeCrowd(8)]),sc=H.scene,u=cloud.uni,inside=new T.Group();
- inside.add(...sc.children.slice());sc.add(inside);const metal=fused(),part=n=>{const m=new T.Mesh(fuse(P.parts[n]),metal);m.castShadow=m.receiveShadow=true;return m};
- cloud.root.position.set(bays[0].x,0,bays[0].z);inside.add(cloud.root,crowd.root);crowd.count(8);const land=makeLand();land.g.visible=false;sc.add(land.g);
- // The crane waits at the far end, out of the way.
- for(const n of ['crane_bridge','crane_trolley']){const m=part(n);m.position.set(47,0,0);inside.add(m)}
- // Crates ----------------------------------------------------------------------
- const stencil=(()=>{const c=document.createElement('canvas');c.width=1024;c.height=384;const q=c.getContext('2d');q.fillStyle='#14110d';q.textAlign='center';q.font='800 150px Manrope,Arial';q.fillText('BOUGHT',512,150);q.font='700 84px Manrope,Arial';q.fillText('one crate, 3.8 t',512,280);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return new T.MeshBasicMaterial({map:t,transparent:true,opacity:.86,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2})})();stencil.color.setScalar(.6);
- const box=()=>{const g=new T.Group(),b=part('crate'),l=part('crate_lid');for(const s of [1,-1]){const w=new T.Mesh(new T.PlaneGeometry(2.3,.86),stencil);w.position.set(0,1.05,s*(CRATE[1]/2+.036));if(s<0)w.rotation.y=Math.PI;g.add(w)}g.add(b,l);l.position.y=CRATE[2];g.userData={lid:l};g.visible=false;inside.add(g);return g},first=box(),more=Array.from({length:6},box);
- // The board: how long it has been, and how many cells stand. --------------------
- const board=part('board');board.position.set(19.3,4.5,-12.9);inside.add(board);const bc=document.createElement('canvas');bc.width=1536;bc.height=672;const bq=bc.getContext('2d'),bt=new T.CanvasTexture(bc);bt.colorSpace=T.SRGBColorSpace;bt.anisotropy=8;const face=new T.Mesh(new T.PlaneGeometry(4.6,2.012),new T.MeshBasicMaterial({map:bt,toneMapped:false}));face.position.copy(board.position);inside.add(face);board.visible=face.visible=false;let bWas='';
- function flap(rows){const key=JSON.stringify(rows);if(key===bWas)return;bWas=key;bq.fillStyle='#0d0f10';bq.fillRect(0,0,1536,672);rows.forEach(([a,b],i)=>{const y=i*210+126,w=112;bq.font='600 86px Manrope,Arial';bq.textAlign='left';bq.textBaseline='middle';bq.fillStyle='#b9b6ac';bq.fillText(a,56,y);[...String(b)].forEach((ch,j,cs)=>{const x=1480-(cs.length-j)*w;bq.fillStyle='#1c1f21';bq.beginPath();bq.roundRect(x+4,y-84,w-8,168,10);bq.fill();bq.fillStyle='#262a2c';bq.beginPath();bq.roundRect(x+4,y-84,w-8,83,10);bq.fill();bq.fillStyle='#f3eee2';bq.font='700 132px Manrope,Arial';bq.textAlign='center';bq.fillText(ch,x+w/2,y+8);bq.fillStyle='#0d0f10';bq.fillRect(x+4,y-2,w-8,4)})});bt.needsUpdate=true}
- // Shots -------------------------------------------------------------------------
- const b0=bays[0],b1=bays[1],far={far:160,near:.1},shots={
-  whole:small?shotOf([-.6,3.5,-1.4],[11.4,.75,-7.5],50,{tall:0,...far}):shotOf([4.6,2.7,2.6],[11.7,1.35,-7.6],38,far),
-  apart:small?shotOf([-1.6,5.0,2.4],[11.2,2.1,-7.2],64,{tall:0,free:1,...far,focus:()=>held&&!S.ret?S.away:13}):shotOf([17.6,1.8,-5.35],[13.15,1.42,-8.5],36,{free:1,...far,focus:()=>5.4}),
-  crate:small?shotOf([8.2,4.4,9.2],[12.4,1.1,.2],50,{tall:0,...far}):shotOf([6.6,3.6,9.4],[12.7,1.55,-1.0],42,far),
-  bay:small?shotOf([9.5,5.6,11.8],[24.8,1.2,-5.2],58,{tall:0,...far}):shotOf([13.6,3.9,8.6],[24.4,1.75,-5.4],44,far),
-  rows:small?shotOf([-7,7.6,0],[24,.4,0],56,{tall:0,...far,focus:()=>30}):shotOf([-8.6,7.4,2.6],[24,.2,-.6],44,{...far,focus:()=>30}),
-  roof:shotOf([5.5,9.9,.6],[27,0,-.2],small?74:58,{tall:0,far:200,near:.1,under:1,focus:()=>24}),
-  up:shotOf([6,44,17],[24,8,-1],52,{tall:0,near:1,far:26000}),mid:shotOf([-70,190,270],[40,0,-20],46,{tall:0,near:2,far:26000,under:1}),
-  high:shotOf([-300,560,1250],[200,-70,-900],44,{tall:0,near:2,far:26000,under:1}),
-  land:shotOf([-240,430,1150],[560,520,-3800],small?54:40,{tall:0,near:2,far:26000,under:1})};
- function aim(near){if(!near){H.roof.shadow.radius=7;return H.cover(15,0,46,27)}const r=H.roof,c=r.shadow.camera;r.target.position.set(13,1.3,-8.4);r.position.copy(r.target.position).addScaledVector(keyDir,11);c.left=c.bottom=-4;c.right=c.top=4;c.near=3;c.far=19;r.shadow.radius=12;c.updateProjectionMatrix();r.shadow.needsUpdate=true}
- // The story ----------------------------------------------------------------------
- const S={phase:'whole',t:0,run1:0,open:0,want:0,week:0,cells:1,warm:V(),wantWarm:V(),crate:0,wantCrate:0,crateRate:.3,born:1.6,wantBorn:1.6,tick:0,shown:0,pulled:null,seen:0,pull:0,round:0};
- const go=(p)=>{S.phase=p;S.t=0;S.nudge=0};const say=ctx.say;
- const lines={
-  open(){go('apart');S.want=1;ctx.eye.go(shots.apart,still?0:3);say('In pieces: about 2,400 of them, in the order they come off.','Drag to look round')},
-  own(){go('own');S.wantWarm.set(1,0,0);say(`What it can cut today glows: jaws, brackets, plates. ${pct(share('A','kg'))}% of the weight.`,'Our estimate');chord(0)},
-  made(){go('made');S.wantWarm.set(1,1,1);say(`Add a foundry, a big mill and a sheet shop: ${pct(share('AB','kg'))}%.`,`Of the weight. Only ${pct(share('AB','cost'))}% of the cost. Both are estimates.`);chord(1)},
-  doubt(){go('doubt');say('Pull any piece you doubt.','Pull a dark one, and it says why we would buy it')},
-  boxed(){go('boxed');drop(null);S.wantCrate=1;first.visible=true;ctx.eye.go(shots.crate,still?0:2.6);say('The rest goes in one crate: bearings, drives, chips, glass, screws.',`An estimate: ${pct(share('C','kg'))}% of the weight, ${pct(share('C','cost'))}% of the cost`)},
-  shell(){go('shell');ctx.eye.go(shots.bay,still?0:3.2);S.week=0;say('Now the first cell makes a second.','Its own pieces first')},
-  wait(){go('wait');say(`The shell took ${Math.round(cutDays)} days. The crate took ${crateWeeks} weeks.`,'Pull the crate to the empty shell. Both times are our guess.')},
-  wake(){go('wake');say('Now it runs. One has become two.','')},
-  grow(n){go('grow');S.round=n;ctx.eye.go(shots.rows,still?0:3.4);say(n===1?'Two make four. The shells are quick.':'Four make eight. Again they stand and wait.','Dark until their crates come')},
-  come(){go('come');say(S.round===1?'Pull the crates in.':'Pull. The crates are the real limit.',`Week ${crateWeeks*(S.round+1)}`)},
-  full(){go('full');say('Eight cells. The hall filled only as fast as crates came.','')},
-  roof(){go('roof');ctx.eye.go(shots.roof,still?0:3);say('One hall is full. The next belongs near someone who needs it.','')},
-  land(){go('land');inside.visible=false;land.g.visible=true;sc.background.set(0x060a14);ctx.eye.cut(shots.up);ctx.eye.go(shots.mid,still?0:3.6);S.leg=0;say('Then a hall near each place that needs one.','A picture of the idea. None of these halls exist.')},
-  moon(){go('moon');ctx.eye.go(shots.land,still?0:5);say('What if nothing can be delivered at all?','Only a machine that makes most of itself can go there.');ctx.stamp('1 cell became 8, at the pace of the crates');ctx.done()}};
- const chord=i=>{[[392,494,587],[392,494,587,784]][i].forEach((f,j)=>snd.hit([[f,1.6,.5],[f*2.01,.9,.18]],{gain:.09,snap:0,delay:j*.09}))};
- const on=()=>{const n=NEXT[S.phase];if(n)n==='grow'?lines.grow(1):lines[n]()},NEXT={apart:'own',own:'made',made:'doubt',doubt:'boxed',boxed:'shell',wake:'grow',full:'roof',roof:'land',land:'moon'},LAST={apart:6.2,own:5.6,made:6.4,doubt:13,boxed:8.5,wake:4.2,full:5,roof:3.1,land:9.4};
- // Hands -----------------------------------------------------------------------------
- const c0=V(),hp=V(),plane=new T.Plane(V(0,1,0),-1),q=V();let held=null;
- function drop(a){if(held&&!a)cloud.hold(null);held=a;S.ret=0;u.holdOff.value.set(0,0,0)}
- function ask(a){const seal=a.key==='bearing'&&a.half.length()>.35,n=seal?'Door seal':NAMES[a.key]||byKey[a.key].name,r=byKey[a.key],w=seal?'Moulded rubber, not metal':reason(a.key);say(`${n}: ${w.charAt(0).toLowerCase()+w.slice(1)}.`,r?`In the whole cell, an estimate: ${r.kg.toLocaleString('en-US')} kg, ${K(r.cost)}. ${a.kind===2?'We would buy it.':a.kind?'With the right shop beside it.':'It cuts these itself.'}`:'Hundreds of them. We would buy them.');S.seen++;snd.play(['metal1','metal2','metal3'][S.seen%3],{gain:.3,rate:a.half.length()>.5?.8:1.25})}
- function show(){const key=['control','rail','motor'][S.seen%3],a=cloud.all.filter(q=>q.key===key&&q.half.length()>.07&&q.half.length()<.6).sort((x,y)=>cloud.fine(y)-cloud.fine(x))[0];drop(a);cloud.hold(a,1);S.auto=1;S.t=0;S.ptr=[.12,.16];ask(a)}
- const spot=small?V(20.5,0,1.5):V(25,0,2.6);
- const overCrates=p=>{const r=p.ray.ray,b=new T.Box3();return [first,...more].some(g=>g.visible&&r.intersectsBox(b.setFromCenterAndSize(q.copy(g.position).add(V(0,1,0)),V(4.6,2.4,2.6))))};
- // Try to start a shell before its crate is in: one click, a lamp that gives up, nothing turns.
- const deadShell=p=>{const b=new T.Box3(),on=S.phase==='wait'?[1]:S.round===1?[4,5]:[2,3,6,7];return on.find(i=>!(S.on||[]).includes(i)&&p.ray.ray.intersectsBox(b.setFromCenterAndSize(q.set(bays[i].x,1.4,bays[i].z),V(12,2.8,5))))};
- const dead=i=>{S.t=0;S.flick=.7;S.flickBay=i;snd.play('latch2',{gain:.5});snd.play('lock2',{gain:.25,rate:.7,delay:.12});say('Nothing turns. It has no bearings, no drives, no chips yet.','Pull the crate to the empty shell')};
- const pulling=()=>S.phase==='wait'||S.phase==='come';
- const back={how:'The cell sorts its own parts list. What it could cut goes one way, what must be bought goes in the crate. Every weight and cost here is our estimate.',
-  hard:'A cell can cut 84% of its weight only with a foundry, a big mill and a sheet shop beside it. Alone it is 6%. The crate holds 59% of the cost. 26 weeks is our guess.',
-  worth:'If it works, a hall can start small and fill itself, near the people who need parts. Money still limits it: one cell may need a year or more to pay for the next.',links:[]};
- let hum=null,air=null,motor=null;
- return {scene:sc,shots,start:'whole',limits:{x:.9,y:.32,zoom:.35},back,H,S,cloud,crowd,lines,first,more,
-  look:()=>land.g.visible?{exposure:1,bloom:.09,occlusion:0,vignette:.3,aperture:0,contrast:1.06}:S.close?{exposure:1.3,bloom:.07,occlusion:.9,aperture:.007,maxBlur:.006,vignette:.42,contrast:1.1,saturation:1.05,shadows:[.93,1,1.09],fog:.04,fogColor:[.013,.021,.036]}:{exposure:1.35,bloom:.07,occlusion:S.open>.02&&!S.far1?.5:1,aperture:S.phase==='whole'?.012:S.far1?.004:.008,maxBlur:.004,vignette:.42,contrast:1.1,saturation:1.06,shadows:[.93,1,1.09]},
-  hero:()=>land.g.visible?V(2100,2250,-8800):V(b0.x,1.5,b0.z),
-  controls:[{id:'open',label:'Pull the cell apart',type:'range',min:0,max:1,step:.05,get:()=>S.want,set:v=>{if(S.phase!=='whole')return;S.want=v;if(v>.95)lines.open()},text:()=>pct(S.want)+'% apart'},
-   {id:'ask',label:'Pull out a bought piece',run:()=>{if(['own','made','doubt'].includes(S.phase)){if(S.phase!=='doubt')lines.doubt();show()}}},{id:'try',label:'Start the empty shell',run:()=>{if(pulling())dead(S.phase==='wait'?1:S.round===1?4:2)}},{id:'crate',label:'Pull the crate in',run:()=>{if(pulling())S.pull=1}},{id:'on',label:'Go on',run:()=>{if(NEXT[S.phase])on();else if(S.phase==='whole')lines.open();else if(pulling())S.pull=1}}],
-  enter(){H.enter();H.want.day=.06;H.want.tint.set(.55,.75,1.25);H.want.A=0;H.want.bay.fill(0);H.want.bay[0]=1.7;crowd.root.visible=false;H.snap();H.sun.shadow.autoUpdate=false;H.sun.shadow.needsUpdate=true;H.reflects(cloud.root,crowd.root,first,...more);H.cover(15,0,46,27);for(let i=0;i<8;i++){const b=bays[i];crowd.put(i,b.x,b.z,b.turn);crowd.rise(i,0);crowd.run(i,0,0)}
-   u.born.value=1.6;say('Could this cell make another one?','Pull the cell apart');air=snd.hiss({gain:.016,freq:200,q:.4});hum=snd.loop('plantL',{gain:.03});motor=snd.loop('motor',{gain:0});flap([['Week',0],['Cells that run',1],['Crates used',0]])},
+ const S=stage(ctx,{fade:44,fog:.009,sun:3.2,env:1.25,floor:0x1c2a33}),sc=S.scene,D=ctx.sound,small=ctx.small,cloud=await makeCloud(ctx,{x:-.6,lift:.33,arm:[1.24,1.42,2.3,0,0,-2.3]}),u=cloud.uni,A=u.cA.value,B=u.cB.value,C=u.cC.value;
+ const F=floor(),box=crates(MOST),land=campus(cloud.far(small?.8:.65));sc.add(cloud.root,F.root,box.root,land.root);land.set(0);
+ for(let i=0;i<MOST;i++){const [x,z]=place(i),p=i?place(i-2**roundOf(i)):[0,0];A[i].set(x,z,i?0:1,0);B[i].set(p[0]-x,p[1]-z,1,1)}
+ const st={mode:'',t:0,e:0,open:0,want:0,tint:V(),pack:0,week:0,o:{crate:crateWeeks,cut:cutWeeks},far:0,halls:0,view:'',own:false,acted:false,seen:0,held:null,over:0,off:V(),to:V(),wake:Array(MOST).fill(0),told:-1};
+ // Where to stand.
+ const up=.31,shots={whole:shotOf([-8.4,6.2,23.6],[.2,1.2,.2],33,{shift:[.072,0],up,tall:1.15}),pieces:shotOf([4.6,3.9,12.6],[1,2.15,-.4],38,{shift:[.02,0],up,tall:.9}),crate:shotOf([-6.4,9.4,24],[.3,.9,1.9],33,{shift:[.08,0],up,tall:1.1}),
+  two:shotOf([-20.5,17,30.6],[8.2,.2,1.4],34,{shift:[.092,0],up,tall:1}),rows:shotOf([-22,34.5,39.5],[8,0,-15],36,{shift:[.062,0],up:.36,tall:1.15}),halls:shotOf([-88,112,122],[25,0,-18],36,{shift:[.07,0],up:.38,tall:1.1})};
+ const stand=(v,s=2.6,own=false)=>{if(st.own&&!own||v===st.view)return;st.view=v;ctx.eye.go(shots[v],s)};
+ // A low window has room for fewer words and levers.
+ const low=()=>innerWidth>760&&innerHeight<720,tiny=()=>innerWidth>760&&innerHeight<600;
+ const apart=()=>['apart',...kinds,'pull'].includes(st.mode),copying=()=>['grow','full','halls','end'].includes(st.mode),hall=()=>st.mode==='grow'||st.mode==='full';
+ const chord=i=>[392,494,587].slice(0,i+1).forEach((f,j)=>D.hit([[f,1.3,.5],[f*2.01,.7,.18]],{gain:.06,snap:0,delay:j*.07}));
+ // The story: each part says one thing and hands over to the next.
+ const story={
+  whole(){stand('whole');ctx.say('Could this cell make another one?','Three mills and a robot. Drag it apart.')},
+  apart(){st.want=1;stand('pieces',3.4);ctx.say(`About ${n0(Math.round(whole.pieces/100)*100)} pieces. Who could make each one?`,'Drag to look round. Weights and prices are our estimates.');D.play('release1',{gain:.2});D.play('metal2',{gain:.12,delay:.3})},
+  A(){color(0);ctx.say('Mint: this cell could cut it today.','Jaws, brackets, plates. A small share of the weight.')},
+  B(){color(1);ctx.say('White: we could, with bigger shops beside it.','A foundry, a big mill and a sheet metal shop.')},
+  C(){color(2);ctx.say('Amber: somebody has to be paid for it.','Bearings, motors, chips, glass, screws. Most of the cost.')},
+  pull(){if(st.want<.6)st.want=1;st.tint.setScalar(1);stand('pieces',2);ctx.say('Pull any piece. It says who could make it.','Doubt us. Every piece has a reason.');st.next=1},
+  pack(){stand('crate',2.6);ctx.say('What we have to buy fits in one crate.','The rest stands there and cannot move.');D.play('metal1',{gain:.16});D.play('metal3',{gain:.12,delay:.9})},
+  grow(){st.week=0;st.told=-1;st.own=false;stand('two',2.8);ctx.say(`Cutting a copy takes ${days(st.o.cut*7)}. Its crate takes ${st.o.crate===crateWeeks?'half a year':weeks(st.o.crate)}.`,'Mint is cutting, amber is waiting. Both are our guess.')},
+  full(){st.week=full(st.o);stand('rows',2.6);ctx.say(verdict(),'Change either one and see what moves.');chord(2)},
+  halls(){st.own=false;stand('halls',4.2);ctx.say('Then a hall near each place that needs one.','A picture of the idea. None of these halls exist.');D.play('rail',{gain:.1})},
+  end(){ctx.say('What if nothing can be delivered at all?','No crate, no spare parts, nobody to phone.');ctx.stamp('1 cell became 8, at the pace of the crates');ctx.done()}};
+ const next={whole:'apart',apart:'A',A:'B',B:'C',C:'pull',pull:'pack',pack:'grow',full:'halls',halls:'end'},last={whole:5.8,apart:4.2,A:4.8,B:5.2,C:8,pull:8.2,pack:7.6,full:4.4,halls:7};
+ function to(m){st.mode=m;st.t=0;if(!apart()){let_go();st.want=0}if(m!=='pull')st.tint.set(0,0,0);story[m]()}
+ function color(i){if(st.want<.6)st.want=1;let_go();st.tint.set(+(i===0),+(i===1),+(i===2));stand('pieces',2);chord(i)}
+ // On a phone a pin near the edge would be cut off, so it moves in by half its own length.
+ const inside=(p,t)=>{if(innerWidth>760)return p;const c=ctx.eye.cam,w=Math.min(.95,(t.length*3.8+16)/innerWidth*2);p.project(c);p.x=clamp(p.x,w-1,1-w);return p.unproject(c)};
+ // Pulling one piece out: it comes towards you and gives its name and its reason.
+ function let_go(){if(st.held){st.held=null;cloud.hold(null)}st.to.set(0,0,0)}
+ function hold(a){st.held=a;st.off.set(0,0,0);cloud.hold(a,1);st.to.copy(ctx.eye.cam.position).sub(cloud.where(a)).multiplyScalar(clamp(.16/a.half.length(),.1,.28)).add(V(0,.25,0));const r=byKey[a.key];ctx.say('Pull any piece. It says who could make it.',r?`${small?one[a.key]:'In the whole cell'}: ${n0(r.pieces)} like it, ${n0(r.kg)} kg, about $${r.cost},000.`:'Hundreds of them, too cheap to count here.');D.play(['metal1','metal2','metal3'][st.seen++%3],{gain:.22,rate:a.half.length()>.5?.8:1.25})}
+ const pickOne=(key,k,f)=>cloud.all.filter(a=>a.key===key&&a.k===k).sort((a,b)=>f(b)-f(a))[0],big=a=>a.half.length(),screen=a=>a.home.z*2+a.half.length();
+ const show=[pickOne('control',1,screen),pickOne('table',1,big),pickOne('jaw',1,big),pickOne('motor',1,big),pickOne('rail',1,a=>a.half.y),pickOne('arm',3,big),pickOne('bracket',1,a=>a.half.y-Math.abs(a.home.z+1)*.1)].filter(Boolean);
+ function pullNext(){if(st.mode!=='pull')to('pull');st.t=0;st.next=99;hold(show[st.seen%show.length])}
+ const marks={A:[['Vise jaws',pickOne('jaw',1,big)],['Brackets',pickOne('bracket',1,a=>a.home.x*.5+a.half.y)],['Carriage plate',pickOne('plate',3,a=>a.home.x)]],B:[['Sheet covers',pickOne('skin',1,a=>a.home.y*.2+a.half.x)],['Castings',pickOne('cast',1,a=>-a.home.y+a.half.x)],['Robot castings',pickOne('arm',3,a=>a.home.y)]],C:[['Screens and chips',pickOne('control',1,screen)],['Ball screws',pickOne('rail',1,a=>a.half.y)],['Pumps and hoses',pickOne('fluid',1,a=>a.home.y)]]};
+ // The clock. Weeks of waiting pass quickly, cutting and unpacking slowly enough to see.
+ function tickWeeks(dt){
+  const s=step(st.o),c=Math.min(st.o.cut,s),lag=Math.min(2.6,s*.12),r=Math.min(2,Math.floor(st.week/s+1e-9)),x=st.week-r*s,sec=r?[1.6,2,1.2,1.4]:[2.8,3.2,1.7,1.9],at=[0,c,Math.max(c,s-2.2*lag),Math.max(c,s-1.1*lag),s];let k=0;while(k<3&&x>=at[k+1]-1e-6)k++;
+  st.week=Math.min(full(st.o),st.week+Math.max(.02,(at[k+1]-at[k])/sec[k])*dt);
+  if(r!==st.told){st.told=r;if(r===1){stand('rows',4);ctx.say('Two make four, then four make eight.',st.o.cut>st.o.crate?'Each round waits for the cutting.':'Each round waits for its crates.')}}
+  if(st.week>=full(st.o)-1e-6)to('full')
+ }
+ const verdict=()=>st.o.cut>st.o.crate?'The hall is full. Now cutting sets the pace.':'The hall is full. Crates set the pace, not cutting.';
+ const note=()=>{const {crate:c,cut}=st.o,n=Math.round(full(st.o)),h=cut>c?`Now cutting is the slow part. It takes ${n} weeks.`:c===crateWeeks?`Cutting at another speed changes nothing: still ${n} weeks.`:`A crate every ${c===1?'week':weeks(c)} fills the hall in ${n}, not ${Math.round(full())}.`;st.mode==='full'?ctx.say(verdict(),h):ctx.hint(h)};
+ // A lever moves while the hall keeps its place in the story.
+ const set=(k,v)=>{const f=st.week/full(st.o);st.o={...st.o,[k]:v};st.week=f*full(st.o);st.acted=true;note()};
+ const act=f=>()=>{st.acted=true;f()};
+ // The panel: who makes what, then the weeks.
+ const cell=(v,c)=>`<span style="display:block;text-align:right">${pct(v)}<i style="display:block;height:4px;margin-top:3px;border-radius:2px;background:linear-gradient(90deg,${c} ${v*100}%,#ffffff14 0)"></i></span>`,grid='display:grid;grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,1fr));gap:10px;align-items:center;width:100%';
+ const table=()=>`<div style="${grid};font-size:12px;padding:0 8px 4px;color:#93a1a8"><span>Share of</span><span style="text-align:right">weight</span><span style="text-align:right">pieces</span><span style="text-align:right">cost</span></div>${kinds.map((k,i)=>{const on=st.mode===k;return `<button type="button" id="k-${k}" data-kind="${k}" aria-pressed="${on}" style="${grid};padding:${small||low()?3:6}px 8px;margin-top:${small||low()?3:4}px;border-radius:8px;font-size:13px;font-weight:650;text-align:left;color:#f3f6f6;background:${on?'#ffffff1f':'#ffffff0a'}"><span style="color:${WHO[k][1]}">${WHO[k][small?2:0]}</span>${['kg','pieces','cost'].map(q=>cell(part(k,q),WHO[k][1])).join('')}</button>`}).join('')}`;
+ const lanes=()=>{const s=step(st.o),n=Math.max(full(),full(st.o)),c=Math.min(st.o.cut,s),bar=(a,b,k)=>`<i class="${k}" style="left:${(a/n*100).toFixed(2)}%;width:${Math.max(.6,(b-a)/n*100).toFixed(2)}%"></i>`;return `${st.mode!=='grow'?'':'<b class="clock"></b>'}<div class="lanes">${['1 to 2','2 to 4','4 to 8'].map((t,i)=>`<p>${t}<span>${bar(i*s,i*s+c,'')}${s>c?bar(i*s+c,i*s+s,'down'):''}</span></p>`).join('')}<u></u></div>`};
+ const panel=()=>apart()?{html:table(),vars:{}}:hall()&&!((small||low())&&st.mode!=='grow')?{html:lanes(),time:`Week ${Math.floor(st.week+.01)}`,vars:{'--t':(st.week/Math.max(full(),full(st.o))).toFixed(4)}}:null;
+ const pressed=e=>{const b=e.target.closest?.('[data-kind]');if(!b)return;globalThis.forge?.touch?.();st.acted=true;const id=b.id,keys=e.detail===0;to(b.dataset.kind);if(keys)setTimeout(()=>document.getElementById(id)?.focus({preventScroll:true}),180)};
+ const right=V(),high=V(),pin=(at,text,kind,upBy)=>({at,text,kind,up:upBy});
+ const R={scene:sc,shots,start:'whole',limits:{x:.7,y:.3,zoom:.4},st,cloud,to,hold,length:98,
+  look:()=>({exposure:1.45,bloom:.07,aperture:apart()?.002:.0015,maxBlur:.004,vignette:.24}),hero:()=>st.far>.5?V(middle[0],2,middle[1]):V(0,1.5,0),
+  back:{how:'The cell sorts its own list of pieces: what it cuts, what a foundry, big mill and sheet shop would add, what must be bought. Every weight, price and week is our estimate. We assume those shops keep up.',
+   hard:`Alone, a cell makes ${pct(share('A','kg'))} of its own weight. With bigger shops beside it, ${pct(share('AB','kg'))}. The crate still holds ${pct(share('C','cost'))} of the cost. Assembly and testing need people, and we left that time out.`,
+   worth:'If it works, a hall starts small and fills itself, close to those who need parts. Money is a second brake: one cell may need a year or more to pay for the next.'},
+  controls:[{id:'open',type:'range',label:'Pull it apart',min:0,max:100,step:5,get:()=>Math.round(st.want*20)*5,set:v=>{st.acted=true;st.want=v/100;if(st.mode==='whole'&&v>=60)to('apart')},text:()=>Math.round(st.want*100)+'%',when:()=>st.mode==='whole'||apart()&&!small&&!low()},
+   {id:'pull',type:'button',label:'Pull a piece',run:act(pullNext),when:apart},{id:'pack',type:'button',label:'Pack the crate',run:act(()=>to('pack')),when:apart},{id:'grow',type:'button',label:'Make a copy',run:act(()=>to('grow')),when:()=>st.mode==='pack'},
+   {id:'crate',type:'range',label:'A crate takes',min:1,max:52,step:1,get:()=>st.o.crate,set:v=>set('crate',v),text:()=>weeks(st.o.crate),when:()=>hall()&&!((small||low())&&st.mode==='grow')},{id:'cut',type:'range',label:'Cutting a copy takes',min:2,max:60,step:1,get:()=>Math.round(st.o.cut*7),set:v=>set('cut',v===Math.round(cutDays)?cutWeeks:v/7),text:()=>days(st.o.cut*7),when:()=>st.mode==='full'},
+   {id:'again',type:'button',label:'Fill the hall again',run:act(()=>to('grow')),when:()=>copying()&&st.mode!=='grow'},{id:'halls',type:'button',label:'See more halls',run:act(()=>to('halls')),when:()=>st.mode==='full'},{id:'hall',type:'button',label:'Back to one hall',run:act(()=>{st.own=false;to('full')}),when:()=>['halls','end'].includes(st.mode)}],
+  views:{list:[['cell','Cell'],['pieces','Pieces'],['copies','Copies']],get:()=>st.mode==='whole'?'cell':apart()||st.mode==='pack'?'pieces':'copies',set(v){st.acted=true;st.own=false;to({cell:'whole',pieces:'pull',copies:st.week>=full(st.o)-.01?'full':'grow'}[v])}},
+  rows(){
+   if(st.mode==='whole')return [...(tiny()?[]:[['This cell weighs',`about ${n0(whole.kg/1000)} tonnes`],['Pieces, without screws',`about ${n0(Math.round(whole.pieces/100)*100)}`]]),['What they cost',`about $${whole.cost},000`]];
+   if(st.mode==='pack')return [...(tiny()?[]:[['In the crate',`${n0(crate.pieces)} pieces, ${(crate.kg/1000).toFixed(1)} tonnes`]]),...(small?[]:[['Share of the weight',pct(share('C','kg'))]]),['Share of the cost',pct(share('C','cost')),'bad']];
+   if(!hall())return [];const wait=Math.max(0,step(st.o)-st.o.cut),n=cellsAt(st.week,st.o);return [...(st.mode!=='grow'?[]:[['Cells running',`${n} of ${MOST}`,n===MOST?'good':'']]),...(low()&&st.mode==='grow'?[]:[['Hall full after',weeks(full(st.o))]]),...(small||low()?[]:[['A copy waits for its crate',wait*7<1?'not at all':wait<2?days(wait*7):weeks(wait),wait?'bad':'good']])]},
+  panel,
+  pins(){
+   const at=a=>cloud.where(a).add(a===st.held?st.off:V());
+   if(st.held)return [pin(inside(at(st.held).add(V(0,Math.min(.6,st.held.half.y*.7),0)),why[st.held.key]),small?why[st.held.key]:`${one[st.held.key]}: ${why[st.held.key].charAt(0).toLowerCase()+why[st.held.key].slice(1)}`,['good','','bad'][st.held.kind],small?8:34)];
+   if(kinds.includes(st.mode)&&st.open>.85)return marks[st.mode].slice(0,small?2:3).map(([t,a],i)=>pin(at(a).add(V(0,a.half.y*.6,0)),t,st.mode==='A'?'good':st.mode==='C'?'bad':'',30+(small?i*26:0)));
+   if(st.mode==='pack'&&st.pack>.8)return [pin(V(0,2.9,CRATEZ),'One crate, bought','bad',30),...(tiny()?[]:[pin(V(2.2,2.9,-1),'What we could make','',52)])];
+   if(st.mode==='grow'){const s=step(st.o),r=roundOf(2*cellsAt(st.week,st.o)-1),x=st.week-r*s,i=2**r,[px,pz]=place(i),c=cellAt(i,st.week,st.o);if(i>=MOST||st.t<2.6)return [];return [c.near>.02&&c.unpacked<1?pin(V(px+(1-ease(c.near))*34,3,pz+CRATEZ),c.unpacked>0?'Being fitted':'The crate','bad',34):c.cut<1?pin(V(px,3.2,pz),'Cutting its own pieces','good',tiny()?12:34):pin(V(px,3.2,pz),'Waiting for its crate','bad',tiny()?12:34)]}
+   return []},
+  enter(){to('whole');document.addEventListener('click',pressed);D.hiss({gain:.02,freq:180,q:.4});R.hum=D.loop('plantL',{gain:.02});R.rail=D.loop('rail',{gain:0})},
+  exit(){document.removeEventListener('click',pressed)},dispose(){document.removeEventListener('click',pressed);cloud.dispose()},
+  hover(p){if(st.mode==='whole')return 'grab';if(!apart())return '';const a=st.open>.5&&cloud.pick(p.ray.ray);if(!st.held)cloud.hold(a||null,.5);return a?'grab':''},
   grab(p){
-   if(S.phase==='whole'){c0.set(b0.x,1.6,b0.z).project(ctx.eye.cam);const r0=Math.hypot((p.x-c0.x)*innerWidth/innerHeight,p.y-c0.y),w0=S.want,p0x=p.px,p0y=p.py;S.hand=1;
-    return {move(m){const r=Math.hypot((m.x-c0.x)*innerWidth/innerHeight,m.y-c0.y),go=Math.hypot(m.px-p0x,m.py-p0y)/Math.min(innerWidth,innerHeight),d=r>=r0-.03?Math.max(r-r0,go*1.5):r-r0;S.want=clamp(w0+d*1.05,0,1)},up(){S.hand=0;if(S.want>.3)lines.open();else S.want=0}}}
-   if(['own','made','doubt'].includes(S.phase)){const a=cloud.pick(p.ray.ray);if(!a)return null;if(S.phase!=='doubt'){S.phase='doubt';S.wantWarm.set(1,1,1)}S.t=0;S.auto=0;drop(a);cloud.hold(a,1);ask(a);S.ptr=[p.x,p.y];
-    return {move(m){S.ptr=[m.x,m.y]},up(){S.t=0;S.auto=1}}}
-   if(pulling()&&overCrates(p)){return {move(m){S.pull=clamp((S.pull||0)+Math.hypot(m.dx,m.dy)/innerHeight*1.5,0,1)},up(){if(S.pull>.12)S.pull=1;else S.pull=0}}}
-   if(pulling()){const i=deadShell(p);if(i!==undefined){dead(i);return null}}
-   return null},
-  hover(p){if(S.phase==='whole')return 'grab';if(['own','made','doubt'].includes(S.phase)){const a=cloud.pick(p.ray.ray);if(!held)cloud.hold(a,.45);return a?'grab':''}return pulling()&&(overCrates(p)||deadShell(p)!==undefined)?'grab':''},
-  press(){if(NEXT[S.phase]&&S.t>1.2&&S.phase!=='doubt')on();else if(S.phase==='whole')lines.open()},
-  key(e){if(e.key==='Enter'){if(S.phase==='whole')lines.open();else if(NEXT[S.phase])on();else if(pulling())S.pull=1;return true}return false},
-  update(dt,time){
-   S.t+=dt;const idle=ctx.idle(),was=u.open.value;
-   // Pieces ------------------------------------------------------------------------
-   if(S.phase==='whole'&&!S.hand){if(idle>14&&S.t>14){S.want=Math.min(1,S.want+dt*.12);if(S.want>=1)lines.open()}else if(idle>8&&S.t>8&&!S.nudge){S.nudge=1;ctx.hint('Drag anywhere to pull it apart')}}
-   const o=still?S.want:S.phase==='whole'?damp(u.open.value,S.want*.86,7,dt):u.open.value+clamp(S.want-u.open.value,-dt*.28,dt*.24);u.open.value=o;u.spread.value=clamp(o*1.7,0,1);u.running.value=damp(u.running.value,o<.02&&!S.swapped?1:S.lit?1:0,6,dt);u.bob.value=still?0:1;
-   const moved=Math.abs(o-was);S.tick+=moved*46;if(S.tick>1){S.tick%=1;snd.tick({gain:.05+.05*Math.random(),pan:Math.random()*1.4-.7});if(Math.random()<.16)snd.play(Math.random()<.5?'snap1':'release1',{gain:.16,rate:1.1+Math.random()*.4,pan:Math.random()*1.2-.6})}
-   for(const k of ['x','y','z'])S.warm[k]=damp(S.warm[k],S.wantWarm[k],2.2,dt);u.warm.value.copy(S.warm);
-   // A doubted piece comes to the hand, near enough to see, and goes back when it has been answered.
-   if(held){const c=ctx.eye.cam,away=S.away=clamp(held.half.length()*4.6,.8,5.6);if(S.auto&&S.t>4.6)S.ret=1;if(S.ret)q.set(0,0,0);else q.set(S.ptr[0],S.ptr[1],.5).unproject(c).sub(c.position).normalize().multiplyScalar(away).add(c.position).sub(cloud.root.position).sub(cloud.where(held,hp));
-    u.holdOff.value.lerp(q,still?1:1-Math.exp(-dt*(S.ret?5:6.5)));if(S.ret&&u.holdOff.value.length()<.04)drop(null)}
-   if(S.wantCrate!==S.crate){S.crate=still?S.wantCrate:S.crate+clamp(S.wantCrate-S.crate,-dt*S.crateRate,dt*.17)}u.crate.value=S.crate;if(S.phase==='boxed'&&S.crate<1&&S.crate>.05&&Math.random()<dt*22)snd.hit([[180+Math.random()*500,.08,.5]],{gain:.05,snap:.8});
-   S.born=still?S.wantBorn:S.born+clamp(S.wantBorn-S.born,-9,dt*.2);u.born.value=S.born;
-   // Going on by itself -----------------------------------------------------------------
-   if(S.phase==='doubt'&&idle>8&&S.t>6&&!held&&S.seen<2)S.t=0,show();
-   if(NEXT[S.phase]&&S.t>LAST[S.phase]+(S.phase==='doubt'&&S.seen<1?6:0)&&!(S.phase==='doubt'&&held)&&!(S.phase==='boxed'&&S.crate<1))on();
-   const lid=first.userData.lid;
-   if(S.phase==='boxed'){first.position.set(b0.x+.6,0,b0.z+7.4);u.crateAt.value.set(.6,0,7.4);const c=clamp((S.crate-.93)/.07,0,1);lid.visible=true;lid.position.y=CRATE[2]+1.6*(1-c)+(S.crate<.9?2.4:0);lid.visible=S.crate>.86;if(c>=1&&!S.shut){S.shut=1;snd.thud({gain:.6});snd.play('thump1',{gain:.4})}}
-   if(S.phase==='shell'){
-    // Cell one is whole again. Its copy's pieces come out of it and stand up in the next bay.
-    if(!S.moved){S.moved=1;H.want.bay[0]=.0;S.swapAt=still?0:.7}
-    if(S.swapAt!==undefined&&S.t>S.swapAt&&!S.swapped){S.swapped=1;crowd.rise(0,1);H.want.bay[0]=1.2;H.want.bay[1]=.8;board.visible=face.visible=true;crowd.root.visible=true;cloud.root.position.set(b1.x,0,b1.z);S.wantWarm.set(.55,.55,0);u.showBought.value=0;S.crate=S.wantCrate=1;S.open=0;S.want=1;u.open.value=1;S.born=0;S.wantBorn=0;u.from.value.set(-9.6,.9,2.2);first.visible=false;u.glassOn.value=0}
-    if(S.swapped){const d=S.t-S.swapAt;S.wantBorn=d>.4?1.6:0;S.want=S.born>.62?0:1;S.week=d<6.2?cutDays/7*clamp(d/6.2,0,1):cutDays/7+(crateWeeks-cutDays/7)*clamp((d-7.2)/3.4,0,1)**1.4;
-     if(d>7.6){first.visible=true;first.position.lerpVectors(V(-10.4,0,-15),spot,clamp((d-8)/2.8,0,1));first.position.x=T.MathUtils.lerp(-10.4,spot.x,clamp((d-8.4)/2.6,0,1)**1.2);lid.position.y=CRATE[2];lid.visible=true}
-     if(d>11.2&&u.open.value<.02)lines.wait()}}
-   if(S.phase==='wait'){H.want.bay[5]=.8;if(idle>14&&S.t>14)S.pull=Math.min(1,(S.pull||0)+dt*.4);else if(idle>8&&S.t>8&&!S.nudge){S.nudge=1;ctx.hint('Pull the crate to the empty shell')}
-    S.run1=damp(S.run1||0,S.pull,S.pull>=1?2.6:9,dt);const e=S.run1;first.position.set(T.MathUtils.lerp(spot.x,b1.x-.4,e),0,T.MathUtils.lerp(spot.z,b1.z+7.0,e));motor?.set({gain:S.pull>0&&e<.97?.12:0});
-    if(e>.985){motor?.set({gain:0});snd.thud({gain:.5});u.crateAt.value.set(-.4,0,7);u.showBought.value=1;S.crate=1;S.wantCrate=0;S.crateRate=.34;lid.visible=false;S.wantWarm.set(0,0,0);H.want.bay[1]=1;H.want.bay[5]=0;snd.play('snap2',{gain:.4});lines.wake()}}
-   if(S.flick>0){S.flick-=dt;H.want.bay[S.flickBay]=S.flick>.08?(still?1.1:1.5*(.35+.65*Math.abs(Math.sin(S.flick*41)*Math.sin(S.flick*17)))):S.phase==='wait'?.55:.24}
-   if(S.phase==='wake'){S.cells=S.crate<.05?2:1;if(S.crate<.05&&u.glassOn.value<1){if(!S.lit){S.lit=1;snd.play('spindle',{gain:.25});snd.play('lock2',{gain:.4})}u.glassOn.value=damp(u.glassOn.value,1.02,3,dt);first.visible=false}if(S.crate>.05)S.t=Math.min(S.t,1)}
-   if(S.phase==='grow'||S.phase==='come'){
-    const n=2**S.round,slots=S.round===1?[4,5]:[2,3,6,7];if(!S.far1){S.far1=1;crowd.rise(1,1);cloud.root.visible=false}
-    if(S.phase==='grow'){const d=S.t;slots.forEach((i,j)=>{const k=clamp((d-1.2-j*.25)/2.2,0,1);crowd.rise(i,k);crowd.run(i,0,-3);H.want.bay[i]=Math.max(H.want.bay[i],.24)});if(!still&&d>1.2&&d<4&&Math.random()<dt*14)snd.tick({gain:.06});S.week=crateWeeks*S.round+crateWeeks*clamp((d-1.6)/5,0,1);
-     more.slice(0,n).forEach((g,j)=>{const k=clamp((d-4.2-j*.35)/2.4,0,1);g.visible=k>0;g.position.set(T.MathUtils.lerp(-10.4,-1.5+j*5.2,k),0,T.MathUtils.lerp(-15,(j%2?1.6:-1.4)*(n>2?1:.2),Math.min(1,k*2)))});S.pull=0;S.run1=0;if(d>7.6)lines.come()}
-    else{if(idle>14&&S.t>9)S.pull=Math.min(1,(S.pull||0)+dt*.4);S.run1=damp(S.run1,S.pull,S.pull>=1?2:9,dt);let all=1;more.slice(0,n).forEach((g,j)=>{const b=bays[slots[j]],k=clamp(S.run1*1.25-j*.05,0,1),x0=-1.5+j*5.2,z0=(j%2?1.6:-1.4)*(n>2?1:.2);g.position.set(T.MathUtils.lerp(x0,b.x,Math.min(1,k*1.25)),0,T.MathUtils.lerp(z0,b.z+(b.z<0?5.2:-5.2),clamp(k*2-1,0,1)));if(k<.985)all=0;else if(g.visible){g.visible=false;S.on=(S.on||[]);S.on.push(slots[j]);H.want.bay[slots[j]]=1;snd.play('lock1',{gain:.4,rate:.9+.1*j});snd.thud({gain:.35,delay:.05})}});
-     if(all&&S.t>.6){if(S.round===1)lines.grow(2);else lines.full()}}}
-   if(S.phase==='roof'&&!still)for(let i=0;i<8;i++)H.want.bay[i]=1;
-   if(S.phase==='land'&&!S.leg&&S.t>(still?1.6:3.3)){S.leg=1;ctx.eye.go(shots.high,still?0:5)}
-   if(land.g.visible)land.lit.value=still?1:clamp(land.lit.value+dt*.13,0,1);
-   const busy=S.far1?[0,1,...(S.on||[])]:S.swapped?[0]:[];busy.forEach((i,j)=>{const a=time*(.5+.04*i)+i*2.1;crowd.run(i,1,still?-2:clamp(-2-(Math.sin(a)+.45*Math.sin(a*2.17+1))*2.9,-6,1.8))});if(S.far1)S.cells=busy.length;
-   H.want.bay[1]=S.phase==='whole'||S.phase==='apart'?.18:H.want.bay[1];
-   hum?.set({gain:land.g.visible?0:.02+.012*busy.length});flap([['Week',Math.round(S.week)],['Cells that run',S.cells],['Crates used',Math.max(0,S.cells-1)]]);
-   // Close to the opened mill the hall goes dark and a studio's light comes up: warm from the front, cold from behind.
-   const close=['apart','own','made','doubt'].includes(S.phase),st=cloud.stu.uni.studio;st.value=still?+close:damp(st.value,close?1:0,close?1.6:3,dt);if(st.value<.002)st.value=0;
-   if(close!==S.close){S.close=close;aim(close);cloud.parts.mill.userData.light=cloud.parts.skin.userData.light=close;H.want.day=close?.045:.06;H.want.bay[0]=close?.16:1.7;H.want.A=0}
-   H.U.pool.value.set(13.2,-7.9,2.4,st.value*3.4);H.U.shine.value=st.value*5.;
-   // The wall falls back while the pieces hang in front of it. Shadows are drawn again only when something moves.
-   const apart=u.open.value>.3&&S.phase!=='shell'||S.phase==='boxed';H.U.wallDim.value=damp(H.U.wallDim.value,apart?.22:.8,2.5,dt);if(S.phase==='boxed')H.want.bay[4]=1.1;if(S.phase==='shell'&&!S.swapped)H.want.bay[4]=.3;
-   const stir=o+more.filter(g=>g.visible).length*.37+(first.visible?.11:0)+S.crate+S.born+S.run1+first.position.x+S.pull+S.t*(busy.length&&!still?1:0)+u.holdOff.value.length();H.roof.shadow.autoUpdate=stir!==S.stir;S.stir=stir;
-   if(inside.visible)H.update(dt,ctx.eye.cam)},
-  exit(){H.U.wallDim.value=1;for(const l of [hum,air,motor])l?.set({gain:0})},dispose(){H.dispose()}}
+   if(st.mode==='whole'){const w=st.want,x=p.px,y=p.py;st.acted=true;return {move(q){st.want=clamp(w+Math.hypot(q.px-x,q.py-y)/Math.min(innerWidth,innerHeight)*1.6,0,1)},up(q){if(q.tap||st.want>.3)to('apart');else st.want=0}}}
+   if(!apart()||st.open<.5)return null;const a=cloud.pick(p.ray.ray);if(!a)return null;st.acted=true;if(st.mode!=='pull')to('pull');st.next=99;hold(a);const base=st.to.clone(),x=p.px,y=p.py,far=ctx.eye.cam.position.distanceTo(cloud.where(a)),m=2*far*.7*Math.tan(ctx.eye.cam.fov*.00873)/innerHeight;right.setFromMatrixColumn(ctx.eye.cam.matrixWorld,0);high.setFromMatrixColumn(ctx.eye.cam.matrixWorld,1);
+   return {move(q){st.t=0;st.to.copy(base).addScaledVector(right,(q.px-x)*m).addScaledVector(high,-(q.py-y)*m)},up(){st.t=0}}},
+  key(e){if(e.key==='Enter'&&apart()){st.acted=true;pullNext();return true}if(e.key==='Enter'&&next[st.mode]){st.acted=true;to(next[st.mode]);return true}return false},
+  update(dt,t){
+   st.e+=dt;const calm=ctx.film||!st.acted||ctx.idle()>10,far=st.mode==='halls'||st.mode==='end';if(calm||st.mode==='grow'||st.mode==='pack')st.t+=dt;
+   if(st.mode==='pull'&&calm&&st.next<=3&&st.t>=(st.next-1)*2.8+.4){hold(show[st.next++-1])}
+   if(st.mode==='grow'){if(st.t>2)tickWeeks(dt)}else if(calm&&last[st.mode]&&st.t>last[st.mode])to(next[st.mode]);
+   // The first cell: how far apart, which kinds are lit, what is in the crate.
+   const k=ctx.still?30:1;st.open=damp(st.open,st.want,1.7*k,dt);if(Math.abs(st.open-st.want)<.002)st.open=st.want;u.open.value=u.spread.value=st.open;u.clock.value=t;for(const c of 'xyz')u.tint.value[c]=damp(u.tint.value[c],st.tint[c],4*k,dt);
+   st.pack=clamp(st.pack+(st.mode==='pack'?st.t>1.3?dt/3:0:-dt/1.8),0,1);A[0].w=smoothstep(st.pack,0,1);const lidOff=st.mode==='pack'?1-smoothstep(st.t,5,5.9):1;box.set(0,0,CRATEZ,smoothstep(st.pack,0,.12),lidOff);st.wake[0]=damp(st.wake[0],st.pack>.05?0:1,3,dt);
+   st.off.lerp(st.to,1-Math.exp(-dt*7));u.holdOff.value.copy(st.off);u.quiet.value=damp(u.quiet.value,st.held?1:0,4,dt);
+   // The copies: where each one stands this week.
+   const on=copying(),w=st.week;st.over=on&&st.mode!=='grow'?st.over+dt/1.1:0;st.grid=damp(st.grid||0,on?1:0,3,dt);cloud.show(on?Math.min(MOST,2*cellsAt(w,st.o)):1);
+   for(let i=0;i<MOST;i++){const c=cellAt(i,on?w:0,st.o),pad=F.pads[i];if(i){const near=ease(c.near),gone=clamp(Math.max(c.ran/(step(st.o)*.05),st.over),0,1);A[i].z=on?c.cut:0;A[i].w=1-c.unpacked;C[i].set((1-near)*34,CRATEZ,c.near>.02?1:0,0);st.wake[i]=damp(st.wake[i],on&&c.runs?1:0,3,dt);box.set(i,place(i)[0]+C[i].x,place(i)[1]+CRATEZ,on?smoothstep(c.near,0,.15)*(1-gone):0,smoothstep(c.unpacked,0,.15)*(1-gone))}
+    B[i].z=C[i].w=st.wake[i];pad.visible=!i||st.grid>.02;pad.set(i&&c.cut>=1&&!c.runs?amber:i?mint:st.pack>.05?amber:mint,i?(c.born?c.runs?.7:c.cut<1?.6:1:0)*st.grid:.7)}
+   if(on)for(let i=1;i<MOST;i++){const run=cellAt(i,w,st.o).runs;if(run&&!st['r'+i]&&st.mode==='grow')D.ring({gain:.05,pan:(i%2)*.4-.2});st['r'+i]=run}
+   // Further halls rise out of the floor, and the floor lets go of them.
+   st.halls=clamp(st.halls+(far?dt/4.2:-dt/1.2),0,1);if(ctx.still)st.halls=+far;st.far=damp(st.far,far?1:0,1.6*k,dt);land.set(st.halls>0?Math.max(.001,st.halls):0);S.ground.position.y=-.9*smoothstep(st.halls,0,.1);S.ground.scale.setScalar(1+3*st.far);S.ground.userData.uniforms.uFade.value=lerp(44,190,st.far);S.ground.userData.uniforms.uMid.value.set(on?middle[0]:0,on?middle[1]:0);sc.fog.density=lerp(on?.006:.009,.0022,st.far);
+   cloud.near(!on,st.far>.6);R.hum?.set({gain:.02+.03*Math.min(1,cellsAt(w,st.o)/8)*+on});R.rail?.set({gain:st.mode==='grow'&&Array.from({length:4},(_,i)=>cellAt(2**(i%3),w,st.o).near).some(x=>x>.02&&x<.98)?.05:0});S.tick()}
+ };return R
 }
+const ease=t=>t*t*(3-2*t);

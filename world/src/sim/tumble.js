@@ -31,7 +31,7 @@ export function makeTumble(n,half,ground,{bounce=.28,rub=.42}={}){
   step(dt){const k=Math.max(1,Math.ceil(dt*150));let live=0;for(let i=0;i<n;i++){if(state[i]!==1)continue;live++;for(let s=0;s<k&&state[i]===1;s++)one(i,dt/k)}return live}}
 }
 // The floor of vises: flat, with a block-shaped lump at every place on the grid.
-export const field={n:20,dx:2.6,dz:3.4,rx:.62,rz:1.1,top:.695,base:.63};
+export const field={n:20,dx:3.2,dz:3.2,rx:.62,rz:1.1,top:.695,base:.63};
 export const spot=(i,j)=>[(i-9.5)*field.dx,(9.5-j)*field.dz];
 export function floorOf400(x,y,z,o){
  o.d=-y;o.x=0;o.y=1;o.z=0;const i=Math.round(x/field.dx+9.5),j=Math.round(9.5-z/field.dz);if(i<0||j<0||i>19||j>19)return;

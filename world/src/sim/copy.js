@@ -29,12 +29,26 @@ export const why={
  arm:'Cast, then bored in line',drive:'Gears too fine to cut',beam:'Welded, then milled flat',plate:'Flat plate and some holes',track:'Ground and hardened by specialists',
  jaw:'It cuts these every day',finger:'Small, simple, cut in minutes',valve:'Tiny seals and springs',granite:'Sawn stone, rubbed flat',holder:'Small brackets, easily cut',
  camera:'Glass and chips again',fence:'Bent sheet and welded tube',clip:'Cut from offcuts',safety:'Certified parts, always bought',air:'Bought whole, with its papers',cutter:'Harder than anything it cuts',screw:'Cheaper by the thousand'};
+// One piece of each kind, by name.
+export const one={cast:'A casting',skin:'A cover',table:'The tilting table',bracket:'A bracket',rail:'A guide rail',bearing:'A bearing',spindle:'A spindle housing',motor:'A motor',control:'The controls',sensor:'A sensor',fluid:'A pump or a hose',glass:'Window glass',arm:'A robot casting',drive:'A robot drive',beam:'The rail beam',plate:'A carriage plate',track:'The robot track',jaw:'A vise jaw',finger:'A gripper finger',valve:'A gripper valve',granite:'The gauge base',holder:'A gauge bracket',camera:'The gauge camera',fence:'A guard or a rack',clip:'A small bracket',safety:'A safety switch',air:'The air tank',cutter:'A cutter',screw:'A screw'};
 // Time. The pieces a cell can cut itself, on its own three mills, against the crate.
 export const each=40,busy=.86,mills=3;                       // minutes a piece (estimate), share of the day a mill cuts
 export const cutDays=sum('A','pieces')*each/60/mills/busy/24;
 export const crateWeeks=26;                                  // planning assumption: no published figure we would cite
-// Cells standing after some weeks, when every cell sends for one crate at a time.
-export const cellsAt=(week,most=8)=>Math.min(most,2**Math.floor(week/crateWeeks+1e-9));
+// One doubling takes as long as the slower of the two: cutting a copy, or its crate.
+export const cutWeeks=cutDays/7,most=8;
+export const step=({crate=crateWeeks,cut=cutWeeks}={})=>Math.max(crate,cut);
+export const full=o=>Math.log2(most)*step(o);                // weeks until one hall holds eight cells
+// Cells running after some weeks, when every cell sends for one crate at a time.
+export const cellsAt=(week,o)=>Math.min(most,2**Math.floor(week/step(o)+1e-9));
+// Cell i of the hall at some week: how much of it is cut, how near its crate is, how much
+// of the crate is unpacked, and for how many weeks it has run. Cell 0 is the first. Everything the picture shows comes from here.
+export const roundOf=i=>i?Math.floor(Math.log2(i)):-1;
+export function cellAt(i,week,o={}){
+ if(!i)return {cut:1,near:1,unpacked:1,runs:true,born:true,ran:99};
+ const s=step(o),c=o.cut??cutWeeks,u=week-roundOf(i)*s,lag=Math.min(2.6,s*.12),in01=x=>Math.min(1,Math.max(0,x));
+ return {born:u>1e-9,cut:in01(u/c),near:in01((u-s+2.2*lag)/lag),unpacked:in01((u-s+lag)/lag),runs:u>=s-1e-9,ran:Math.max(0,u-s)}
+}
 // Money is a second brake: years to double if each cell can spare this much a year
 // (assumption). Making a part still uses metal and mill hours, so only part of its cost is saved.
 export const spare=400;

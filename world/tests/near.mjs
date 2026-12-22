@@ -16,12 +16,19 @@ assert(N.fileMs(20000)<=150,'the file is there in under a sixth of a second');
 // A ship has to make port. A pole in winter gets nothing, unless the machine is there.
 const mid=[35,-45],s=N.race(mid,100,{kind:'ship'});near(N.port(mid).km,1766,150,'mid Atlantic to the Azores');near(s.file.sail/24,2.6,.2,'days to harbour');assert(s.file.total>=s.file.sail);
 assert.equal(N.race([-90,0],100,{day:172}).file.total,Infinity);assert.equal(N.race([-90,0],100,{day:172}).old.total,Infinity);assert.equal(N.race([-90,0],100,{day:172,here:true}).file.total,8);assert(N.race([-90,0],100,{day:330}).file.total<200);
-assert.equal(N.places.length,100);assert.deepEqual(N.places[0],[30.9,117.8]);
+assert.equal(N.places.length,100);assert.deepEqual(N.places[0],[30.9,117.8]);assert.equal(N.towns.length,100);assert(N.towns.every(Boolean));
+// What a visitor sees when nothing is touched: Rome, from one place to a hundred.
+[[1,'4 days'],[10,'3 days'],[30,'18 hours'],[100,'12 hours']].forEach(([n,want])=>assert.equal(N.sayTime(N.race([41.9,12.5],n).file.total),want,`Rome with ${n} places`));assert.equal(N.towns[N.nearest([41.9,12.5]).i],'Naples');
+// Most of the ordinary wait is waiting. The far side of the Earth is served from Stuttgart.
+assert(N.still>N.wait*.7&&N.still<N.wait);assert.equal(N.from([41.9,12.5]),N.maker);assert.equal(N.from([-34.6,-58.4]),N.maker2);assert.equal(N.from([35,-45]),N.maker);
+assert(N.proof.got>=N.proof.want[0]&&N.proof.got<=N.proof.want[1],'the measured size is inside its limits');
+// More places always reach more people, and each one brings no more than the one before.
+assert.equal(N.share.length,100);N.share.forEach((v,i)=>assert(v<=100&&(!i||v>N.share[i-1]&&v-N.share[i-1]<=(N.share[i-2]===undefined?N.share[0]:N.share[i-1]-N.share[i-2])+.16),'share '+i));
 assert.equal(N.tries(slow.days),4);assert.equal(N.tries(fast.days),14);
 // The cover picks the crowd first, then what is left.
 const c=N.cover([[0,0,10],[0,1,10],[0,30,15],[40,90,3]],400,3);assert.deepEqual(c.chosen.map(x=>x[2]),[10,15,3]);near(c.share[0],20/38,1e-9,'first share');near(c.share[2],1,1e-9,'last share');
 // The whole sum again, where the city list is at hand.
-const list='/tmp/forge/w3/ship/npm/node_modules/all-the-cities';
-if(existsSync(list)){const all=createRequire(import.meta.url)(list).filter(x=>x.population>=20000&&/^PPL(C|A\d?|)?$/.test(x.featureCode||'PPL')),shut=new Set(['KP','SY','IR','RU','BY','CU']),r=N.cover(all.map(x=>[x.loc.coordinates[1],x.loc.coordinates[0],x.population,x.country]),400,30,x=>x[2]>=300000&&!shut.has(x[3]));
- assert.equal(all.length,18840);near(r.share[0]*100,N.within[1],.1,'one place');near(r.share[9]*100,N.within[10],.1,'ten places');near(r.share[29]*100,N.within[30],.1,'thirty places');r.chosen.forEach((x,i)=>assert(N.apart(x,N.places[i])<12,'place '+i));console.log('Whole cover worked out again: it matches')}
+const list=process.env.CITIES||'/tmp/forge/w3/ship/npm/node_modules/all-the-cities';
+if(existsSync(list)){const all=createRequire(import.meta.url)(list).filter(x=>x.population>=20000&&/^PPL(C|A\d?|)?$/.test(x.featureCode||'PPL')),shut=new Set(['KP','SY','IR','RU','BY','CU']),r=N.cover(all.map(x=>[x.loc.coordinates[1],x.loc.coordinates[0],x.population,x.country]),400,100,x=>x[2]>=300000&&!shut.has(x[3]));
+ assert.equal(all.length,18840);r.share.forEach((v,i)=>near(v*100,N.share[i],.06,`${i+1} places`));r.chosen.forEach((x,i)=>assert(N.apart(x,N.places[i])<12,'place '+i));console.log('Whole cover worked out again: it matches')}
 console.log('Make it near: the sums hold');

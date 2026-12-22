@@ -1,91 +1,73 @@
 import * as T from 'three';
-import {surface,dress,room} from '../engine/surfaces.js';
-import {model,light} from '../engine/load.js';
-import {packed,makeSky,rad,tau} from './ridge-land.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {bulb,mint} from '../engine/forge.js';
+import {surface,dress} from '../engine/surfaces.js';
+import {model} from '../engine/load.js';
+import {rad,tau} from './ridge-land.js';
 import {ring as gears,readings} from '../sim/rotor.js';
-// Inside the hub of the old turbine, shared by It stopped and Turning again.
-// One unit is one metre and the hub's centre is the origin. The hatch in the nose
-// is towards +z. Blade B leaves up to the left, C up to the right, A straight down.
-// At each blade a frame: x along the gear ring, y out along the blade, z to the hatch.
-export const stations={B:150,C:30,A:270},reader=.814,plateAt=.90;
-export const frame=n=>{const a=stations[n]*rad,b=new T.Vector3(Math.cos(a),Math.sin(a),0),x=new T.Vector3(b.y,-b.x,0);return new T.Matrix4().makeBasis(x,b,new T.Vector3(0,0,1))};
-const V=(...a)=>new T.Vector3(...a),clamp=T.MathUtils.clamp,damp=T.MathUtils.damp;
-const segs={0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',7:'abc',8:'abcdefg',9:'abcdfg','-':'g'};
-// A small hand meter: black figures on a lit grey glass, the kind with bars.
-export function meter(label,unit='deg'){
- const c=document.createElement('canvas');c.width=512;c.height=204;const g=c.getContext('2d'),tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;tex.flipY=false;let was='';
- const bars={a:[12,0,76,0],b:[88,12,0,64],c:[88,88,0,64],d:[12,164,76,0],e:[0,88,0,64],f:[0,12,0,64],g:[12,82,76,0]};
- const glyph=(ch,x,y,k,col)=>{for(const s of 'abcdefg'){const [px,py,w,h]=bars[s],on=(segs[ch]||'').includes(s);g.fillStyle=on?col:'rgba(20,28,22,.035)';const t=21;g.beginPath();if(w){g.moveTo(x+(px-3)*k,y+py*k);g.lineTo(x+(px+t*.42)*k,y+(py-t/2)*k);g.lineTo(x+(px+w-t*.42)*k,y+(py-t/2)*k);g.lineTo(x+(px+w+3)*k,y+py*k);g.lineTo(x+(px+w-t*.42)*k,y+(py+t/2)*k);g.lineTo(x+(px+t*.42)*k,y+(py+t/2)*k)}else{g.moveTo(x+px*k,y+(py-3)*k);g.lineTo(x+(px+t/2)*k,y+(py+t*.42)*k);g.lineTo(x+(px+t/2)*k,y+(py+h-t*.42)*k);g.lineTo(x+px*k,y+(py+h+3)*k);g.lineTo(x+(px-t/2)*k,y+(py+h-t*.42)*k);g.lineTo(x+(px-t/2)*k,y+(py+t*.42)*k)}g.closePath();g.fill()}};
- const M={tex,value:0,set(v,mood=0){M.value=v;const text=v.toFixed(1),key=text+mood;if(key===was)return;was=key;g.fillStyle=mood===2?'#e8a03a':mood===1?'#cfd8b8':'#b9c6b4';g.fillRect(0,0,512,204);const q=g.createLinearGradient(0,0,0,204);q.addColorStop(0,'rgba(255,255,255,.16)');q.addColorStop(1,'rgba(0,0,0,.16)');g.fillStyle=q;g.fillRect(0,0,512,204);
-  g.fillStyle='#161c17';g.font='700 34px Manrope,Arial';g.textAlign='left';g.fillText(label,22,42);g.font='600 30px Manrope,Arial';g.textAlign='right';g.fillText(unit,492,42);let x=455;const k=.78;for(const ch of [...text].reverse()){if(ch==='.'){x-=30*k;g.fillStyle='#161c17';g.beginPath();g.arc(x+13*k,62+160*k,11.5,0,7);g.fill();continue}x-=100*k;glyph(ch,x,62,k,'#0d120e');x-=27*k}tex.needsUpdate=true}};M.set(90);return M
-}
-export async function makeHub(ctx,{sky:name,nose,glow,peak,gain,ease=.09,sat=1.2,sun=[0,0,0],air,hills=1,lamp=1,lightUp=1}){
- const [hub,part,lm,sky]=await Promise.all([packed('ridge-hub.bin'),model('part.glb'),light(`ridge-hub-${name}.webp`).catch(()=>null),makeSky(name,{glow:glow-(nose-180),peak,gain,ease,sat,sun,air:[0,60,0,1]})]);
- const sc=new T.Scene(),P=hub.parts,S={scene:sc,sky,parts:P};ctx.room.grime.value??=ctx.grime;sky.uni.hills.value=hills;sc.add(sky.dome);
- // The shared bump helper can divide by nothing on a face seen exactly edge-on, which
- // leaves black specks. This keeps the plain normal there.
- const safe=(m,o=m)=>{const f=o.onBeforeCompile,k=o.customProgramCacheKey;m.onBeforeCompile=(s,r)=>{f(s,r);s.fragmentShader=s.fragmentShader.replace('return normalize(abs(det)*n-sign(det)*(dh.x*r1+dh.y*r2));','vec3 k=abs(det)*n-sign(det)*(dh.x*r1+dh.y*r2);float L=length(k);return L>0.&&L<1e20?k/L:n;')};m.customProgramCacheKey=()=>k.call(o)+'safe';return m},safely=new Map(),surf=(n,e)=>{const k=n+JSON.stringify(e||0);if(!safely.has(k)){const a=surface(n,e||{});const c=safe(a.clone(),a);if(n==='glassfibre')c.side=T.DoubleSide;safely.set(k,c)}return safely.get(k)};
- const meshes=o=>{const l=[];o?.traverse(x=>x.isMesh&&l.push(x));return l},plain=n=>{n=n.split('.')[0];return surf(n,n==='steel'?{wear:.2,brush:.15}:n==='oxide'?{wear:.2}:0)};
- const lit=new Map(),litOf=n=>{n=n.split('.')[0];if(!lm)return plain(n);if(!lit.has(n)){const a=plain(n),m=a.clone();m.onBeforeCompile=a.onBeforeCompile;m.customProgramCacheKey=a.customProgramCacheKey;m.lightMap=lm;m.lightMapIntensity=.785*lightUp;lit.set(n,m)}return lit.get(n)};
- const quiet=/grease|plastic|rubber|brass|glassfibre|paintwhite|dark|yellow|fabric|pot/;
- const use=(n,to=sc,{baked=false}={})=>{const o=P[n].clone(true);o.traverse(m=>{if(!m.isMesh)return;m.material=baked?litOf(m.material.name):plain(m.material.name);m.castShadow=!baked||!quiet.test(m.material.name);m.receiveShadow=true});o.position.set(0,0,0);o.quaternion.identity();to.add(o);if(baked)part2(o);return o};
- // Only what stands near the two places of work throws a shadow. The rest is in the baked light already.
- const spots=[[-.80,.47,-.80,.62],[.80,.47,-.80,.5]],part2=o=>{o.updateMatrixWorld(true);const list=[];o.traverse(m=>m.isMesh&&m.castShadow&&list.push(m));const v=new T.Vector3();for(const m of list){const g=m.geometry,p=g.attributes.position,I=g.index.array,near=[],far=[];for(let i=0;i<I.length;i+=3){v.fromBufferAttribute(p,I[i]).applyMatrix4(m.matrixWorld);const close=spots.some(([x,y,z,r])=>(v.x-x)**2+(v.y-y)**2+(v.z-z)**2<r*r);(close?near:far).push(I[i],I[i+1],I[i+2])}
-  if(!far.length)continue;const cut=ix=>{const q=new T.BufferGeometry();Object.assign(q.attributes,g.attributes);q.setIndex(ix);q.boundingSphere=g.boundingSphere;return q};if(!near.length){m.castShadow=false;continue}const f=new T.Mesh(cut(far),m.material);f.receiveShadow=true;f.position.copy(m.position);f.quaternion.copy(m.quaternion);f.scale.copy(m.scale);m.parent.add(f);m.geometry=cut(near)}};
- S.room=use('room',sc,{baked:true});
- // The ring turns with blade B. Its teeth drive the small gears.
- const axis=V(Math.cos(150*rad),Math.sin(150*rad),0);S.turner=new T.Group();sc.add(S.turner);use('ring',S.turner,{baked:true});
- const at={};for(const n of 'BCA'){at[n]=new T.Group();at[n].applyMatrix4(frame(n));sc.add(at[n])}S.at=at;
- const B=at.B,pinA=24.5*rad;S.pinion=new T.Group();S.pinion.position.set(.816*Math.sin(pinA),0,-.816*Math.cos(pinA));B.add(S.pinion);use('pinion',S.pinion);
- S.reader=new T.Group();S.reader.position.set(0,plateAt,-reader);B.add(S.reader);const back=new T.Group();back.position.y=-plateAt;S.reader.add(back);S.star=use('star',back);use('reader',back);
- // The part, face to the visitor. Its own y points at the middle of the hub.
- const old=surf('machined',{wear:.7,tint:.45,rough:.33}),fresh=surf('machined'),fract=surface('fracture');
- S.scan={value:new T.Vector4(0,0,0,0)};
- const good=surface('machined',{wear:.5,tint:.25,rough:.3}).clone();dress(good,{marks:1,wear:.5,tint:.25,scale:9,key:'scan',uniforms:{scan:S.scan},fragmentHead:'uniform vec4 scan;',fragment:`{float k=vOwn.x*1000.-scan.x,w=max(fwidth(vOwn.x)*1000.,.22);float line=exp(-k*k/(w*w*2.));float passed=smoothstep(.0,-1.,k)*step(.5,scan.y);float mesh=max(1.-smoothstep(0.,.18,abs(fract(vOwn.x*1000./4.+.5)-.5)*4.-fwidth(vOwn.x)*500.),0.);totalEmissiveRadiance+=scan.y*(vec3(1.,.80,.52)*line*22.+vec3(1.,.72,.40)*passed*mesh*.55*scan.z);}`});
- safe(good);
- const partOf=(name,mat,to)=>{const o=part.parts[name].clone(true);o.traverse(m=>{if(!m.isMesh)return;m.material=mat||surface(m.material.name);m.castShadow=m.receiveShadow=true});to.add(o);return o};
- const seat=n=>{const g=new T.Group();g.position.set(0,plateAt,-reader);g.rotation.x=Math.PI;at[n].add(g);return g};
- const bearing=to=>{const g=new T.Group();g.position.y=.016;to.add(g);for(const k of ['outer','inner','cage',...Array.from({length:9},(_,i)=>'ball'+i)])partOf(k,null,g);return g};
- S.seatB=seat('B');S.seatC=seat('C');S.bearB=bearing(S.seatB);S.bearC=bearing(S.seatC);S.goodC=partOf('mount',good,S.seatC);partOf('mount',old,seat('A'));
- const screw=P.screw,screwsOf=to=>[[41,29],[-41,-29],[41,-29],[-41,29]].map(([x,z])=>{const o=screw.clone(true);o.traverse(m=>{if(m.isMesh){m.material=plain(m.material.name);m.castShadow=m.receiveShadow=true}});o.position.set(x/1000,0,z/1000);o.home=o.position.clone();to.add(o);return o});
- S.screwsC=screwsOf(S.seatC);S.screwsB=screwsOf(S.seatB);const pin=new T.CylinderGeometry(.00296,.0027,.026,20);for(const g of [S.seatB,S.seatC])for(const x of [-.049,.049]){const o=new T.Mesh(pin,surface('bright'));o.position.set(x,.004,0);o.castShadow=true;g.add(o)}
- // The cracked one. The crack is a real cut, and it can open a hair.
- S.open={value:0};S.oldMount=new T.Group();S.seatB.add(S.oldMount);
- {const o=partOf('cracked',null,S.oldMount);o.traverse(m=>{if(!m.isMesh)return;const g=m.geometry=m.geometry.clone(),p=g.attributes.position,n=g.attributes.normal,a=33*rad,s=new Float32Array(p.count),key=i=>Math.round(p.getX(i)*2e5)+','+Math.round(p.getY(i)*2e5)+','+Math.round(p.getZ(i)*2e5),wall=new Map();
-   const perp=i=>-Math.sin(a)*p.getX(i)-Math.cos(a)*p.getZ(i),along=i=>Math.cos(a)*p.getX(i)-Math.sin(a)*p.getZ(i),nq=i=>-Math.sin(a)*n.getX(i)-Math.cos(a)*n.getZ(i),near=i=>Math.abs(perp(i))<.0033&&along(i)>.016;
-   for(let i=0;i<p.count;i++)if(near(i)&&Math.abs(nq(i))>.6){s[i]=-Math.sign(nq(i));wall.set(key(i),s[i])}for(let i=0;i<p.count;i++)if(!s[i])s[i]=near(i)&&wall.get(key(i))||Math.sign(perp(i))||1;
-   g.setAttribute('side',new T.BufferAttribute(s,1));const c=m.material.name==='fracture'?fract.clone():old.clone();
-   dress(c,{marks:1,wear:.7,tint:.45,scale:9,key:'cracked',uniforms:{open:S.open},vertexHead:'attribute float side;uniform float open;varying float vWall;',fragmentHead:'varying float vWall;',
-    vertex:`vec3 transformed=position;{float a=atan(-position.z,position.x)-.57596;a=mod(a+3.14159265,6.2831853)-3.14159265;float k=1.-abs(a)/3.14159265;if(length(position.xz)<.001)k=0.;transformed.xz+=side*open*.5*k*vec2(-.54464,-.83867);float q=dot(position.xz,vec2(-.54464,-.83867));vWall=step(abs(q),.0033)*step(.016,dot(position.xz,vec2(.83867,-.54464)))*step(.6,abs(dot(normal.xz,vec2(-.54464,-.83867))));}`,
-    // The broken face is two-tone: dark and smooth where it crept, bright and rough where it let go.
-    fragment:`if(vWall>.98){float r=dot(vOwn.xz,vec2(.83867,-.54464))*1000.,late=smoothstep(47.,50.,r+2.*g1.r);metalnessFactor=mix(.35,.9,late);diffuseColor.rgb=mix(vec3(.10,.085,.07)*(1.+.35*sin(r*2.2+vOwn.y*260.)),vec3(.62,.62,.61),late);roughnessFactor=mix(.5,.75,late);}
-     // A dark hairline of grease has crept out along the crack.
-     float q=dot(vOwn.xz,vec2(-.54464,-.83867))*1000.,al=dot(vOwn.xz,vec2(.83867,-.54464))*1000.;float creep=exp(-q*q*.16)*step(16.,al)*step(.5,abs(vOwnN.y));diffuseColor.rgb*=1.-.55*creep*(.5+g2.r);roughnessFactor=mix(roughnessFactor,.25,creep*.5);`});m.material=safe(c);m.castShadow=true})}
- S.newMount=new T.Group();S.newMount.visible=false;partOf('mount',fresh,S.newMount);S.seatB.add(S.newMount);
- // Two hand meters clipped side by side, one on each sensor's cable.
- S.meters=['MOTOR','BLADE'].map((t,i)=>{const g=new T.Group(),m=meter(t);use('readout',g);const o=P.glass.clone(true);o.traverse(x=>{if(x.isMesh){x.material=new T.MeshStandardMaterial({color:0x050505,roughness:.12,emissive:0xffffff,emissiveMap:m.tex,emissiveIntensity:.62});x.castShadow=false;m.mat=x.material}});o.position.set(0,0,0);g.add(o);sc.add(g);g.meter=m;return g});
- // They ride on a bendy arm with a magnet foot on the bracket.
- {const arm=new T.CatmullRomCurve3([[-.925,.195,-.945],[-.885,.17,-.88],[-.80,.14,-.74],[-.765,.22,-.60],[-.765,.36,-.545],[-.765,.46,-.545]].map(p=>V(...p))),o=new T.Mesh(new T.TubeGeometry(arm,60,.0062,10),surface('dark')),f=new T.Mesh(new T.CylinderGeometry(.022,.022,.02,32),surface('steel'));f.position.set(-.927,.196,-.95);f.quaternion.setFromUnitVectors(V(0,1,0),axis.clone().negate());for(const m of [o,f]){m.castShadow=m.receiveShadow=true;sc.add(m)}
-  S.meters.forEach((g,i)=>{g.position.set(-.75,.5-i*.087,-.522);g.lookAt(-.05,.26,-.12)})}
- // Red lamp, and the beam that throws the shadows.
- S.alarm=new T.Group();S.alarm.position.set(-.2,.82,-1.112);S.alarm.rotation.x=Math.PI/2;B.add(S.alarm);{const o=use('alarm',S.alarm);S.alarmM=surface('alarm').clone();S.alarmM.emissive=new T.Color(0xff1a08);S.alarmM.emissiveIntensity=0;o.traverse(m=>{if(m.isMesh){m.material=S.alarmM;m.castShadow=false}})}
- S.red=new T.PointLight(0xff2410,0,2.4,2);S.red.position.set(-.2,.80,-1.02);B.add(S.red);
- const torch=S.torch=new T.SpotLight(0xfff2e0,4.77*lamp,0,30*rad,.6,2);torch.position.set(.30,.62,.62);torch.target.position.set(-.866,.5,-.7);torch.castShadow=true;torch.shadow.mapSize.setScalar(ctx.small?1024:2048);torch.shadow.camera.near=.2;torch.shadow.camera.far=3;torch.shadow.bias=-.0004;torch.shadow.normalBias=.0012;torch.shadow.radius=3.2;torch.shadow.autoUpdate=false;torch.shadow.needsUpdate=true;sc.add(torch,torch.target);
- // FORGE's own lamp: small, warm, and always pointing at what it is looking at.
- const warm=S.warm=new T.SpotLight(0xffb566,0,0,9*rad,.7,2);warm.position.set(.15,-.15,.35);sc.add(warm,warm.target);
- // The hatch, hinged on the right. Angle 0 is shut.
- S.door=new T.Group();S.door.position.set(.352,0,2.42);{const d=P.door.clone(true);d.position.set(-.352,0,0);d.quaternion.identity();d.traverse(m=>{if(m.isMesh){m.material=plain(m.material.name).clone();m.material.onBeforeCompile=plain(m.material.name).onBeforeCompile;m.material.side=T.DoubleSide}});S.door.add(d)}S.door.rotation.y=2.1;sc.add(S.door);
- if(!lm){const a=new T.HemisphereLight(0x8a93a8,0x2a211a,.35);sc.add(a);S.fill=a}
- // Dust, only where the beam crosses it.
- {const n=ctx.small?60:160,p=new Float32Array(n*3);for(let i=0;i<n;i++){const t=Math.random();p[i*3]=.3-1.1*t+(Math.random()-.5)*.6*t;p[i*3+1]=.62-.1*t+(Math.random()-.5)*.6*t;p[i*3+2]=.62-1.2*t+(Math.random()-.5)*.6*t}const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));const m=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{clock:room.clock,power:{value:.5}},vertexShader:'uniform float clock;varying float a;void main(){vec3 p=position+.02*vec3(sin(clock*.21+position.y*40.),sin(clock*.17+position.x*50.),cos(clock*.19+position.z*30.));vec4 q=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*q;gl_PointSize=clamp(2.2/-q.z,1.,5.);a=smoothstep(.1,.35,-q.z)*(.4+.6*sin(clock*.9+position.x*90.));}',fragmentShader:'varying float a;uniform float power;void main(){float r=length(gl_PointCoord*2.-1.);gl_FragColor=vec4(vec3(1.,.93,.82)*max(0.,a)*power*exp(-r*r*3.),1.);}'});S.dust=new T.Points(g,m);S.dust.frustumCulled=false;sc.add(S.dust)}
- // Poses everything from one number: how far the visitor has turned the blade.
- let last='';
- S.pose=(d,{cracked=true,loose=0,parked=90}={})=>{const r=readings(d,cracked),tilt=Math.max(r.tilt,loose*8)*.6*rad*(d<0?1:1);S.r=r;S.turner.quaternion.setFromAxisAngle(axis,-d*rad);S.pinion.rotation.y=-6.286*rad-d*rad*gears.teeth/14;
-  S.reader.rotation.x=tilt;S.star.rotation.y=-12*rad-r.blade*rad*gears.ratio;S.bearB.rotation.x=tilt*.0;const key=d.toFixed(3)+tilt.toFixed(3)+cracked;if(key!==last){last=key;torch.shadow.needsUpdate=true}return r};
- // What the metal in here reflects: this room, drawn once from its middle.
- S.surround=()=>{// A lamp's face is small and very bright, and metal lives on it.
-  const card=new T.Mesh(new T.CircleGeometry(.36,32),new T.MeshBasicMaterial({color:new T.Color(7,6.6,6),side:T.DoubleSide})),card2=new T.Mesh(new T.PlaneGeometry(.9,.16),new T.MeshBasicMaterial({color:new T.Color(2.2,2.7,3.6),side:T.DoubleSide}));card.position.set(.45,.75,.72);card.lookAt(0,0,0);card2.position.set(.1,-.55,.95);card2.lookAt(0,0,0);sc.add(card,card2);
-  const g=new T.PMREMGenerator(ctx.rend),keep=S.dust.visible;S.dust.visible=false;for(let i=0;i<2;i++){torch.shadow.needsUpdate=true;const e=g.fromScene(sc,0,.05,30).texture;S.env?.dispose?.();S.env=e;sc.environment=e}sc.remove(card,card2);g.dispose();S.dust.visible=keep;torch.shadow.needsUpdate=true};
- S.point=(o,v=V())=>{o.updateWorldMatrix(true,false);return v.setFromMatrixPosition(o.matrixWorld)};
- S.pose(0);S.surround();return S
+// Inside the hub of the turbine, shared by It stopped and Turning again. Each blade has a
+// station: the big gear ring the blade turns on, the motor that drives it, and a small
+// gear that only listens. That one is held by the mount this whole story is about.
+// A station lies in its own flat plane: x to the right, y up, z towards the visitor.
+export const plane=1.02,big=.84,small=big/gears.ratio,where={motor:50.4*rad,sensor:24*rad},seat=[Math.cos(where.sensor)*(big-small),Math.sin(where.sensor)*(big-small),.118];
+const V=(...a)=>new T.Vector3(...a),{smoothstep}=T.MathUtils;
+// A gear as a flat outline. Teeth point in when the ring is the kind that wraps round.
+function teeth(n,r,m,inward){const s=new (inward?T.Path:T.Shape)(),k=inward?-1:1;for(let i=0;i<n;i++)[[-.30,-1.1],[-.15,.85],[.15,.85],[.30,-1.1]].forEach(([u,h],j)=>{const a=(i+u)/n*tau,q=r+k*h*m;s[i||j?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q)});s.closePath();return s}
+const slab=(shape,depth,bevel=.003,curveSegments=48)=>new T.ExtrudeGeometry(shape,{depth,bevelEnabled:bevel>0,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2,curveSegments}).translate(0,0,-depth/2),circle=(r,x=0,y=0)=>new T.Path().absarc(x,y,r,0,tau,true),round=r=>new T.Shape().absarc(0,0,r,0,tau);
+
+// first: which mount the blade in front of the visitor has, 'cracked' or 'fresh'.
+export async function makeHub(L,{first='cracked'}={}){
+ const part=await model('part.glb'),white=surface('paint',{color:0xcdd6da,scale:1.6,wear:.2,tint:.03}),graphite=surface('charcoal',{color:0x26323a,scale:2,rough:.5}),deep=surface('charcoal',{color:0x141d23,scale:2,rough:.6}),steel=surface('gearsteel',{color:0xa9b2b8,wear:.03,tint:.03,brush:0,scale:3}),bright=surface('bright'),dark=surface('oxide',{color:0x1b2328}),root=new T.Group();L.sc.add(root);
+ // Both shafts carry a white hand, set to point the same way. phase() seats a small gear's teeth between the ring's.
+ const hands=bulb(0xffffff,1),point=-128*rad,phase=(a,n)=>{const p=tau/n;return ((a-p*(a/(tau/gears.teeth)+.5))%p+p)%p},turned={motor:phase(where.motor,14),sensor:phase(where.sensor,gears.small)};
+ const M=2*big/gears.teeth,mesh=(g,m,to,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);to.add(o);return o};
+ const g={ring:(()=>{const s=round(.925);s.holes.push(teeth(gears.teeth,big,M,true));return slab(s,.085,.002,120)})(),
+  drive:(()=>{const s=teeth(14,small*14/15,M);s.holes.push(circle(.028));return slab(s,.1,.002,24)})(),read:(()=>{const s=teeth(gears.small,small,M);for(let i=0;i<5;i++)s.holes.push(circle(.0125,Math.cos(i/5*tau)*.044,Math.sin(i/5*tau)*.044));return slab(s,.05,.002,24)})(),
+  casting:(()=>{const s=round(1.12);s.holes.push(circle(.94));return slab(s,.12,.008,120)})(),
+  // The still part in the middle, which carries the motor and the listening gear.
+  frame:(()=>{const s=round(.63);s.holes.push(circle(.2));for(let i=0;i<9;i++){const a=(i+.42)/9*tau;s.holes.push(circle(.105,Math.cos(a)*.42,Math.sin(a)*.42))}return slab(s,.05,.007,96)})(),
+  bolt:new T.CylinderGeometry(.021,.021,.022,6).rotateX(Math.PI/2),tick:new T.BoxGeometry(.024,.0045,.004),pad:new RoundedBoxGeometry(.118,.094,.05,3,.01),boss:new T.CylinderGeometry(.062,.062,.05,64).rotateX(Math.PI/2),
+  flange:new T.CylinderGeometry(.058,.058,.02,48).rotateX(Math.PI/2),body:new T.CylinderGeometry(.048,.048,.17,48).rotateX(Math.PI/2),fin:new T.CylinderGeometry(.056,.056,.006,48).rotateX(Math.PI/2),cap:new T.CylinderGeometry(.052,.056,.04,48).rotateX(Math.PI/2),hand:new RoundedBoxGeometry(.036,.0085,.004,2,.0015).translate(.018,0,0),
+  shaft:new T.CylinderGeometry(.0099,.0099,.16,32).rotateX(Math.PI/2),nose:new T.CylinderGeometry(.0125,.0125,.014,40).rotateX(Math.PI/2),screw:new T.CylinderGeometry(.0068,.0068,.009,6),stem:new T.CylinderGeometry(.0038,.0038,.034,12),box:new RoundedBoxGeometry(.052,.034,.03,3,.005),led:new T.CylinderGeometry(.006,.006,.004,24).rotateX(Math.PI/2)};
+ const many=(geometry,m,n,f,to)=>{const o=new T.InstancedMesh(geometry,m,n),d=new T.Object3D();for(let i=0;i<n;i++){f(d,i);d.updateMatrix();o.setMatrixAt(i,d.matrix)}o.computeBoundingSphere();to.add(o);return o},around=(d,a,r,z)=>{d.position.set(Math.cos(a)*r,Math.sin(a)*r,z);d.rotation.set(0,0,a)};
+
+ // The metal of a mount. A line of light can cross it, and leaves it drawn in mint.
+ const S={scan:{value:new T.Vector2(-90,0)},crack:{value:0},open:{value:0}};
+ const metal=(key,o={})=>dress(new T.MeshStandardMaterial({color:o.color??0xced4d8,metalness:1,roughness:o.rough??.27}),{marks:1,wear:.25,tint:o.tint??.05,scale:9,key,...o});
+ const fresh=metal('fresh'),scanned=metal('scanned',{tint:.12,uniforms:{scan:S.scan},fragmentHead:'uniform vec2 scan;vec3 gScan=vec3(0.);',lit:'totalEmissiveRadiance+=gScan;',fragment:'{float x=vOwn.x*1000.-scan.x,w=max(fwidth(vOwn.x)*1000.,.25),l=exp(-x*x/(w*w*2.)),past=step(x,0.),e=abs(fract(vOwn.x*1000./5.+.5)-.5)*5.,q=abs(fract((vOwn.z+vOwn.y)*1000./5.+.5)-.5)*5.;float net=1.-smoothstep(w*.3,w*1.1,min(e,q));gScan=scan.y*vec3(.07,.95,.72)*(l*7.+past*net*.55);}'});
+ // The cracked one. The crack is a real cut in the model, running from the hole to a corner.
+ const cracked=part.parts.cracked.geometry.clone();{const p=cracked.attributes.position,n=cracked.attributes.normal,s=new Float32Array(p.count),dx=-.54464,dz=-.83867,key=i=>[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v*2e5)).join(),off=i=>dx*p.getX(i)+dz*p.getZ(i),near=i=>Math.abs(off(i))<.0033&&-dz*p.getX(i)+dx*p.getZ(i)>.016,q=i=>dx*n.getX(i)+dz*n.getZ(i),wall=new Map();
+  for(let i=0;i<p.count;i++)if(near(i)&&Math.abs(q(i))>.6)wall.set(key(i),s[i]=-Math.sign(q(i)));for(let i=0;i<p.count;i++)if(!s[i])s[i]=near(i)&&wall.get(key(i))||Math.sign(off(i))||1;cracked.setAttribute('side',new T.BufferAttribute(s,1));
+  // Where the crack runs: how far it wanders to the side, for every step from the hole to the corner.
+  const run=[];for(let i=0;i<p.count;i++)if(near(i)&&Math.abs(q(i))>.6)run.push([-dz*p.getX(i)+dx*p.getZ(i),off(i)]);run.sort((a,b)=>a[0]-b[0]);const N=64,w=new Uint16Array(N*4);for(let i=0;i<N;i++){const x=.014+.044*i/(N-1);let j=0;while(j<run.length-2&&run[j+1][0]<x)j++;const [a,b]=[run[j],run[j+1]],t=T.MathUtils.clamp((x-a[0])/(b[0]-a[0]||1),0,1);w[i*4]=T.DataUtils.toHalfFloat((a[1]+(b[1]-a[1])*t)*1000)}
+  S.way={value:new T.DataTexture(w,N,1,T.RGBAFormat,T.HalfFloatType)};S.way.value.minFilter=S.way.value.magFilter=T.LinearFilter;S.way.value.needsUpdate=true}
+ const broken=metal('broken',{tint:.16,uniforms:{open:S.open,crack:S.crack,way:S.way},vertexHead:'attribute float side;uniform float open;varying float vWall;',fragmentHead:'varying float vWall;uniform float crack;uniform sampler2D way;vec3 gCrack=vec3(0.);',lit:'totalEmissiveRadiance+=gCrack;',
+  vertex:'vec3 transformed=position;{float a=atan(-position.z,position.x)-.57596;a=mod(a+3.14159265,6.2831853)-3.14159265;float k=1.-abs(a)/3.14159265;if(length(position.xz)<.001)k=0.;transformed.xz+=side*open*.5*k*vec2(-.54464,-.83867);float q=dot(position.xz,vec2(-.54464,-.83867));vWall=step(abs(q),.0033)*step(.016,dot(position.xz,vec2(.83867,-.54464)))*step(.6,abs(dot(normal.xz,vec2(-.54464,-.83867))));}',
+  fragment:'{float q=dot(vOwn.xz,vec2(-.54464,-.83867))*1000.,al=dot(vOwn.xz,vec2(.83867,-.54464))*1000.,on=smoothstep(15.,16.,al)*crack,e=abs(q-texture2D(way,vec2((al-14.)/44.*.984+.008,.5)).r);gCrack=vec3(1.,.36,.065)*on*(vWall*2.2+1.7*smoothstep(1.3,.5,e)+.22*exp(-e*e*.16));}'});
+ const mount=m=>{const o=new T.Group();o.add(new T.Mesh(m==='cracked'?cracked:part.parts.mount.geometry,m==='cracked'?broken:m));return o};
+ const rolling=(()=>{const o=new T.Group();o.position.y=.016;for(const k of ['outer','inner','cage',...Array.from({length:9},(_,i)=>'ball'+i)]){const c=part.parts[k].clone(true);c.traverse(q=>{if(q.isMesh)q.material=k==='cage'?dark:bright});o.add(c)}return o})();
+
+ // One station, built once and copied for the other two blades.
+ function station(kind){
+  const s=new T.Group(),turn=new T.Group();s.add(turn);
+  mesh(g.casting,white,s,0,0,-.035);many(g.bolt,dark,40,(d,i)=>around(d,i/40*tau,1.03,.036),s);
+  // What turns with the blade: the toothed ring, the wall behind it, and marks to see it by.
+  mesh(g.ring,steel,turn);mesh(new T.CircleGeometry(.93,96),deep,turn,0,0,-.13);many(g.tick,surface('white',{glow:.35}),gears.teeth,(d,i)=>{around(d,(i+.5)/gears.teeth*tau,.892-(i%5?0:.004),.0455);d.scale.x=i%5?.6:1.25},turn);for(let i=0;i<6;i++){const b=mesh(new T.BoxGeometry(.62,.03,.05),graphite,turn,Math.cos(i/6*tau)*.5,Math.sin(i/6*tau)*.5,-.11);b.rotation.z=i/6*tau}
+  mesh(g.frame,graphite,s,0,0,.075);many(g.bolt,steel,18,(d,i)=>{around(d,(i+.5)/18*tau,.575,.112);d.scale.setScalar(.62)},s);
+  // The motor, end on, with a white hand on its cap that shows it turning.
+  const mx=Math.cos(where.motor)*(big-small*14/15),my=Math.sin(where.motor)*(big-small*14/15),drive=new T.Group(),motor=new T.Group();s.add(motor);motor.position.set(mx,my,0);motor.add(drive);mesh(g.boss,white,motor,0,0,.075);mesh(g.drive,steel,drive);mesh(g.flange,dark,motor,0,0,.115);mesh(g.body,graphite,motor,0,0,.21);for(let i=0;i<7;i++)mesh(g.fin,graphite,motor,0,0,.145+i*.021);mesh(g.cap,graphite,motor,0,0,.317);const h1=mesh(g.hand,hands,drive,0,0,.341);h1.rotation.z=point-phase(where.motor,14);mesh(g.nose,dark,drive,0,0,.341);
+  const lm=mesh(g.led,bulb(mint,.9),motor,.024,.03,.338);
+  // The listener: a small gear on a shaft, held only by the mount.
+  const pad=mesh(g.pad,white,s,seat[0],seat[1],.09),tip=new T.Group(),star=new T.Group(),hold=new T.Group();tip.position.set(...seat);s.add(tip,hold);hold.position.set(...seat);hold.rotation.x=Math.PI/2;pad.material=white;tip.add(star);
+  mesh(g.read,steel,star,0,0,-seat[2]);mesh(g.shaft,bright,star,0,0,-.04);const box=mesh(g.box,graphite,s,seat[0]-.092,seat[1]+.028,.118),ls=mesh(g.led,bulb(mint,.9),s,seat[0]-.092,seat[1]+.03,.134);mesh(g.nose,dark,star,0,0,.036);const h2=mesh(g.hand,hands,star,0,0,.038);h2.rotation.z=point-phase(where.sensor,gears.small);
+  const screws=[[41,29],[-41,-29],[41,-29],[-41,29]].map(([x,z])=>{const o=new T.Group();mesh(g.screw,dark,o,0,.0105,0);mesh(g.stem,steel,o,0,-.008,0);o.home=V(x/1000,.0,z/1000);o.position.copy(o.home);hold.add(o);return o});
+  const body=new T.Group();hold.add(body);body.add(mount(kind),rolling.clone(true));drive.rotation.z=turned.motor;star.rotation.z=turned.sensor;return {root:s,turn,drive,star,tip,hold,body,screws,motorLed:lm,sensorLed:ls,box,out:1}
+ }
+ const list=[first==='cracked'?first:fresh,scanned,fresh].map((k,i)=>{const s=station(k),a=i*tau/3,o=new T.Group();o.rotation.z=a;s.root.rotation.y=-Math.PI/2;s.root.position.x=plane;o.add(s.root);root.add(o);return s}),[A,B]=list;
+ const hue=(led,c,k=.9)=>led.material.color.setHex(c).multiplyScalar(k);
+ return Object.assign(S,{root,list,A,B,part,mats:{fresh,scanned,broken,white,graphite,steel,bright,dark},mount,hue,cracked,
+  // How far the blade has been turned decides everything here. loose: 0 the small gear sits in the ring, 1 it hangs clear of it.
+  pose(d,{cracked=true,loose=0}={}){const r=readings(d,cracked),k=Math.max(loose,cracked?smoothstep(Math.abs(d),.5,1.2):0),a=-d*rad;A.turn.rotation.z=a;A.drive.rotation.z=a*gears.teeth/14+turned.motor;A.star.rotation.z=-r.blade*rad*gears.ratio+turned.sensor;A.tip.position.set(seat[0]-.0085*k,seat[1]-.003*k,seat[2]);A.tip.rotation.set(0,-.115*k,0);return Object.assign(r,{k})},
+  // A place in a station, in the world.
+  at(s,x,y,z,to=V()){return s.root.localToWorld(to.set(x,y,z))}})
 }
