@@ -10,7 +10,7 @@ const types = {
   '.js':'text/javascript; charset=utf-8', '.wasm':'application/wasm',
   '.woff2':'font/woff2', '.mp3':'audio/mpeg', '.webp':'image/webp',
   '.stl':'model/stl', '.step':'model/step', '.txt':'text/plain; charset=utf-8',
-  '.json':'application/json'
+  '.json':'application/json', '.glb':'model/gltf-binary', '.hdr':'application/octet-stream'
 };
 if (!existsSync(join(root,'index.html'))) {
   console.error('Build the site first with npm ci and npm run build.');
@@ -55,5 +55,5 @@ server.on('error', err=>{
 });
 server.listen(port,'127.0.0.1',()=>{
   const url='http://127.0.0.1:'+server.address().port+'/';
-  console.log('FORGE World   '+url+'#order\nExplore       '+url+'#explore\nPlanning      '+url+'planning/\nPress Ctrl+C to stop.');
+  console.log('3D world      '+url+'world/\nOne order     '+url+'#order\nExplore       '+url+'#explore\nPlanning      '+url+'planning/\nPress Ctrl+C to stop.');
 });

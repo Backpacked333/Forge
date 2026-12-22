@@ -10,6 +10,7 @@ import {perHour} from './sim/facts.js';
 const $=id=>document.getElementById(id),canvas=$('world'),q=new URLSearchParams(location.search),still=matchMedia('(prefers-reduced-motion:reduce)').matches,small=Math.min(innerWidth,innerHeight)<620;
 const rend=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',stencil:false});
 rend.toneMapping=T.AgXToneMapping;rend.shadowMap.enabled=true;rend.shadowMap.type=T.PCFShadowMap;
+rend.info.autoReset=false;
 const post=makePost(rend),eye=makeCamera(),born=performance.now();
 let scale=1,fine=true;const fit=()=>{const d=Math.min(devicePixelRatio,small?1.8:1.6,Math.sqrt(3.6e6/innerWidth/innerHeight))*scale;rend.setSize(Math.round(innerWidth*d),Math.round(innerHeight*d),false)};fit();addEventListener('resize',fit);
 
@@ -107,7 +108,7 @@ const showMap=v=>{$('map').hidden=!v;$('where').setAttribute('aria-expanded',v)}
 // Frames ---------------------------------------------------------------------
 let last=performance.now(),slowFor=0,seen=0,ms=16;
 function draw(dt){
- room.clock.value=time;const f=now.focus?.(eye.cam)??eye.now.focus;post(now.scene,eye.cam,{focus:f,look:typeof now.look==='function'?now.look():now.look,time,turn,hub,fine})
+ room.clock.value=time;rend.info.reset();const f=now.focus?.(eye.cam)??eye.now.focus;post(now.scene,eye.cam,{focus:f,look:typeof now.look==='function'?now.look():now.look,time,turn,hub,fine})
 }
 function frame(dt){time+=dt;if(turn<1)turn=Math.min(1,turn+dt/1.5);now.update?.(dt,time);eye.update(dt,innerWidth/innerHeight);draw(dt)}
 // Slow machines get fewer pixels, then a simpler lens. Never fewer things.

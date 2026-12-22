@@ -194,11 +194,11 @@ function nav(front=''){
  }catch{}
  document.title='FORGE, '+titles[target.split('/')[0]];
  document.body.classList.toggle('rescue',rescueMode);document.body.classList.toggle('single',single);document.body.classList.toggle('producing',producing);document.body.classList.toggle('incell',celling);document.body.classList.toggle('home',!visioning&&!at&&!exploring&&!producing&&!celling);document.body.classList.toggle('floor',exploring);document.body.classList.toggle('invision',visioning);
- const factory=!visioning&&(producing||exploring||celling||rescueMode||!single&&at===13);
+ const factory=!visioning&&(producing||exploring||celling||rescueMode||single||at===13);
  document.body.classList.toggle('infactory',factory);
- const tab=front==='vision'?'visionTab':front?'phaseTab':single?'makeOne':factory?'plantTab':'';
- for(let key of ['visionTab','phaseTab','plantTab','makeOne'])$(key).setAttribute('aria-current',String(key===tab));
- for(let key of ['cellTab','rescue','produce','explore','network'])$(key).setAttribute('aria-current',String(key===(celling?'cellTab':rescueMode?'rescue':producing?'produce':exploring?'explore':'network')));
+ const tab=front==='vision'?'visionTab':front?'phaseTab':factory?'plantTab':'';
+ for(let key of ['visionTab','phaseTab','plantTab'])$(key).setAttribute('aria-current',String(key===tab));
+ for(let key of ['cellTab','makeOne','rescue','produce','explore','network'])$(key).setAttribute('aria-current',String(key===(celling?'cellTab':single?'makeOne':rescueMode?'rescue':producing?'produce':exploring?'explore':'network')));
  $('frontBack').hidden=!cameFrom;show('frontBack',cameFrom==='phase1'?'Back to Phase 1':'Back to Vision');
  if(factory){const n=$('where').querySelector('[aria-current=true]');$('where').scrollLeft=n.offsetLeft-($('where').clientWidth-n.offsetWidth)/2}
 }

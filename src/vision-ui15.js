@@ -30,7 +30,7 @@ export function makeVision({root,go,sound,copy}){
  root.innerHTML=`<div id="vPage">
  <section class="vCover" data-sec="cover">${photo('day','','vDay','100vw',true)}${photo('night','A robot arm loading a part in a dark machine shop, lit only by the running machines','vNight','100vw',true)}
   <div class="vCoverText"><h1>Send a design.<br>Get the part.</h1><p>FORGE is a plan for factories that run themselves. A design goes in. A finished, measured part comes out, even at three in the morning with nobody in the building.</p>
-  <div class="vGo"><button class="vMain" data-v="to.why">See how it works</button><button class="vSoft" data-v="phase1">Go to Phase 1</button></div></div>
+  <div class="vGo"><a class="vMain" href="world/">Enter the 3D world</a><button class="vSoft" data-v="to.why">Read the plan</button><button class="vSoft" data-v="phase1">Go to Phase 1</button></div></div>
   <p class="vNote">This is research and ideation. The photos are concept images. The numbers come from our own simulations, or are marked as assumptions.</p></section>
  <div class="vNav" role="navigation" aria-label="Sections">${nav.map(([k,n])=>`<button data-v="to.${k}">${n}</button>`).join('')}</div>
 

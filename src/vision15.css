@@ -17,7 +17,7 @@
 #vision .vGoal{font-size:clamp(21px,1.9vw,29px);line-height:1.32;font-weight:620;letter-spacing:-.02em;color:inherit;margin-top:32px;max-width:900px}
 #vision .vSmall{font-size:15px;line-height:1.5;color:#7f898c;margin-top:22px;max-width:820px}.vLight .vSmall{color:#646c6e!important}
 .vGo{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:center;margin-top:34px}
-#vision .vMain,#vision .vSoft{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 24px;border-radius:12px;font-size:17px;font-weight:660;white-space:nowrap;transition:background .2s,transform .2s}
+#vision .vMain,#vision .vSoft{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 24px;border-radius:12px;font-size:17px;font-weight:660;white-space:nowrap;transition:background .2s,transform .2s}
 #vision .vMain{background:var(--v);color:#04110e}#vision .vLight .vMain{color:#fff}#vision .vMain:hover{background:color-mix(in srgb,var(--v) 84%,#fff)}#vision .vMain:active,#vision .vSoft:active{transform:scale(.98)}
 #vision .vSoft{background:#ffffff1f;color:#fff}#vision .vSoft:hover{background:#ffffff33}#vision .vSoft[aria-pressed=true]{background:#fff;color:#0b0f11}#vision .vMain:disabled{background:#ffffff1f;color:#aab3b6}
 #vision .vLink{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:640;color:var(--v);text-decoration:underline;text-decoration-color:transparent;text-underline-offset:5px}#vision .vLink:hover{text-decoration-color:currentColor}#vision p .vLink{min-height:0;display:inline}

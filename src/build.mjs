@@ -18,6 +18,10 @@ function copyStatic(){
 function buildPlanning(){
   execFileSync(process.execPath,['build.mjs'],{cwd:planning,stdio:'inherit'});
 }
+// The 3D world is a page of its own, at /world/.
+function buildJourney(){
+  execFileSync(process.execPath,[join(src,'../world/build.mjs'),...(dev?['--dev']:[])],{stdio:'inherit'});
+}
 async function buildWorld(){
   await esbuild.build({
     absWorkingDir:src,entryPoints:['app.js'],outfile:join(out,'factory.js'),
@@ -28,7 +32,8 @@ async function buildWorld(){
 copyStatic();
 await buildWorld();
 buildPlanning();
-console.log('Built the factory and planning simulator in dist/.');
+buildJourney();
+console.log('Built the factory, planning simulator and 3D world in dist/.');
 if(dev){
   await import('../scripts/preview.mjs');
   // A short polling loop also works on network drives and in containers
@@ -45,7 +50,8 @@ if(dev){
   const jobs = [
     [() => fingerprint(src, name => name.endsWith('.js')), buildWorld],
     [() => fingerprint(src, name => /^assets[\\/]/.test(name) || /\.(css|html)$/.test(name)), copyStatic],
-    [() => fingerprint(planning), buildPlanning]
+    [() => fingerprint(planning), buildPlanning],
+    [() => fingerprint(join(src,'../world'),name => /^(src|assets)[\\/]|\.(css|html)$/.test(name)), buildJourney]
   ];
   const previous = jobs.map(([snapshot]) => snapshot());
   async function refresh() {
@@ -66,5 +72,5 @@ if(dev){
     }
   }
   setTimeout(refresh, 750);
-  console.log('Watching src/ and planning/.');
+  console.log('Watching src/, planning/ and world/.');
 }
