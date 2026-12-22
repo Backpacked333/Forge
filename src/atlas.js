@@ -5,7 +5,7 @@ import {bays,tiles,titles} from './dispatch.js';
 // Hall-local drawing coordinates, Y up, view from +Z. Each bay index is
 // shared with the order scheduler and the independently drawn workpieces.
 const WHITE=0xe2e9ec, LIGHT=0xdee4e8, EDGE=0x98a9b5, DARK=0x15212b, BLACK=0x070f17,
-      PEWTER=0x546572, TIN=0x96a9b1, GRAY=0x334653, MINT=0x0de4bf, ORANGE=0xf79847;
+      PEWTER=0x546572, TIN=0x96a9b1, GRAY=0x334653, MINT=0x0de4bf, AMBER=0xffb45c, ORANGE=0xf79847;
 const a90=Math.PI/2,dual=[-1,1],mix=T.MathUtils.lerp,smooth=T.MathUtils.smoothstep;
 const hex=i=>i.toString().padStart(2,'0');
 
@@ -350,7 +350,7 @@ export function createAtlas(scene){
 
  function process(m,t,e,focus){
     const {type:k,i,h,n}=m;
-    let run=!!e,hero=!!e?.hero;
+    let run=!!e,own=!!e?.own,hero=!!e?.hero||own;
     const f=e?T.MathUtils.clamp((t-e.start)/Math.max(.01,e.end-e.start),0,1):0;
     let p=f*12,j=Math.min(11,Math.floor(p)),d=p-j;
     let u=j%3===2?smooth(d,.62,.97):smooth(d,.72,.97);
@@ -360,12 +360,12 @@ export function createAtlas(scene){
     let l=Math.min(11,j+1),x=mix(col(j),col(l),u)-1.5,z=mix(row(j),row(l),u)-1;
     if(!run){x=1.42;z=-1.17}
     let down=run?smooth(d,0,.19)*(1-smooth(d,.46,.65)):0;
-    let light=hero?MINT:run?0x95b5ca:0x34434d;
+    let light=own?AMBER:hero?MINT:run?0x95b5ca:0x34434d;
     status(0,.446,1.766,4.237,hero?.156:.059,.032,light);
     status(0,1.118,1.68,4.468,.04,.112,light);
     if(hero){
       for(let s of dual)status(s*2.359,1.125,0,.082,.044,3.467,light);
-      status(0,.12,-2.575,4.69,.037,.139,MINT)
+      status(0,.12,-2.575,4.69,.037,.139,light)
     }
     if(focus===h){
       tracer(2.072,2.805,-1.94,.141,.083,.151,light);

@@ -10,9 +10,11 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: ci,
   retries: 0,
-  workers: ci ? '100%' : 4,
-  timeout: 120_000,
-  expect: {timeout: 45_000},
+  // Each page renders 3D on the processor. Hosted runners are about three times
+  // slower than a laptop, so give each page two cores and more time there.
+  workers: ci ? 2 : 4,
+  timeout: ci ? 240_000 : 120_000,
+  expect: {timeout: ci ? 90_000 : 45_000},
   reporter: ci ? [['github'], ['list'], ['html', {open: 'never'}]] : 'list',
   use: {
     baseURL: `http://127.0.0.1:${port}`,

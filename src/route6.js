@@ -179,4 +179,15 @@ function buildJob(m,c){
  return {model:m,id:orderID,method,metal,supply:stock,size:display(m.dims),stock:display(stock.stock).map((v,i)=>Math.min(v,i===1?1.86:2.13)),routes,hold,notes,bids,winner,offline,shortage,planned:!hold}
 }
 
-export {media,names,metals,at,mm,hall,duration,describeModel,buildJob,campus,val};
+// The same reservations, in the form the Production floor books. A part that
+// fails inspection never claims its packing slot.
+function floorPart(job,held=false){
+ if(!job.planned)return null;
+ const w=job.winner,tag={code:job.id,hero:false,own:true,lot:-1,sku:0,qty:1,branch:'Part',source:'cad'};
+ const ops=w.ops.slice(0,held?-1:undefined).map(({n,kind,start,end})=>({...tag,n,kind,start,end}));
+ const legs=w.legs.slice(0,held?-1:undefined).map(l=>({...tag,...l}));
+ return {...tag,hall:w.h,held,ops,legs,start:ops[0].start,end:ops.at(-1).end,name:job.model.name,method:job.method,metal:job.metal,
+   geometry:job.model.geometry,size:job.size,stock:job.stock}
+}
+
+export {floorPart,media,names,metals,at,mm,hall,duration,describeModel,buildJob,campus,val};

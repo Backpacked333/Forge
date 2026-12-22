@@ -195,10 +195,10 @@ function launch(atShot){
    reset();play=false;stopped=false;exploring=producing=single=false;rescueMode=true;nav();
    state.chapter='rx';state.phase=0;state.job=recoveryUI.enter(typeof atShot==='string'?atShot:'hero');fade();html('pins','')
 }
-function makeOne(file){
+function makeOne(file,keep=false){
    rescueMode=false;
    reset();play=false;stopped=false;exploring=false;producing=false;single=true;nav();
-   state.chapter='part';state.phase=0;state.job=partUI.enter(file);fade();html('pins','')
+   state.chapter='part';state.phase=0;state.job=partUI.enter(file,keep);fade();html('pins','')
 }
 function produce(mode='production'){
    rescueMode=false;
@@ -340,8 +340,8 @@ function boot(){
  try{
  world=createWorld($('scene'),manual);ui.capture=0;
  recoveryUI=makeUI({world,reset,fade,lab:makeOne});
- partUI=consoleUI({world,reset,fade,batch:()=>produce('submit'),chime:()=>audio.chime()});
- prodUI=makeProductionUI({makeOne,world,icon,reset,fade,explore,audio:()=>audio.chime()});
+ partUI=consoleUI({world,reset,fade,batch:()=>produce('submit'),floor:()=>produce('part'),chime:()=>audio.chime()});
+ prodUI=makeProductionUI({makeOne,part:()=>partUI.order(),lab:()=>makeOne(undefined,true),world,icon,reset,fade,explore,audio:()=>audio.chime()});
  floorUI=installFloor({launch,world,reset,icon,audio:()=>audio.chime(),jump:go,clean,hide:()=>state.clean});
  $('scene').addEventListener('webglcontextlost',e=>{e.preventDefault();cancelAnimationFrame(frameId);fail()});
  show('total',time(total));html('film',chapters.map(c=>'<button aria-label="'+pad(c.index+1)+' '+c.title+'"><canvas width="368" height="200"></canvas><span>'+pad(c.index+1)+'</span><b>'+c.title+'</b></button>').join(''));
