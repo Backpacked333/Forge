@@ -6,7 +6,8 @@ import {depthScripts} from './depthvoice11.js';
 import {pageScripts} from './pagevoice11.js';
 import {insightScripts} from './insight12.js';
 import {storyScripts} from './story13.js';
-export const scripts={...orderScripts,...campusScripts,...cadScripts,...detailScripts,...depthScripts,...pageScripts,...insightScripts,...storyScripts};
+import {cellCue,cellScripts} from './cellvoice14.js';
+export const scripts={...orderScripts,...campusScripts,...cadScripts,...detailScripts,...depthScripts,...pageScripts,...insightScripts,...storyScripts,...cellScripts};
 export function continuation11(f,primary){
  if(!primary||f.job?.follow)return '';
  const next='why_'+primary.slice(primary.indexOf('_')+1);
@@ -50,7 +51,7 @@ export function cue11(f){
     if(s.shot?.headline==='Hold the pallet')return 'p_buffer';
     if(s.tracking&&!s.leg&&s.selected<0&&s.p<1)return 'p_buffer'
  }
- return mode==='order'?orderCue(f):mode==='cad'?cadCue(f):campusCue(f)
+ return mode==='order'?orderCue(f):mode==='cad'?cadCue(f):mode==='cell'?cellCue(f):campusCue(f)
 }
 function next(p,ends){
  for(let end of ends)if(end>p)return end;
@@ -61,7 +62,8 @@ function next(p,ends){
 // the geometry and the explanation reach the transition together.
 export function available11(f){
  const {job:s,progress:p,mode}=f;
- if(f.modal||!f.playing)return Infinity;
+ // The cell runs on its own clock and never waits for the guide.
+ if(f.modal||!f.playing||mode==='cell')return Infinity;
  if(f.story)return f.story.left;
  let end=1,duration=f.duration||0;
  if(mode==='order'){

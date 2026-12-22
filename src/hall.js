@@ -13,7 +13,7 @@ export function environment(renderer){
  g.dispose();studio.dispose();return env
 }
 
-function concrete(){
+export function concrete(){
  let grain=canvas(512,512,(c,w,h)=>{let d=c.getImageData(0,0,512,512),i=0;for(;i<d.data.length;i+=4){let a=125+Math.random()*40;d.data.set([a,a,a,255],i)}c.putImageData(d,0,0);for(let i=0;i<400;i++){c.fillStyle='rgba(30,30,30,'+(Math.random()*.1)+')';c.fillRect(Math.random()*512,Math.random()*512,1,Math.random()*40)}});
  grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.colorSpace=T.NoColorSpace;grain.anisotropy=8;
  let floor=new Reflector(new T.PlaneGeometry(70,60),{textureWidth:512,textureHeight:320,multisample:0,clipBias:.002,shader:{uniforms:{...Reflector.ReflectorShader.uniforms,noiseMap:{value:null}},vertexShader:'varying vec2 xz;\n'+Reflector.ReflectorShader.vertexShader.replace('vUv =','xz = position.xy; vUv ='),fragmentShader:

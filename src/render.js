@@ -1,5 +1,6 @@
 import {createStudio} from './studio7.js';
 import {createPartWorld} from './part-world.js';
+import {createCellWorld} from './cell-world14.js';
 import {createOrchestra} from './orchestra.js';
 import * as T from 'three';
 import {makePost,addSun,castShadows} from './look13.js';
@@ -59,7 +60,7 @@ export function createWorld(canvas,manual){
  let data=project(a.position),center=V(1.1,0,0); if(a.position.clone().sub(center).dot(camera.position.clone().sub(a.position))<0)data[2]=true;return ['site'+i,a.name,...data]});
  return []
  }
- let studio7,orchestra=null,customView=null;
+ let studio7,orchestra=null,customView=null,cellView=null;
  function show(sc,dist){
    const full=rich&&scale>.67;castShadows(sc,camera,control.target,dist,full);
    if(full)post(sc,camera,dist);else rend.render(sc,camera)
@@ -79,6 +80,12 @@ export function createWorld(canvas,manual){
    let {sc,dist}=customView.render(s.job,camera,control,free,w,h,s.delta||0,s.clean);
    active=k;lastPose=null;flight=null;rend.toneMappingExposure=.66;
    show(sc,dist);
+   return
+ }
+ if(k==='cell'&&!thumb){
+   cellView??=createCellWorld(scene);cellView.reflect(rich&&!small&&scale>.72);
+   const {sc,dist}=cellView.render(s.job,camera,control,free,w,h,s.delta||0,s.clean);
+   active=k;lastPose=null;flight=null;rend.toneMappingExposure=1.02;show(sc,dist);
    return
  }
  if(k==='mass'&&!thumb){

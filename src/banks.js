@@ -348,10 +348,11 @@ function makeTrunnion(station){
   coolant.instanceMatrix.setUsage(T.DynamicDrawUsage);
   slide.add(coolant);
   const scratch=new T.Object3D(),jetDirection=new V(),jetAxis=new V(0,1,0);
-  return function run(t,p,mode,product){
+  // Product 2 clears the pallet for a part supplied by the caller, whose top sits at `top` mm.
+  return function run(t,p,mode,product,top=243){
     const flow=product===1;
     flowBody.visible=flow;
-    wrist.visible=!flow;
+    wrist.visible=!flow&&product!==2;
     const running=mode==='running',cut=running||mode==='fault';
     const a=mode==='setup' ? .39 : .105*Math.sin(p*tau*2);
     const b=flow ? .17*Math.sin(p*tau) : tau*p*3.5,theta=tau*p*1.5;
@@ -362,8 +363,8 @@ function makeTrunnion(station){
     const xLocal=142*Math.tanh(2.1*Math.cos(turn)),zLocal=81*Math.tanh(2.1*Math.sin(turn));
     const tx=flow?xLocal*Math.cos(b)+zLocal*Math.sin(b):radius*Math.cos(theta);
     const tz=flow?zLocal*Math.cos(b)-xLocal*Math.sin(b):radius*Math.sin(theta);
-    const y=970+243*Math.cos(a)-tz*Math.sin(a);
-    const z=-180+243*Math.sin(a)+tz*Math.cos(a);
+    const y=970+top*Math.cos(a)-tz*Math.sin(a);
+    const z=-180+top*Math.sin(a)+tz*Math.cos(a);
     slide.position.set(cut?tx:0,cut?y:y+171,cut?z:-172);
     rotor.rotation.y=running?-t*37:p*13;
     coolant.visible=waste.visible=running;
@@ -619,7 +620,7 @@ export function buildBank(kind){
     material.color.setHex(signal[mode]??signal.idle);
     material.color.multiplyScalar(mode==='fault'?1.65+1.35*Math.sin(t*8):mode==='idle' ? .95 : 1.98);
     bar.scale.x=Math.max(1,p*2126);bar.visible=p>.0001&&mode!=='idle';
-    run(t,p,mode,s.product);
+    run(t,p,mode,s.product,s.top);
   }
   update(0);return {root,update};
 }

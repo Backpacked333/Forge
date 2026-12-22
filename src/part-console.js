@@ -37,7 +37,7 @@ const titles={plate:'Flat profile',complex:'Complex surface',round:'Rotary form'
 const amount=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 const upTitle=['Import CAD','Read geometry','Compare routes','Source material','Schedule cell','Instructions','Go to floor','Make part','Transfer','Inspect','Pack','Dispatch'];
 
-export function consoleUI({world,reset,fade,batch,chime,floor}){
+export function consoleUI({world,reset,fade,batch,chime,floor,overnight}){
 
  const ui=el('px'),dlg=el('pxDialog');
  let serial=0,dirty=true,mode='';
@@ -160,7 +160,7 @@ export function consoleUI({world,reset,fade,batch,chime,floor}){
       ${partSummary()}
       <div class="pxSub">${model.format==='STEP'?'Material':'Material · Mesh units assumed mm'}</div>
       ${choices('metal',[['al','6061-T6'],['ss','316L'],['pa','PA12']],cfg.metal)}
-      <div class="pxActions">${main('run',job.hold?'Review file':'Run this part')}${button('gearbox','Gearbox order','','pxLink')}${button('batch','Bulk order','','pxLink')}</div>`:''}`
+      <div class="pxActions">${main('run',job.hold?'Review file':'Run this part')}${button('overnight','Make a batch overnight','','pxSoft')}</div><div class="pxActions">${button('gearbox','Gearbox order','','pxLink')}${button('batch','Bulk order','','pxLink')}</div>`:''}`
  }
 
 
@@ -435,7 +435,7 @@ export function consoleUI({world,reset,fade,batch,chime,floor}){
     if(k==='prev')key('ArrowLeft');
     if(k==='next')key('ArrowRight');
     if(k==='play')play();
-    if(k==='batch')batch();
+    if(k==='batch')batch();if(k==='overnight')overnight();
     if(k==='floor'){S.playing=false;floor()}
     if(k==='gearbox')el('rescue')?.click();
     if(k==='feature'){
@@ -521,6 +521,6 @@ export function consoleUI({world,reset,fade,batch,chime,floor}){
  }
  // The latest booked revision, or nothing until a hall has won the slot.
  const order=()=>job&&S.booked?floorPart(job,S.fault==='defect'):null;
- return {paint,enter,tick,key,order}
+ return {paint,model:()=>model,enter,tick,key,order}
 
 }

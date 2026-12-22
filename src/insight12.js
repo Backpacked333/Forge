@@ -1,6 +1,7 @@
 // Second layer of the guide. The scripts in *voice11.js open a view. These
 // lines go on to explain what is on screen right now: the station, the part in
 // the fixture, whose work it is, and what the current choices did to the plan.
+import {cellDeeper} from './cellvoice14.js';
 import {bays} from './dispatch.js';
 import {variantFor} from './fleet-parts.js';
 
@@ -266,6 +267,6 @@ function tour(f){
 export function insight12(f){
  if(f.modal||!f.job)return [];
  const s=f.job;
- const list=f.mode==='production'?production(s):f.mode==='explore'?explore(s):f.mode==='cad'?cad(s):f.mode==='order'?order(s):tour(f);
+ const list=f.mode==='production'?production(s):f.mode==='explore'?explore(s):f.mode==='cad'?cad(s):f.mode==='order'?order(s):f.mode==='cell'?cellDeeper(s):tour(f);
  return [...new Set(list)]
 }

@@ -19,6 +19,7 @@ const views = [
   ['flow', 'Factory', '#fTitle', 'Robot wrist'],
   ['aisle', 'Factory', '#fTitle', 'Inside the hall'],
   ['campus', 'Factory', '#fTitle', 'Nine connected halls'],
+  ['cell', 'Factory', '#cellSide h2', 'Order tonight. Parts by morning.'],
   ['network', 'Factory', '#head', /./],
   ['tour', null, '#head', 'The factory that learns.']
 ];

@@ -45,6 +45,18 @@ Open #cad for the one-part journey. The bulk robot wrist remains at #batch, the 
 
 The demo displays the submitted mesh at a normalized scale. Process geometry is illustrative. It omits full access, tool, clamp, support, collision, tolerancing and process physics checks. The time breakdown excludes freight and extra work caused by gauge troubleshooting. No production instructions or actual measurements are generated.
 
+## Overnight cell
+
+Open #cell, or choose Overnight cell under the Factory tab. Two to four mills share one robot on a rail, a gauge and two carts. An order placed at 17:00 is cut, measured and packed with nobody on site. The bracket BM-110 is loaded at first. Open your own model under Your part and choose **Make a batch overnight** to use it here.
+
+- Set quantity, material, tightest limit, number of mills and queue position. The finish time comes from the full simulated night. The price is a rough estimate, and the day-shift figure assumes the same mills with people from 08:00 to 17:00.
+- **Follow** slows down for each robot trip and hurries through the waiting. **Skim the night** plays everything in 80 seconds. The plan at the bottom is also the time slider.
+- **Break a cutter**, **Change the design** and **Stop it correcting** act at the current minute. Everything finished before that minute stays as it was, and the cell plans the rest again. A mill that stops at night waits for a person at 08:30.
+- A larger bore can be cut from finished parts, so the cell recuts them. A smaller one cannot, so it stops loading, waits 12 minutes for an engineer and starts the count again.
+- Quality shows each measured part beside the size it would have had without correction. The cell fits one wear rate to every reading from every mill and uses it to aim the next cut. Decisions lists what the cell and the people did, with the reason.
+- cell14.js holds the simulation and has no drawing code. cell-world14.js draws exactly what it reports, cell-ui14.js holds the controls and cellvoice14.js the narration. `node src/test-cell14.mjs` runs 277 nights and checks that no machine does two things at once and that interfering never changes the past.
+- Wear rates, spreads, trip times and prices are assumptions, not data from a real cell. The model treats fixtures, programs and the first part as already approved by people. Mills share one cutter-life figure, chips and coolant are ignored, and the robot, gauge and carts never fail.
+
 ## Scene guide
 
 - app.js controls the player, interactions, scenario and capacity allocation.

@@ -2,6 +2,7 @@
 // the model's own timeline. There are no audio timers to outlive a seek.
 import {Vector3} from 'three';
 import {bays} from './dispatch.js';
+import {robotAt} from './cell14.js';
 const V=(x,y,z)=>new Vector3(x,y,z);
 const clamp=n=>Math.min(1,Math.max(0,n));
 const remap=(p,a,b)=>clamp((p-a)/(b-a));
@@ -468,7 +469,33 @@ export function score11(frame={}){
       if(state.bad)cue('reject',.51,.31);
    }else if(k==='setup')cue('clamp',.812,.36)
  }
+ // The overnight cell: each mill, the robot on its rail and the gauge.
+ function cell(){
+   score.room=.55;
+   if(!j.run||!j.snap||j.scene==='order'||j.scene==='done')return;
+   const r=robotAt(j.run,j.t),arm=j.arm,task=r.task,near=j.view==='mill'?j.focus:-1;
+   for(const m of j.snap.mills){
+      const point=j.points[m.i],close=near<0?.62:near===m.i?1:.3;
+      if(m.kind==='cut'){
+         const bite=.5+.34*wave(j.clock+m.i*1.7,.23);
+         voice('spindle',.34*close,.62+.1*wave(j.clock+m.i,.11),bite,(m.i-1)*.5,point,'spindle'+m.i);
+         if(near===m.i||near<0&&m.i<2)voice('cut',.24*close*bite,.7,bite,(m.i-1)*.5,point,'cut'+m.i);
+         if(near===m.i)voice('wash',.13,.7,bite,0,point)
+      }else if(m.kind==='other')voice('spindle',.12*close,.5,.35,(m.i-1)*.5,point,'spindle'+m.i);
+      else if(m.kind==='tool')cue('tool',null,.4*close,(m.i-1)*.5,1,point,'tool'+m.i+Math.round(m.until));
+      else if(m.kind==='down')cue('alarm',null,.4,(m.i-1)*.5,1,point,'down'+m.i+Math.round(m.until))
+   }
+   if(!task||j.pace==='skim')return;
+   const beat=(name,kind,from,level)=>{if(r.u>=from&&r.u<from+.3)cue(kind,null,level,0,1,arm,name+task.start)};
+   if(r.act==='move')voice('rail',.2+.2*Math.sin(Math.PI*r.u),.35+.45*Math.sin(Math.PI*r.u),.5,0,arm);
+   else if(r.act!=='wait'&&r.act!=='ready')voice('motor',.22,.4+.2*wave(j.clock,.6),.4,0,arm);
+   if(r.act==='pick')beat('pick','clamp',.5,.3);
+   if(['swap','load','unload'].includes(r.act)){beat('open','hiss',0,.3);beat('grip','clamp',.35,.36);beat('shut','lock',.7,.34)}
+   if(r.act==='gauge')beat('read','chirp',.5,.24);
+   if(r.act==='place')beat('place','metal',.6,.26)
+ }
  if(mode==='order')order();
+ else if(mode==='cell')cell();
  else if(mode==='production')production();
  else if(mode==='cad')cad();
  else if(mode==='explore')explore();

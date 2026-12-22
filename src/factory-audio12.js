@@ -107,7 +107,7 @@ export function createFloorAudio(ctx,dest) {
    const hero=f.mode==='order'&&f.job?.shot?.key==='hero';
    let running=(hero||f.playing)&&!f.modal&&!f.drag;
    const score=running&&amount>0?score11(hero?{...f,playing:true}:f):{voices:[],events:[],room:.20};
-   const wide=f.mode==='production'||f.mode==='explore'||f.mode==='order'&&['floor','routing'].includes(f.job?.shot?.model)||f.chapter==='plant';
+   const wide=f.mode==='production'||f.mode==='explore'||f.mode==='cell'||f.mode==='order'&&['floor','routing'].includes(f.job?.shot?.model)||f.chapter==='plant';
    const quiet=f.mode==='network'||f.mode==='order'&&[0,1,2,9].includes(f.job?.i)||f.mode==='cad'&&f.job?.step<6;
    const paused=f.modal?.34:running?1:.68;
    const mvt=Math.sin(now*.19),room=score.room??.38;
