@@ -13,13 +13,14 @@
 <link rel="stylesheet" href="shell13.css?v=15">
 <link rel="stylesheet" href="cell14.css?v=14">
 <link rel="stylesheet" href="vision15.css?v=15">
+<link rel="stylesheet" href="walk16.css?v=16">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs><filter id="logoAlpha" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  .9 1.5 .9 0 -.15"/></filter></defs></svg>
 <canvas id="scene" aria-label="Interactive factory model. Drag to orbit and scroll or pinch to zoom."></canvas>
-<div id="shade"></div><div id="cut"></div>
+<canvas id="hold" aria-hidden="true"></canvas><div id="shade"></div>
 <header><button id="brand" aria-label="FORGE home"><img src="assets/forge.webp" alt="FORGE"></button>
-<nav aria-label="View mode"><a id="worldTab" href="world/">Walkthrough</a><button id="visionTab">Vision</button><button id="phaseTab">Phase 1</button><button id="plantTab">Simulators</button></nav>
+<nav aria-label="View mode"><button id="walkTab">Walkthrough</button><button id="visionTab">Vision</button><button id="phaseTab">Phase 1</button><button id="plantTab">Simulators</button></nav>
 <div class="tools"><button id="sound" title="Turn sound on" aria-label="Turn sound on"><i data-i="mute"></i></button>
 <button id="full" title="Fullscreen" aria-label="Fullscreen"><i data-i="full"></i></button>
 <button id="more" title="Display and controls" aria-label="Display and controls"><i data-i="tune"></i></button></div>
@@ -28,6 +29,7 @@
 <button id="frontBack" hidden></button>
 <div id="pins"></div>
 <div id="vision" tabindex="-1"></div>
+<section id="walk" aria-label="Walkthrough"></section>
 <main id="story" aria-live="polite">
 <div id="eyebrow" class="mono"></div><h1 id="head"></h1>
 <p id="desc"></p>

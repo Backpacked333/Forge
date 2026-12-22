@@ -59,8 +59,11 @@ export function makePost(rend){
   float coc=(1.-technical)*min(.0055,abs(1.-depth/focus)*.005);
   if(coc>.0006){
    vec3 b=vec3(0.);float a=jitter*6.283185;vec2 dir=vec2(sin(a),cos(a));
-   for(int i=0;i<14;i++){b+=min(texture2D(image,v+dir*sqrt((float(i)+jitter)/14.)*coc*res.y/res).rgb,vec3(9.));dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;}
-   c=mix(c,b/14.,smoothstep(.0006,.0038,coc)*.94);
+   float sum=.0001;
+   // Weight each sample down by its own brightness, so one lamp or glint inside
+   // the blur becomes a soft patch and not a scatter of white dots.
+   for(int i=0;i<18;i++){vec3 k=min(texture2D(image,v+dir*sqrt((float(i)+jitter)/18.)*coc*res.y/res).rgb,vec3(6.));float q=1./(1.+max(k.r,max(k.g,k.b)));b+=k*q;sum+=q;dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;}
+   c=mix(c,b/sum,smoothstep(.0006,.0038,coc)*.94);
   }
   // Depth-aware gather keeps the half-resolution shading off silhouettes.
   float s=0.,w=.0001;

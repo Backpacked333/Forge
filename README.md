@@ -2,9 +2,9 @@
 
 The vision for FORGE, a factory that takes in a design and sends out a finished part with nobody in the building. It is research and ideation, shown as things you can work with your hands.
 
-- **The walkthrough** (`/world/`) follows one small aluminium part, in the same dark hall and with the same machines as the simulators. A wind turbine has stopped because a mount cracked. You find the fault, read the file, grip the block, quiet the cutter, measure the seat, try to break the night shift and turn the blades again. Then you stand in front of three ways to start the business, and see what it could become.
+- **The walkthrough** (`#walk`) is the guided way in. It follows one order of 48 gearboxes from a cancelled delivery to a truck, then the three ways to start the business, then what it could become. Every step ends with the question the next one answers. The pictures are the simulators themselves, so any step can be taken over.
 - **The Vision and Phase 1 pages** make the same argument in words and sums: the goal, the problem, the seven decisions between a file and a box, and three ways to start.
-- **The simulators** are the working models behind it: an order walkthrough, an overnight cell, a factory floor, CAD inspection and capacity planning.
+- **The simulators** are the working models behind it: one order, an overnight cell, a factory floor, CAD inspection and capacity planning.
 
 ## Run the downloaded copy
 
@@ -18,10 +18,10 @@ The ZIP includes a built copy, so the preview works before installing packages. 
 
 | Open | Try this |
 | --- | --- |
-| [Walkthrough](http://127.0.0.1:5173/world/) | Take the walk with your hands on it. Or choose **Play it for me** and watch. |
+| [Walkthrough](http://127.0.0.1:5173/#walk) | Choose **Start with sound**. Try the choices on the way, open **How it works**, or take over the live controls. |
 | [Vision](http://127.0.0.1:5173/) | Hand a step to software and watch the waiting move. Then follow one part through all seven steps. |
 | [Phase 1](http://127.0.0.1:5173/#phase1) | Try each option, then switch from first customers to ultimate customers. |
-| [Order walkthrough](http://127.0.0.1:5173/#order) | Choose **Full order** to follow the RX-5 or **Trace the fault** to start at inspection. |
+| [One order](http://127.0.0.1:5173/#order) | Choose **Full order** to follow the RX-5 or **Trace the fault** to start at inspection. |
 | [Overnight cell](http://127.0.0.1:5173/#cell) | Place an order at 17:00, start the night, then break a cutter or change the design while it runs. |
 | [Factory floor](http://127.0.0.1:5173/#explore) | Explore the machines and transport system. |
 | [Measurement](http://127.0.0.1:5173/#measure) | Select an individual bore reading to see how the probe took it. |
@@ -38,15 +38,15 @@ npm ci
 npm run dev
 ```
 
-The first install needs access to the npm registry or a populated npm cache. Edit files in `src/`, `world/` or `planning/`. The development server rebuilds on save. Refresh the browser after the terminal reports an update. If port 5173 is occupied, set the `PORT` environment variable before starting the server.
+The first install needs access to the npm registry or a populated npm cache. Edit files in `src/` or `planning/`. The development server rebuilds on save. Refresh the browser after the terminal reports an update. If port 5173 is occupied, set the `PORT` environment variable before starting the server.
 
 | Command | Purpose |
 | --- | --- |
 | `npm run test:quick` | Check CAD reading, the manufacturing cycle and the guide. |
-| `npm test` | Run all factory, 3D world and planning test scripts. |
+| `npm test` | Run all factory and planning test scripts. |
 | `npm run test:planning` | Run the planning tests only. |
-| `npm run test:browser` | Open the built site in Chromium, check every view and every scene of the 3D world, the vision and all three Phase 1 demos, and walk through the order and CAD inspection. |
-| `npm run build` | Build the production site, the 3D world and the standalone planning page into `dist/`. |
+| `npm run test:browser` | Open the built site in Chromium, check every view and every step of the walkthrough, the vision and all three Phase 1 demos, and go through the order and CAD inspection. |
+| `npm run build` | Build the production site and the standalone planning page into `dist/`. |
 | `npm start` | Serve the most recent build locally. |
 
 The browser tests use the copy in `dist/`, so build first. Install their browser once with `npx playwright install chromium`. GitHub runs every test and the build on each pull request and on pushes to `main`.
@@ -68,12 +68,12 @@ The included `.gitignore` keeps local secrets, installed packages and the prebui
 
 | Area | Start here |
 | --- | --- |
-| Walkthrough | [world/README.md](world/README.md) explains how a scene is made. [main.js](world/src/main.js) is the journey, [scenes/](world/src/scenes/) holds one file for each place, [sim/](world/src/sim/) the sums behind them, [models/](world/models/) the scripts that build every object |
+| Walkthrough | [walk16.js](src/walk16.js) holds the steps, their words, the choices and the sums behind them. [walk-ui16.js](src/walk-ui16.js) plays them over the simulators and [walk16.css](src/walk16.css) styles them. `node test-walk16.mjs` checks the words against the simulation. |
 | Navigation, layout and 3D rendering | [app.js](src/app.js), [index.html](src/index.html), [style.css](src/style.css), [render.js](src/render.js) |
 | Vision and Phase 1 | [vision15.js](src/vision15.js) holds the words, sources and sums. [vision-ui15.js](src/vision-ui15.js) and [phase15.js](src/phase15.js) draw the pages, [vision15.css](src/vision15.css) styles them, and the pictures are in [assets/vision](src/assets/vision/). |
 | Shared look | [shell13.css](src/shell13.css) for every mode's type, buttons and player, [look13.js](src/look13.js) for shadow and lens, [look15.js](src/look15.js) for the light inside the halls, [grounds13.js](src/grounds13.js) for the campus outside the halls |
 | CAD import and geometry | [cad-reader.js](src/cad-reader.js), [cad-lens.js](src/cad-lens.js), [sample files](src/assets/examples/) |
-| Order walkthrough and routing | [order7.js](src/order7.js), [solver7.js](src/solver7.js), [process7.js](src/process7.js) |
+| One order and its routing | [order7.js](src/order7.js), [solver7.js](src/solver7.js), [process7.js](src/process7.js) |
 | Floor, machines and surge demand | [works.js](src/works.js), [floor-ui.js](src/floor-ui.js), [production.js](src/production.js), [surge.js](src/surge.js) |
 | Overnight cell | [cell14.js](src/cell14.js) simulates the night, [cell-world14.js](src/cell-world14.js) draws it, [cell-ui14.js](src/cell-ui14.js) holds the controls |
 | Transfer, inspection and correction | [cycle10.js](src/cycle10.js), [handoff10.js](src/handoff10.js), [metrology10.js](src/metrology10.js), [repair10.js](src/repair10.js), [reschedule10.js](src/reschedule10.js) |
@@ -93,13 +93,12 @@ The project includes all generated examples and model weights. No Python setup i
 - `node make-samples.mjs` creates the STL fixtures.
 - `python3 housing7.py` rebuilds the RX-5 geometry with NumPy and `cadquery-ocp==7.7.2`.
 - Narration was recorded with ElevenLabs. To change a line, edit its script, record it again and update its entry in `src/voice-map12.js`. `node test-guide11.mjs` checks every file against its script length.
-- The 3D world's models are built by the Blender scripts in `world/models/`. Its narrator's lines are in [world/src/voice.js](world/src/voice.js), and `node world/tests/voice.mjs` checks that each recording still matches words on screen.
 - `python3 train-form.py` rebuilds the synthetic shape classifier with NumPy and scikit-learn.
 
 ## Deploy a copy
 
 On Vercel, import the repository and choose **Deploy**. [vercel.json](vercel.json) holds the build settings. Choose `main` as the production branch.
 
-For any other static host, use `npm ci` followed by `npm run build` on a Node 22+ build host. Publish the contents of `dist/` at the web root with directory index support. Serve `.wasm` files as `application/wasm`. The hash routes share the same main page. Keep the `world/` and `planning/` subdirectories and the asset tree intact.
+For any other static host, use `npm ci` followed by `npm run build` on a Node 22+ build host. Publish the contents of `dist/` at the web root with directory index support. Serve `.wasm` files as `application/wasm`. The hash routes share the same main page. Keep the `planning/` subdirectory and the asset tree intact.
 
-Preserve the [asset credits](src/assets/credits.txt), the 3D world's credits (`world/assets/CREDITS-*.md`, shown at `/world/credits.html`), [CAD engine notices](src/assets/occt/NOTICE.txt) and [planning dependency notices](planning/notices/) when redistributing.
+Preserve the [asset credits](src/assets/credits.txt), [CAD engine notices](src/assets/occt/NOTICE.txt) and [planning dependency notices](planning/notices/) when redistributing.

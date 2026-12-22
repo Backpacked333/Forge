@@ -55,5 +55,5 @@ server.on('error', err=>{
 });
 server.listen(port,'127.0.0.1',()=>{
   const url='http://127.0.0.1:'+server.address().port+'/';
-  console.log('3D world      '+url+'world/\nOne order     '+url+'#order\nExplore       '+url+'#explore\nPlanning      '+url+'planning/\nPress Ctrl+C to stop.');
+  console.log('Walkthrough   '+url+'#walk\nOne order     '+url+'#order\nExplore       '+url+'#explore\nPlanning      '+url+'planning/\nPress Ctrl+C to stop.');
 });

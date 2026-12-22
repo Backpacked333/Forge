@@ -98,7 +98,7 @@ export function installAudio(){
     const time=performance.now();
     const was=last,change=was?.scene!==f.scene;
     // An automatic wrap on a repeating camera is not a user seek.
-    const looping=f.mode==='explore'&&!f.job.follow;
+    const looping=!!f.story||f.mode==='explore'&&!f.job.follow;
     const seek=!change&&!looping&&(was.progress>f.progress+.003||f.progress-was.progress>.14);
     const left=available11(f)/(f.rate||1);
     const speaks=enabled&&levels.voice&&!fast;

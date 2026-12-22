@@ -191,3 +191,8 @@ export function makeSchedule({product=0,issue='none',lots=1,optimize=true}={}){
  return {machine,rails,events,jobs,legs,primary,start,end,span:end-start,chosen,closed,broken:edgeFault,downFrom,downUntil,tiles,reference}
 }
 
+// A month's orders over the three sites: Detroit, Austin and Phoenix.
+export function divide(n,outage){
+ const a=outage?0:Math.min(350,Math.round(.35*n)),d=Math.min(550,Math.round(.4*n)),p=Math.min(450,n-a-d);
+ const qty=[Math.min(550,n-a-p),a,p];return {qty,missing:n-qty.reduce((x,y)=>x+y,0)}
+}

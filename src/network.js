@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {places} from './near16.js';
 
 /*! Made with Natural Earth. Public-domain geographic data from naturalearthdata.com.
  * Land, lakes and boundaries at 1:50m, populated places at 1:10m (ne_10m_populated_places_simple).
@@ -294,6 +295,47 @@ function stars(){
   return field;
 }
 
+// Halls that don't exist yet: small lights, switched on in the order they reach
+// the most people. The count is a fraction of the way through, so they light up in turn.
+function future(clock,shown){
+  const position=[],corner=[],order=[],idx=[];
+  places.forEach(([lat,lon],i)=>{
+    const p=point(lon,lat,R+.02);
+    for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,1]]){position.push(p.x,p.y,p.z);corner.push(x,y);order.push(i)}
+    const k=i*4;idx.push(k,k+1,k+2,k,k+2,k+3)
+  });
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(position,3));
+  g.setAttribute('corner',new THREE.Float32BufferAttribute(corner,2));
+  g.setAttribute('order',new THREE.Float32BufferAttribute(order,1));g.setIndex(idx);
+  const mat=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{time:clock,shown},
+    vertexShader:`
+      attribute vec2 corner;attribute float order;
+      uniform float shown;
+      varying vec2 st;varying float on,seed;
+      void main(){
+        st=corner;on=clamp(shown-order,0.,1.);seed=fract(order*.618);
+        vec4 p=modelViewMatrix*vec4(position,1.);
+        p.xy+=corner*.105*(.35+.65*on);
+        gl_Position=projectionMatrix*p;
+      }`,
+    fragmentShader:`
+      uniform float time;
+      varying vec2 st;varying float on,seed;
+      void main(){
+        float r=length(st),pulse=fract(time*.33+seed);
+        float core=1.-smoothstep(.09,.19,r);
+        float ring=(1.-smoothstep(.0,.09,abs(r-.25-.7*pulse)))*(1.-pulse);
+        vec3 c=vec3(.05,.95,.82)*(ring*.6+exp(-r*5.2)*1.05*(1.-smoothstep(.8,1.,r)))+vec3(.9,1.,.98)*core;
+        gl_FragColor=vec4(c*on,1.);
+      }`
+  });
+  const mesh=new THREE.Mesh(g,mat);
+  mesh.frustumCulled=false;mesh.renderOrder=6;mesh.visible=false;
+  return mesh;
+}
+
 export function buildNetwork(){
   const root=new THREE.Group();
   const world=new THREE.Group();
@@ -330,8 +372,10 @@ export function buildNetwork(){
   ];
   const pins=sites.map(([name])=>({name,position:new THREE.Vector3()}));
   const loc=sites.map(([,lon,lat])=>point(lon,lat,R+.021));
-  loc.forEach((p,i)=>world.add(beacon(p,clock,outage,i===1,i*.28)));
-  world.add(
+  const shown={value:0},halls=future(clock,shown),today=new THREE.Group();let turn=0;
+  world.add(halls,today);
+  loc.forEach((p,i)=>today.add(beacon(p,clock,outage,i===1,i*.28)));
+  today.add(
     link(loc[0],loc[1],.21,.038,clock,outage,false),
     link(loc[1],loc[2],.155,.041,clock,outage,false),
     link(loc[2],loc[0],.355,.087,clock,outage,true)
@@ -343,6 +387,14 @@ export function buildNetwork(){
     world.rotation.set((33+2.2*Math.sin(Math.PI*k))*DEG,
                        (81+15*k+.8*Math.sin(.18*t))*DEG,
                        (7-6*k)*DEG,'ZXY');
+    // Beyond the three sites the globe turns, so every light passes by once.
+    const far=(s.sites||3)>3||s.reach;halls.visible=!!far;today.visible=!far;
+    if(far){
+      const dt=Math.min(.1,Math.max(0,t-(halls.userData.t??t)));halls.userData.t=t;
+      if(!halls.userData.on){halls.userData.on=true;shown.value=0;turn=0}
+      const goal=s.sites||3;shown.value+=(goal>shown.value?1:-1)*Math.min(Math.abs(goal-shown.value),dt*(goal>shown.value?13:60));
+      turn+=dt*9;world.rotation.set(18*DEG,(-20+turn)*DEG,4*DEG,'ZXY')
+    }else halls.userData.on=false;
     world.updateWorldMatrix(true,false);
     pins.forEach((pin,i)=>pin.position.copy(loc[i]).applyMatrix4(world.matrixWorld));
   }

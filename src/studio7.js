@@ -26,7 +26,7 @@ export function createStudio(scene){
     const sc=scene(k==='gears'||k==='stock'?0x04080b:0x081018),root=group();
     sc.add(root);
     let model,back;
-    sc.environmentIntensity=k==='cell'?.62:k==='gears'||k==='stock'?.56:.72;
+    sc.environmentIntensity=k==='gears'||k==='stock'?.56:k==='floor'||k==='ship'?1.35:1.2;
     if(k==='floor'){model=createHall10(root);model.traceRoute=createRecoveryOverlay(root,model.anchors)}
     if(k==='gauge')model=createGauge10(root);
     if(k==='handoff')model=createHandoff10(root);
@@ -50,6 +50,11 @@ export function createStudio(scene){
  function stock(root){
     let a=createHousing('base'),b=createHousing('final');
     root.add(a,b);
+    // The plain round block the other housings start from.
+    a.updateMatrixWorld(true);const size=new T.Box3().setFromObject(a),r0=Math.max(size.max.x,-size.min.x)+2.5,h0=size.max.y-size.min.y+5,block=group();
+    mesh(block,new T.CylinderGeometry(r0,r0,h0,160),new T.MeshStandardMaterial({color:0x8f9aa1,metalness:.9,roughness:.46}),0,(size.max.y+size.min.y)/2,0);
+    for(let i=1;i<9;i++){const saw=mesh(block,new T.TorusGeometry(r0*i/9,.05,4,120),new T.MeshStandardMaterial({color:0x66717a,metalness:.8,roughness:.5}),0,(size.max.y+size.min.y)/2+h0/2,0);saw.rotation.x=Math.PI/2}
+    root.add(block);
     const extras=group();root.add(extras);
     const m=new T.MeshBasicMaterial({color:0x27ffe4,transparent:true,opacity:.52,depthWrite:false,side:T.DoubleSide});
     const sleeve=mesh(extras,new T.CylinderGeometry(48.25,48.25,33,144,1,true),m,0,-1.5,0);
@@ -58,9 +63,9 @@ export function createStudio(scene){
       const r=Math.PI*(20+120*k)/180,x=54*Math.cos(r),z=54*Math.sin(r);
       spots.push(mesh(extras,new T.CylinderGeometry(1.5,1.5,6,28),m,x,12,z))
     }
-    return {update(p,force){
+    return {update(p,force,whole){
        const diff=force===null?smooth(p,.17,.71):force;
-       a.visible=diff<.31;b.visible=!a.visible;
+       block.visible=!!whole;a.visible=diff<.31&&!whole;b.visible=diff>=.31&&!whole;
        extras.visible=diff>0&&diff<1;
        sleeve.position.y=-1.5+diff*48;
        spots.forEach(v=>v.position.y=12+diff*28);
@@ -106,10 +111,10 @@ export function createStudio(scene){
        }
     }
     if(key==='stock'){
-       const u=model.update(p,s.override);s.stockShown=u;
+       const u=model.update(p,s.override,s.block);s.stockShown=u;
        target=V(0,0,0);eye=V(-.64+.55*p,1.3,1.19).normalize().multiplyScalar(Math.max(184,174/viewAsp)/.61146);
-       label('bore',V(-36,-1.5+u*48,30),u>.01&&u<.99?'0.50 mm wall':u===1?'Ø97 seat':'Ø96 seat',-1,.21);
-       label('dowels',V(50.74,13+28*u,18.47),u<.01?'Dowel site':'3 × Ø3 mm',1,.35);
+       if(s.block)label('bore',V(-50,8,30),'Solid block',-1,.21);else label('bore',V(-36,-1.5+u*48,30),u>.01&&u<.99?'0.50 mm wall':u===1?'Ø97 seat':'Ø96 seat',-1,.21);
+       if(!s.block)label('dowels',V(50.74,13+28*u,18.47),u<.01?'Dowel site':'3 × Ø3 mm',1,.35);
     }
     if(key==='floor'&&routing){
        const opts=q.options,u=q.chosen;

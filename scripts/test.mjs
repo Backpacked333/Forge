@@ -19,6 +19,5 @@ function suite(folder,filter) {
 }
 const short=new Set(['test-reader.mjs','test-cycle10.mjs','test-guide11.mjs']);
 if(!planningOnly)suite('src',file=>quick?short.has(file):/^test-.*\.mjs$/.test(file));
-if(!quick&&!planningOnly)suite('world/tests',file=>file.endsWith('.mjs'));
 if(!quick)suite('planning',file=>file==='verify.mjs'||file.endsWith('-check.mjs'));
 console.log('\nPassed '+num+' test scripts.');

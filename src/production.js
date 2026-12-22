@@ -535,6 +535,7 @@ export function makeProductionUI({makeOne,part,lab,world,icon,reset,fade,explore
        txt('pdDecision',note)
     }
  }
- return {enter,paint,tick,key,release}
+ const fresh=()=>Object.assign(S,{qty:2400,useBases:true,rejected:false,delay:0,offline:-1});
+ return {enter,paint,tick,key,release,fresh}
 
 }

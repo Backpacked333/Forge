@@ -313,6 +313,8 @@ export function createWorks(sc){
     let now=pose(w,h,guide,thumb);
     let {cam,target,dx,dy,fov}=now;
     if(clean){dx=0;dy=0}
+    // The walkthrough's words cover the lower half of a phone.
+    else if(S.raised&&w<=680&&h>w)dy-=.18;
     let id=S.lens+(S.lens==='aisle'?S.lane:'')+(S.focus?.id||'')+(S.follow?S.stage:'')+guide;
     if(id!==lastId&&!thumb){
        let campus=S.lens==='campus'||lastId.startsWith('campus');

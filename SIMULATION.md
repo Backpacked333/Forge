@@ -2,29 +2,15 @@
 
 See [README.md](README.md) for local setup. Run npm commands from the project root. Source paths in this guide are relative to `src/`.
 
-## 3D world
+## Walkthrough
 
-`/world/` follows one part, the BM-110 bearing mount, through fifteen places. Each place asks for one act of the hand and shows what happens when it goes wrong. Leave it alone and it does the act by itself. **Play it for me** walks the whole way. Every act also works from the keyboard. The turbine order, the company behind it and every future scene are imagined, and the last place says that none of it exists yet.
+`#walk` is the guided way in. It has 29 steps in seven parts: the problem, plan it, make it, check it, build it, where to start and what it becomes. It borrows the scenes of the other modes and sets their clocks, so each picture is the running simulation and not a video. The factory clock shows order time through the first five parts and is hidden for the last two, which are not part of the order.
 
-The sums are in `../world/src/sim/`, one file a place, and `../world/tests/` checks them. The business figures come from the same file as the Vision and Phase 1 pages.
+Each step has one idea, a few figures and the question it leaves open. The next step answers that question. **How it works** pauses the step and explains the method and the hard part. The link beside it opens the same moment with all its controls, and **Back to the walkthrough** returns to the step you left. A link such as `#walk/scan` opens one step.
 
-| Place | The act | What is worked out | What is assumed or simplified |
-| --- | --- | --- | --- |
-| It stopped | Turn the blade and watch two sensors disagree | The gears and both sensors | The turbine is a plausible older 2 MW machine, not a real one |
-| Three weeks | Push the block through a shop | Each step's work and wait, and where the sun falls each hour | Work hours and queues, as on the Vision page |
-| Read it | Set how tight the bearing sits | Squeeze, push and play in a 42 mm seat | Spin time is tuned by feel. The gap is drawn about 60 times too big |
-| Hold it | Choose the bite and the squeeze | Slide, tip, hit and spring for 400 grips | Friction uses the worst likely value |
-| Cut it | Find the quiet speed by ear | Metal removed along a real tool path, and chatter from tooth timing and stiffness | Stiffness values are typical, not measured |
-| Check it | Fall into a mistake of 0.016 mm and find its cause | What each touch would read under each cause | Ridge height is drawn about ten times too tall. Wear per part is assumed |
-| The night | Try to stop the cell | The overnight cell simulator with faults added, and every joint of the robot arm | Fault times are chosen by you |
-| Turning again | Turn the blades into the wind | Rotor speed and power from a blade table | The start plays at twice real speed |
-| Where to start | Look behind three doors | The cheapest honest test of each way to start | Every test cost is an assumption, listed line by line |
-| Sell the thinking | Judge a plan as the machinist | Spring-back of a squeezed ring, and how sure 80 good plans in 100 can make you | How much the floor of the part resists is a guess |
-| Sell the machine | Engineer three faults away | Calls for help over thirty nights | How often each fault happens is our estimate |
-| Sell the part | Run our own hall | Weeks of orders through mills, people and cells | Prices, rents and wages, as on the Phase 1 page |
-| Make it near | Put a stopped machine anywhere | Distance and hours from up to 100 shops | The shops are imagined. Four hours' wait for a free machine |
-| A factory that makes factories | Pull a cell apart and ask who could make each piece | Weight, cost and cutting time of 1,311 bought and made pieces | Every row is an estimate, plus or minus a quarter |
-| Where nothing can be delivered | Stop a mill on the Moon from Earth | Message delay, how far the cutter runs on, and what the cold does to a seat | The mill in a sealed drum is an idea, not a design |
+Eleven steps have a choice, such as waiting for a broken mill or cutting the power to a site. A choice presses the same buttons the simulator has, and the step waits while someone tries things.
+
+The figures describe the default order, with one outage on C4 and one bore 60 µm small. `node test-walk16.mjs` compares them with the scheduler, the measurements, the hall and the campus plan. The business figures come from the same file as the Vision and Phase 1 pages. The network of up to 100 halls is imagined. `near16.js` holds where the halls would go and what share of people in cities would live within a day's drive.
 
 ## Vision
 
