@@ -8,7 +8,7 @@ See [README.md](README.md) for local setup. Run npm commands from the project ro
 
 Each step has one idea, a few figures and the question it leaves open. The next step answers that question. **How it works** pauses the step and explains the method and the hard part. The link beside it opens the same moment with all its controls, and **Back to the walkthrough** returns to the step you left. A link such as `#walk/scan` opens one step.
 
-Eleven steps have a choice, such as waiting for a broken mill or cutting the power to a site. A choice presses the same buttons the simulator has, and the step waits while someone tries things.
+Twelve steps have a choice, such as waiting for a broken mill, dropping in a rush order or cutting the power to a site. A choice presses the same buttons the simulator has, and the step waits while someone tries things.
 
 The figures describe the default order, with one outage on C4 and one bore 60 µm small. `node test-walk16.mjs` compares them with the scheduler, the measurements, the hall and the campus plan. The business figures come from the same file as the Vision and Phase 1 pages. The network of up to 100 halls is imagined. `near16.js` holds where the halls would go and what share of people in cities would live within a day's drive.
 
@@ -97,7 +97,7 @@ This is a browser-based concept simulation. It provides no manufacturing command
 
 ## Narration and spatial audio
 
-The guide has 444 recorded lines, about 73 minutes in one synthetic voice. They were generated once with ElevenLabs from scripts written for this simulator, and they ship as static files. The page never calls a speech service, needs no key and sends nothing out.
+The guide has 485 recorded lines, about 81 minutes in one synthetic voice. They were generated once with ElevenLabs from scripts written for this simulator, and they ship as static files. The page never calls a speech service, needs no key and sends nothing out.
 
 [guide11.js](src/guide11.js) picks the main line for the active view, material, machine, fault or inspection result. [insight12.js](src/insight12.js) lists deeper lines that are true in that same state. [narrator12.js](src/narrator12.js) decides what comes next:
 
