@@ -23,11 +23,13 @@ export async function makeInside(ctx){
  for(const t of [cells,marks]){t.magFilter=t.minFilter=T.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true}marks.magFilter=marks.minFilter=T.LinearFilter;
  const g=new T.BufferGeometry(),count=nx*ny+2*(nx+ny)*2,pos=new Uint16Array(count*4),idx=[];let q=0;const put=(i,j,s)=>{pos.set([i,j,s,0],q*4);return q++};
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)put(i,j,0);
- const index=new Uint32Array(((nx-1)*(ny-1)+2*(nx-1)+2*(ny-1))*6+6);let w=0;const tri=(a,b,c)=>{index[w++]=a;index[w++]=b;index[w++]=c};
+ const index=new Uint32Array(((nx-1)*(ny-1)*1.25+4*(nx-1)+4*(ny-1))*6+6|0);let w=0;const tri=(a,b,c)=>{index[w++]=a;index[w++]=b;index[w++]=c};
  for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,c=a+nx,d=c+1;if((i+j)&1){tri(a,b,d);tri(a,d,c)}else{tri(a,b,c);tri(b,d,c)}}
  const skirt=(list,flip)=>{let prev=null;for(const [i,j] of list){const u=put(i,j,1),v=put(i,j,2);if(prev){const [a,b]=prev;if(flip){tri(a,b,u);tri(u,b,v)}else{tri(a,u,b);tri(u,v,b)}}prev=[u,v]}};
  const row=(n,f)=>Array.from({length:n},(_,i)=>f(i));skirt(row(nx,i=>[i,0]),true);skirt(row(nx,i=>[i,ny-1]),false);skirt(row(ny,j=>[0,j]),false);skirt(row(ny,j=>[nx-1,j]),true);
- g.setAttribute('grid',new T.BufferAttribute(pos.subarray(0,q*4),4,false));g.setAttribute('position',new T.BufferAttribute(new Float32Array(q*3),3));g.setIndex(new T.BufferAttribute(index.subarray(0,w),1));
+ // The shadow is drawn from every second point: a quarter of the triangles, and nobody can tell.
+ const whole=w,top=(nx-1)*(ny-1)*6;for(let j=0;j<ny-2;j+=2)for(let i=0;i<nx-2;i+=2){const a=j*nx+i,b=a+2,c=a+2*nx,d=c+2;tri(a,b,d);tri(a,d,c)}for(let k=top;k<whole;k++)index[w++]=index[k];
+ g.setAttribute('grid',new T.BufferAttribute(pos.subarray(0,q*4),4,false));g.setAttribute('position',new T.BufferAttribute(new Float32Array(q*3),3));g.setIndex(new T.BufferAttribute(index.subarray(0,w),1));g.setDrawRange(0,whole);
  const uni={cells:{value:cells},marked:{value:marks},cellSize:{value:S.pitch},span:{value:new T.Vector2(nx,ny)}};
  const vertexHead='attribute vec4 grid;uniform highp sampler2D cells;uniform float cellSize;varying float vPhase;varying vec2 vGrid;varying float vSkirt;';
  const vertex=`vec4 c=texelFetch(cells,ivec2(grid.xy),0);float hh=grid.z>1.5?${blank.bottom.toFixed(1)}:c.x;
@@ -44,7 +46,7 @@ export async function makeInside(ctx){
    // Metal nobody has touched yet is dull and grey from the saw and the mill.
    float raw=1.-smoothstep(0.,.4,mk.g);rr=mix(rr,.52+.1*g1.r,raw);diffuseColor.rgb*=mix(1.,.62,raw);roughnessFactor=rr;}`});
  const stock=new T.Mesh(g,metal);stock.scale.setScalar(MM);stock.frustumCulled=false;stock.castShadow=stock.receiveShadow=true;sc.add(stock);
- const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide});depth.onBeforeCompile=s=>{Object.assign(s.uniforms,uni);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+vertexHead).replace('#include <begin_vertex>',vertex)};stock.customDepthMaterial=depth;
+ const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide});depth.onBeforeCompile=s=>{Object.assign(s.uniforms,uni);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+vertexHead).replace('#include <begin_vertex>',vertex)};stock.customDepthMaterial=depth;stock.onBeforeShadow=()=>g.setDrawRange(whole,w-whole);stock.onAfterShadow=()=>g.setDrawRange(0,whole);
  const foot=new T.Mesh(new T.BoxGeometry(blank.x*2*MM,.001,blank.y*2*MM),surface('alu'));foot.position.y=blank.bottom*MM;sc.add(foot);
  // Send only the rows the cutter touched.
  const gl=ctx.rend.getContext();

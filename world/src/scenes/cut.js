@@ -61,8 +61,8 @@ export async function make(ctx){
   st.owed=(st.owed||0)+dt*(st.slow?6:ctx.small?34:80);while(st.owed>1){st.owed--;M.throwChip([x,y,17+Math.random()*9],Math.sin(st.theta),-Math.cos(st.theta),6)}
  }
  const shots={
-  wide:shotOf([2.6,2.1,4.4],[0,.3,0],34,{shift:[.07,.02]}),low:shotOf([-1.15,.62,1.45],[.05,.14,0],32,{shift:[.05,0]}),
-  seat:shotOf([.34,1.06,1.06],[0,.3,0],38,{shift:[.04,-.05],tall:.35}),end:shotOf([-1.2,.78,1.5],[0,.12,0],30,{shift:[.06,0]})};
+  wide:shotOf([2.6,2.1,4.4],[0,.3,0],34,{shift:[.07,.02],tall:.05}),low:shotOf([-1.15,.62,1.45],[.05,.14,0],32,{shift:[.05,0]}),
+  seat:shotOf([.34,1.06,1.06],[0,.3,0],38,{shift:[.04,-.05],tall:.35}),end:shotOf([-.72,.86,1.72],[0,.1,0],29,{shift:[.06,-.03]})};
  const show=v=>{seat.visible=v;dial.visible=mark.visible=v;if(v){C.scale.set(12,12.6,12)}};show(false);
  function begin(){
   // Everything but the last ring of metal in the seat, and the fine work after it.
@@ -73,7 +73,7 @@ export async function make(ctx){
  function finish(){
   if(st.part==='end')return;st.part='end';show(false);R.clear=0;st.cut=false;L.on=0;M.jump(M.before(resume));
   for(let a=0;a<64;a++){const p=k=>[16*Math.cos(tau*k/64),16*Math.sin(tau*k/64)],u=p(a),v=p(a+1);S.sweep('rough',...u,...v,16)}
-  R.speed=26;R.playing=true;ctx.eye.go(shots.end,3);ctx.say('71% of the block is now chips. One doubt is left: is the seat the right size?','Next, measure it before letting go.');ctx.done()
+  R.speed=26;R.playing=true;ctx.eye.go(shots.end,3);ctx.say('Half the block is chips already. Is the seat the right size?','Next, measure it before letting go.');ctx.done()
  }
  // FORGE does what the visitor did, by ear: three tries.
  function forge(){st.turned=true;st.tries=listen(10500);st.ear=1;st.wait=0;st.hold=0;L.on=1;speed(st.tries[0]);ctx.say('FORGE listens to the note.','It works out which speed puts the teeth in step.')}
@@ -84,7 +84,7 @@ export async function make(ctx){
   right:['Three rings between teeth. In step.','The wall turns to mirror.'],
   small:['Quiet, but only in a narrow gap.','There is a faster quiet speed.']};
  const tell=k=>{if(st.said!==k){st.said=k;ctx.say(...lines[k])}};
- return {scene:sc,shots,start:'wide',limits:{x:.7,y:.35,zoom:.35},M,st,R,S,look:()=>({aperture:st.part==='seat'?.022:.03,maxBlur:.014,exposure:1.12,bloom:.04}),
+ return {scene:sc,shots,start:'wide',limits:{x:.7,y:.35,zoom:.35},M,st,R,S,look:()=>({aperture:st.part==='seat'?.022:.03,maxBlur:.014,exposure:st.part==='end'?.86:1.12,bloom:.04}),
   hero:()=>new T.Vector3(0,.15,0),
   back:{how:'The cutter bends and rings like a tuning fork. If the ring is out of step with the teeth, each tooth cuts a thicker and a thinner chip, and that shakes it more. The cell hears the note, works out the speed that fits, and tries again.',
    hard:'The note changes with every cutter, holder and length sticking out, and a thin wall rings too. Quiet isn’t enough either. One quiet speed here pushes the wall 0.025 mm out of place. Sound, size and time have to agree.',
