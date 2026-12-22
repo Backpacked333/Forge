@@ -54,13 +54,13 @@ export function consoleUI({world,reset,fade,batch,chime,floor}){
  ${button('flow','Job record','report','pxRecord')}</div>
  <div id="pxTabs">${chapters.map(([s,i])=>button('step.'+i,s)).join('')}</div></div>
  <input id="pxFile" type="file" hidden accept=".step,.stp,.stl,.obj">
- <div id="pxDrop" hidden>${glyph('upload')}Drop your CAD file</div><div id="pxWait" hidden><div id="pxLoading"><div class="pxEyebrow">FORGE &nbsp; / &nbsp; Local CAD reader</div><strong></strong><div><i></i></div><span></span></div></div>`;
+ <div id="pxDrop" hidden>${glyph('upload')}Drop your CAD file</div><div id="pxWait" hidden><div id="pxLoading"><div class="pxEyebrow">FORGE · Local CAD reader</div><strong></strong><div><i></i></div><span></span></div></div>`;
  const file=el('pxFile'),range=el('pxRange');
  const main=(k,s,ic='play')=>button(k,s,ic,'pxMain');
  function updateFile(progress,name){
    let v=el('pxLoading');el('pxWait').hidden=false;
    v.querySelector('strong').textContent=name;v.querySelector('i').style.width=pct(progress);
-   v.querySelector('span').textContent=(progress<.11?'Reading file':progress<.66?'Building the surface mesh':progress<.86?'Checking continuity':'Measuring the part')+'   ·   '+pct(progress)
+   v.querySelector('span').textContent=(progress<.11?'Reading file':progress<.66?'Building the surface mesh':progress<.86?'Checking continuity':'Measuring the part')+' · '+pct(progress)
  }
  async function load(source=0){
    const id=++serial,bundled=source==='RX-5-base.step',local=typeof source!=='number'&&!bundled,name=bundled?source:local?source.name:examples[source][0];
@@ -151,7 +151,7 @@ export function consoleUI({world,reset,fade,batch,chime,floor}){
    return `<div class="pxFile">${glyph('doc')}<div><strong>${fileName()}</strong><small>${title} · ${amount(model.bytes)}</small></div>${S.example<0?button('upload','Replace','swap','pxReplace'):`<a href="assets/examples/${examples[S.example][0]}" download title="Download example CAD" aria-label="Download example CAD">${glyph('download')}</a>`}</div>`
  }
  function design(){
-    return `<div class="pxEyebrow">Single part &nbsp; / &nbsp; Simulation</div>
+    return `<div class="pxEyebrow">Single part · Simulation</div>
       <h2>From CAD to part</h2>
       <p>Choose a file and material. Select a bore during analysis to carry it through machining and inspection.</p>
       <button class="pxUpload" data-px="upload">${glyph('upload')}<span>Upload CAD<small>STEP, STL or OBJ · 16 MB · Local only</small></span></button>
@@ -169,7 +169,7 @@ export function consoleUI({world,reset,fade,batch,chime,floor}){
     let tag=job.id,title='',body='',facts='',action=button('record','See decisions','report','pxSoft'),side='';
     const sub=main('next',upTitle[n+1]||'Repeat','next');
     if(n===1&&S.p<.32){
-       tag='CAD intake  /  Local simulation';title='Create the work order';
+       tag='CAD intake · Local simulation';title='Create the work order';
        body='FORGE links the original file, its geometry and your material choice to one job. That ID stays with the part through inspection and shipping.';
        facts=rows([['File',fileName()],['File size',amount(model.bytes)],['Material',media[job.metal]],['Geometry ID',model.baseID,'ok']])+
          '<div class="pxRead"><i id="pxReadBar"></i></div>';
@@ -177,12 +177,12 @@ export function consoleUI({world,reset,fade,batch,chime,floor}){
        action=button('record','File record','doc','pxSoft')
     }else if(n===1){
        const ev=model.evidence,active=ev.features[S.feature];
-       tag='FORGE AI  /  '+f.label;title=active?.label||'Review the mesh';
+       tag='FORGE AI · '+f.label;title=active?.label||'Review the mesh';
        body=active?.detail||ev.recommendation;
        facts=ev.features.length?`<div class="pxFeatures">${ev.features.map((item,i)=>button('feature.'+i,'<span>'+item.label+'</span><b>'+item.axis+'</b>','','','aria-pressed="'+(i===S.feature)+'"')).join('')}</div>`:rows([['Envelope',mm(model.dims)],['Connected shells',model.solids],['Surface',model.closed?'Closed':'Open']]);
        action=button('record','Access study','chip','pxSoft')
     }else if(n===2){
-       tag='Process selection  /  '+metals[cfg.metal];title=job.hold?'Needs review':names[a.method];const alt=job.routes.find(r=>r!==a&&!r.limits);
+       tag='Process selection · '+metals[cfg.metal];title=job.hold?'Needs review':names[a.method];const alt=job.routes.find(r=>r!==a&&!r.limits);
        const explanation=a.provisional?'No qualified route covers this shape. Include '+duration(a.penalty)+' for access review before fabrication.':
          alt?.provisional?names[alt.method]+' needs access review. '+pct(ft.hidden)+' of top-view rays overlap.':
          alt?duration(alt.eta-a.eta)+' ahead of '+names[alt.method]+' after queues and transfers.':
@@ -208,11 +208,11 @@ export function consoleUI({world,reset,fade,batch,chime,floor}){
        facts=rows([['Build station',w.make.id],[add?'Build layers':laser?'Contour loops':'Roughing passes','<span id="pxPlanned"></span>','ok'],['Fixture',add?'Build plate':laser?'Sheet clamps':'Opposed jaws'],['Transfer legs',w.legs.length]]);
        action=button('record','Job packet','doc','pxSoft')
     }else if(n===6){
-       tag=w.ops[0].id+'   /   Handling';title='Bind the material';
+       tag=w.ops[0].id+' · Handling';title='Bind the material';
        body=`The carrier links ${stock.code} to ${job.id}. ${add?'The build plate enters the powder cell.':'The stock goes to the reserved machine.'} A wrong lot would stop the handoff.`;
        facts=rows([['Next station',w.make.id],['Carrier','TR-'+job.id.slice(-4)],['Material',metals[cfg.metal]]])
     }else if(n===7){
-       tag=w.make.id+'   /   Manufacturing';title=names[method];
+       tag=w.make.id+' · Manufacturing';title=names[method];
        body=add?'Watch the uploaded cross-sections build up in layers. The geometry above the active layer is still unbuilt.':laser?'The beam traces contour loops from this model. The surrounding sheet separates to reveal the part.':'The cutter removes stock around the part. The last passes reveal the contours and openings from the uploaded model.';
        facts=rows([['Source',fileName()],['Machine time',duration(a.time)],[add?'Visual layer':'Progress','<span id="pxCut"></span>','ok']])
     }else if(n===8){
@@ -221,7 +221,7 @@ export function consoleUI({world,reset,fade,batch,chime,floor}){
        facts=rows([['From',w.make.id],['To',w.qc.id],['Handoff window',duration(w.qc.start-w.make.end)]])
     }else if(n===9){
        const q=S.qc,l=q.log,d=S.target,mm3=v=>v.toFixed(3)+' mm';
-       tag=w.qc.id+'   /   Quality simulation';title=q.stage;
+       tag=w.qc.id+' · Quality simulation';title=q.stage;
        const descriptions={
          'Optical scan':'Sweep the CAD surface and compare '+results().count+' simulated readings with the model. The highlighted span marks the first '+d.measure+'.',
          'Out of tolerance':'The reading exceeds '+mm3(d.target+d.tolerance)+'. Lock packing. Is the part wrong or is the scanner biased?',
@@ -242,7 +242,7 @@ export function consoleUI({world,reset,fade,batch,chime,floor}){
        action=button('record','Quality record','report','pxSoft');
        side=q.approved?main('next','Pack','next'):button('replayQC','Replay inspection','reset','pxLink')
     }else if(n===10){
-       tag=w.ops.at(-1).id+'   /   Fulfillment';title='Seal the case';
+       tag=w.ops.at(-1).id+' · Fulfillment';title='Seal the case';
        body='The shipping label carries the same job ID assigned to the file. Packing can proceed only after the first article clears inspection.';
        facts=rows([['Case',job.id],['Source',fileName()],['Disposition','Released','ok']]);
        action=button('record','Build record','report','pxSoft')
@@ -395,7 +395,7 @@ export function consoleUI({world,reset,fade,batch,chime,floor}){
  function open(tab){
    if(!job)return;
    if(!tab)tab=['geometry','geometry','route','stock','calendar','packet','packet','packet','calendar','quality','quality','quality'][S.step];
-   dlg.innerHTML=`<div class="pxSticky"><div><div class="pxEyebrow">Job record &nbsp; / &nbsp; ${job.id}</div>${small('close','Close record','close')}</div>
+   dlg.innerHTML=`<div class="pxSticky"><div><div class="pxEyebrow">Job record · ${job.id}</div>${small('close','Close record','close')}</div>
     <div class="pxPane">${panes.map(([k,v])=>button('pane.'+k,v,'','',`aria-pressed="${k===tab}"`)).join('')}</div></div>
     ${detail(tab)}<div class="pxActions">${main('export','Export job JSON','download')}${button('close','Return','','pxLink')}</div>`;
    if(!dlg.open)dlg.showModal();
@@ -501,7 +501,7 @@ export function consoleUI({world,reset,fade,batch,chime,floor}){
         const rail=el('pxTabs');
         rail.scrollLeft=current.offsetLeft-rail.offsetLeft-(rail.clientWidth-current.clientWidth)/2;
      }
-     txt('pxID',job?job.id+'  /  '+model.format:'CAD');points.innerHTML='';mode='';dirty=false
+     txt('pxID',job?job.id+' · '+model.format:'CAD');points.innerHTML='';mode='';dirty=false
    }
    if(!job)return;
    overlays();
@@ -511,8 +511,8 @@ export function consoleUI({world,reset,fade,batch,chime,floor}){
    if(b.title!==label){b.title=label;b.setAttribute('aria-label',label);b.innerHTML=glyph(S.playing?'pause':p>=1?'reset':'play')}
    txt('pxTime',sec(secIn)+' / '+sec(full));range.value=Math.round(secIn/full*10000);range.style.setProperty('--pr',secIn/full*100+'%');
    const cuts=S.cuts||{};
-   const msg=['Drag to orbit  ·  Scroll to zoom',p<.10?'Read '+model.format+' file':p<.21?'Rebuild surfaces':p<.32?'Bind revision '+model.baseID:p<.47?'Index '+val(model.faces)+' faces':p<.72?'Map openings':'Classify shape','Check process constraints','Match material to geometry',p<.54?'Testing nine calendars':'Reserved  /  '+job.winner.make.id,S.traceLabel||'Register geometry',p<.4?'Identify carrier':'Deliver to '+job.winner.make.id,job.method==='cnc'?'Stock removal':job.method==='laser'?'Cut contours':'Build layers','Transfer to quality',S.qc.stage,'Pack and label','Outbound dock'][n];
-   txt('pxCaption',n<6?msg:msg+'   /   T + '+duration(clock()));
+   const msg=['Drag to orbit · Scroll to zoom',p<.10?'Read '+model.format+' file':p<.21?'Rebuild surfaces':p<.32?'Bind revision '+model.baseID:p<.47?'Index '+val(model.faces)+' faces':p<.72?'Map openings':'Classify shape','Check process constraints','Match material to geometry',p<.54?'Testing nine calendars':'Reserved · '+job.winner.make.id,S.traceLabel||'Register geometry',p<.4?'Identify carrier':'Deliver to '+job.winner.make.id,job.method==='cnc'?'Stock removal':job.method==='laser'?'Cut contours':'Build layers','Transfer to quality',S.qc.stage,'Pack and label','Outbound dock'][n];
+   txt('pxCaption',n<6?msg:msg+' · T + '+duration(clock()));
    txt('pxPlanned',cuts.layers||cuts.passes||cuts.profiles||'…');
    let materialProgress=Math.max(0,Math.min(1,(p-.085)/.807));
    txt('pxCut',cuts.layers?Math.min(cuts.layers,Math.floor(materialProgress*cuts.layers)+1)+' / '+cuts.layers:pct(materialProgress));

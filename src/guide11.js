@@ -5,7 +5,8 @@ import {detailScripts} from './detailvoice11.js';
 import {depthScripts} from './depthvoice11.js';
 import {pageScripts} from './pagevoice11.js';
 import {insightScripts} from './insight12.js';
-export const scripts={...orderScripts,...campusScripts,...cadScripts,...detailScripts,...depthScripts,...pageScripts,...insightScripts};
+import {storyScripts} from './story13.js';
+export const scripts={...orderScripts,...campusScripts,...cadScripts,...detailScripts,...depthScripts,...pageScripts,...insightScripts,...storyScripts};
 export function continuation11(f,primary){
  if(!primary||f.job?.follow)return '';
  const next='why_'+primary.slice(primary.indexOf('_')+1);
@@ -31,6 +32,7 @@ export function cue11(f){
     if(f.modal==='plantDialog')return 'd_context';
     return ''
  }
+ if(f.story)return 's_'+f.story.key;
  if(mode==='explore'&&s.follow){
     if(s.lens==='rail')return s.focus===s.leg?.start?'f_pick':'f_drop';
     if(s.lens==='tiles'&&s.issue!=='tile'){
@@ -60,6 +62,7 @@ function next(p,ends){
 export function available11(f){
  const {job:s,progress:p,mode}=f;
  if(f.modal||!f.playing)return Infinity;
+ if(f.story)return f.story.left;
  let end=1,duration=f.duration||0;
  if(mode==='order'){
     duration=s.shot.duration;
@@ -93,6 +96,7 @@ export function available11(f){
  return Math.max(0,(end-p)*duration)
 }
 export function nextCue11(f){
+ if(f.story)return f.story.next?'s_'+f.story.next:'';
  if(f.mode!=='order'||f.modal)return '';
  const j=f.job,p=f.progress;
  if(!j?.path?.length)return '';

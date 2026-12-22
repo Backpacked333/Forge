@@ -107,10 +107,10 @@ export function installFloor({launch,world,reset,icon,audio,jump,hide}){
            switchTo(()=>E.visit(o))
         }
     }else flow.innerHTML=''
-    let m=S.follow?`Follow ${code}   /   ${S.stage+1} of ${S.sequence.length}`:k==='flow'?'Orchestration   /   '+S.job.code:k==='aisle'?'Dolly camera   /   Hall 01':floor?'Hall 01   /   Simulation':k==='campus'?'Scale study   /   09 halls':`${b?b.id+'   /   ':''}${code}   ·   ${k==='tiles'?'Transfer':k==='robot'?'Service':'Cell view'}`;
+    let m=S.follow?`Follow ${code} · ${S.stage+1} of ${S.sequence.length}`:k==='flow'?'Orchestration · '+S.job.code:k==='aisle'?'Dolly camera · Hall 01':floor?'Hall 01 · Simulation':k==='campus'?'Scale study · 09 halls':`${b?b.id+' · ':''}${code} · ${k==='tiles'?'Transfer':k==='robot'?'Service':'Cell view'}`;
     put('fMeta',m);
     put('fTitle',k==='flow'?r.name:h[2]);
-    put('fStats',k==='flow'?r.qty+' units   ·   '+S.job.ops.length+' operations   ·   '+S.path.length+' transfers':floor?'18 stations   ·   9 rail hands   ·   320 powered tiles':k==='campus'?'162 stations   ·   81 rail hands   ·   2,880 powered tiles':'');
+    put('fStats',k==='flow'?r.qty+' units · '+S.job.ops.length+' operations · '+S.path.length+' transfers':floor?'18 stations · 9 rail hands · 320 powered tiles':k==='campus'?'162 stations · 81 rail hands · 2,880 powered tiles':'');
     let txt=h[3],extra='',l=S.leg;
     if(k==='aisle'){
        txt=['Inspection, assembly and dispatch share a lane. The humanoids handle loose cartons while the rails carry repeatable loads.','Machining, sheet cutting and metal printing share one row of docks. Each pair draws on the same overhead rail.','The finishing stations sit near both the print bank and the cross aisles. The shortest path depends on which intersections are free.'][S.lane];
@@ -131,12 +131,12 @@ export function installFloor({launch,world,reset,icon,audio,jump,hide}){
     if(k==='campus')extra=`<button id="fNetwork">Open network ${icon('right')}</button>`;
     if(k==='floor'&&S.issue==='machine'){
       let a=S.plan.closed.id;
-      txt=`${a} unavailable   ·   `+(S.optimized?'Moved to '+S.match.b.id:'Waiting for '+a);
+      txt=`${a} unavailable · `+(S.optimized?'Moved to '+S.match.b.id:'Waiting for '+a);
       extra=`<button id="fCompare">${S.optimized?'Wait for '+a:'Reroute'}</button><span>${simTime(S.wait.span)} → ${simTime(S.active.span)} with rerouting</span>`
     }
     if(k==='floor'&&S.issue==='tile'){
-      txt=`Tile ${S.plan.broken.k} blocked   ·   New path reserved`;
-      extra=`<button id="fDetour">Ride detour ${icon('right')}</button><span>${S.highlight.start.id} → ${S.highlight.dest.id}   ·   ${S.highlight.path.length} tiles</span>`
+      txt=`Tile ${S.plan.broken.k} blocked · New path reserved`;
+      extra=`<button id="fDetour">Ride detour ${icon('right')}</button><span>${S.highlight.start.id} → ${S.highlight.dest.id} · ${S.highlight.path.length} tiles</span>`
     }
     $('fExplain').classList.toggle('notice',floor&&!!txt);$('fExplain').hidden=!txt;
     put('fCopy',txt);$('fExtra').innerHTML=extra;
@@ -220,7 +220,7 @@ export function installFloor({launch,world,reset,icon,audio,jump,hide}){
    $('fRoutes').setAttribute('aria-pressed',String(S.routes));
    let l=S.leg,e=E.getEvent();
    let desc=S.lens==='aisle'?S.numJobs+' active jobs':S.done?'Lot dispatched':S.lens==='campus'?'Capacity study':S.shot?S.lens==='tiles'||S.lens==='rail'?l.start.id+' → '+l.dest.id:S.shot.event?.branch||(S.focus?.kind==='inspect'?'QA':S.focus?.kind==='stock'?'Service':'Packing'):S.t>=l.at&&S.t<l.finish?l.start.id+' → '+l.dest.id:e?e.b.id+' · '+entries[e.b.kind][1]:'Next  '+l.start.id+' → '+l.dest.id;
-   put('fInfo',`${S.shot?.event?.job?.code||S.job.code}   /   ${desc}`+(S.tab==='floor'&&innerWidth>1100?'    ·    '+S.numJobs+' active jobs':''));
+   put('fInfo',`${S.shot?.event?.job?.code||S.job.code} · ${desc}`+(S.tab==='floor'&&innerWidth>1100?' · '+S.numJobs+' active jobs':''));
    put('fTime',simTime(Math.max(0,S.t-a.start))+' / '+simTime(a.end-a.start));
    if(S.lens==='flow'){
      for(let btn of $('fFlow').children){
@@ -258,7 +258,7 @@ export function installFloor({launch,world,reset,icon,audio,jump,hide}){
      let keys=[...new Set(j.ops.map(o=>o.branch))];
      let slot=(start,end)=>`left:${(start-p.start)/p.span*100}%;width:${(end-start)/p.span*100}%`;
      let group=(name,arr)=>`<div class="planSelect">${arr.map(([k,l])=>`<button data-option="${name}" data-value="${k}" aria-pressed="${(name==='lot'?lot:input[name])===k}">${l}</button>`).join('')}</div>`;
-     modal.innerHTML=`<div class="planH"><span class="mono">Order planning   /   Simulation</span>${ctl('fDismiss','Close plan','close')}</div>
+     modal.innerHTML=`<div class="planH"><span class="mono">Order planning · Simulation</span>${ctl('fDismiss','Close plan','close')}</div>
      <h2>Route an order</h2>
      ${group('product',recipes.map((r,i)=>[i,r.name]))}
      <p>${r.brief}</p>

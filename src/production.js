@@ -94,9 +94,9 @@ export function makeProductionUI({makeOne,part,lab,world,icon,reset,fade,explore
  function content(){
     let p=S.plan,m=p.material,a=S.adapt,n=S.qty,o=S.mode,details='',title='',tag='',body='',actions='';
     ui.dataset.mode=o;
-    let view=['WR-204   /   Rev B','Feature map','Stock comparison','Assembly sequence','Campus simulation','Outbound dock'][S.step];
+    let view=['WR-204 · Rev B','Feature map','Stock comparison','Assembly sequence','Campus simulation','Outbound dock'][S.step];
     if(o==='submit'){
-       tag='01   /   Customer order';title='A rush order <br>for robot wrists';
+       tag='Customer order';title='A rush order <br>for robot wrists';
        body='A supplier fell through. A robotics team needs assembled wrists in 16 hours. Submit their design and see how FORGE fits the order into a busy factory.';
        details=`<div class="pdFileRow">${icon('cube')}<div><strong>WR-204 · Revision B</strong><span>Assembly CAD, drawing and parts list</span></div>${icon('check')}</div><div class="pdQty">Order quantity</div>`+buyer();
        actions=act('upload','Submit sample','right')+button('file','Upload CAD','plus','pdText')
@@ -108,42 +108,42 @@ export function makeProductionUI({makeOne,part,lab,world,icon,reset,fade,explore
        actions=act('start','Use sample order')+button('file','Another STL','plus','pdText')
     }
     if(o==='analyze'){
-       tag='02   /   FORGE AI   ·   Design review';title='Find the features <br>that matter';
+       tag='FORGE AI · Design review';title='Find the features <br>that matter';
        body='The motor seats in the center bore. Its fit allows only 0.04 mm of variation. The cable needs a new notch without disturbing the four mounting holes.';
        details='<div class="pdChecks">'+rows([['Pilot bore','Ø40.00 ±0.02 mm'],['Bolt circle','4 × Ø6.6 on Ø98'],['Front cable notch','16 × 10 mm · R2']])+'</div>';
        actions=next('Source materials')+memo('analysis','Design checks')
     }
     if(o==='stock'){
-       tag='03   /   Inventory & sourcing';title=S.useBases?'Start with a <br>shared part':'Start from <br>raw stock';
+       tag='Inventory & sourcing';title=S.useBases?'Start with a <br>shared part':'Start from <br>raw stock';
        body=S.useBases?'WR-200 has the right alloy, bore and bolt pattern. Cut the notch and verify the fit. Use blanks for the balance.':'Machine the profile, bore and mounting pattern on every blank. More material must arrive before the last lot can start.';
        if(S.rejected)body='The stocked preform failed inspection. Its bore is too large. Hold the stock and cut new flanges from verified blanks.';
        details=segment([[1,S.rejected?'WR-200 on hold':'Adapt WR-200'],[0,'All raw stock']],+S.useBases,'base')+rows([['WR-200 preforms',fmt(m.bases)],['6061 blanks in stock',fmt(m.blanks)],['Buy from supplier',fmt(m.buy)+' blanks'],['Projected finish',clock(p.end),p.end<=960?'mint':'amber']]);
        actions=next('Build instructions')+memo('materials','Test supply')
     }
     if(o==='program'){
-       tag='04   /   FORGE AI   ·   Process plan';title='Program the <br>handoffs';
+       tag='FORGE AI · Process plan';title='Program the <br>handoffs';
        body='Run machining, cover printing and motor kitting in parallel. Reserve an assembly bench only after all three can arrive and the flange can pass inspection.';
        let j=p.lots[0];
        details=`<div class="pdChecks">${rows(j.ops.filter(e=>['cnc','polymer','inspect','assembly'].includes(e.kind)).map(e=>[station(e.n),({cnc:S.useBases?'Cut cable notch':'Mill complete flange',polymer:'Print 12 covers',inspect:'Probe the pilot bore',assembly:'Seat and fasten'})[e.kind]]))}</div>`;
        actions=next('See the factory')+memo('instructions','Job packet')
     }
     if(o==='dispatch'){
-       tag='06   /   Outbound logistics';title='Ready for pickup';
+       tag='Outbound logistics';title='Ready for pickup';
        let early=p.end<=960;
        body=`The last lot clears dispatch at ${clock(p.end)}. ${early?'The order makes the pickup window.':'The order misses the pickup window. Arrange a later collection.'} Each carton travels with its build record.`;
        details=rows([['Wrist units',fmt(n)],['Lots released',p.lots.length+' / '+p.lots.length],['16-hour deadline',clock(Math.abs(960-p.end))+(early?' early':' late'),early?'mint':'amber']]);
        actions=act('start','New order','reset')+memo('manifest','Build record')
     }
     if(o==='production'){
-       view='Simulation   /   Model time';
+       view='Simulation · Model time';
        let h=S.focus,c=S.selected;
        if(!S.released){
-          tag='05   /   Campus simulation';title='A factory <br>already at work';
+          tag='Campus simulation';title='A factory <br>already at work';
           body='Nine halls are making parts for existing customers. Add a rush order and watch FORGE fit it around work already in progress.';
           details=`<div class="pdMetrics">${stat('pdTotal','parts in process')}${stat('pdMachines','active stations')}</div>`+buyer();
           actions=act('release','Inject '+fmt(n)+' units','plus')+button('start','Start from CAD','cube','pdText')
        }else{
-          tag=S.compare?'05   /   Fixed queue':'05   /   Adaptive schedule';title='WR-204 <span>× '+fmt(n)+'</span>';
+          tag=S.compare?'Fixed queue':'Adaptive schedule';title='WR-204 <span>× '+fmt(n)+'</span>';
           body='';
           details=`<div class="pdMetrics">${stat('pdTotal','parts in process')}${stat('pdActive','rush parts')}</div><div class="pdMeter"><span>Dispatched</span><strong id="pdShipped"></strong><div><b id="pdFill"></b></div></div>`+
            segment([[0,'Adaptive'],[1,'Fixed queue']],+S.compare,'policy')+
@@ -151,7 +151,7 @@ export function makeProductionUI({makeOne,part,lab,world,icon,reset,fade,explore
           actions=(S.p>=1?act('next','Watch dispatch'):act('track','Track a lot','focus'))+memo('trade','Compare plans')
        }
        if(h>=0){
-         tag='Hall '+pad(h+1)+'   /   '+(c>=0?bays[c%18].id:'18 stations');
+         tag='Hall '+pad(h+1)+' · '+(c>=0?bays[c%18].id:'18 stations');
          title=c>=0?titles[bays[c%18].kind]:'Hall '+pad(h+1);
          body='';
          details=`<div class="pdMetrics">${stat('pdTotal','parts in process')}${stat('pdActive','rush parts')}</div><div id="pdMachine"></div><div class="pdChooser">${plain('prevbay','left','Previous station or hall')}<span>${c>=0?'Station '+bays[c%18].id:'Hall '+pad(h+1)}</span>${plain('nextbay','right','Next station or hall')}</div>`;
@@ -160,13 +160,13 @@ export function makeProductionUI({makeOne,part,lab,world,icon,reset,fade,explore
        }
        if(S.shot){
           let r=S.shot;
-          tag=r.code+'   /   '+hall(r.h)+(r.n>=0?' · '+bays[r.n%18].id:'');
+          tag=r.code+' · '+hall(r.h)+(r.n>=0?' · '+bays[r.n%18].id:'');
           title=r.headline;body=r.description;
           details='<div class="pdMetrics">'+stat('pdTotal','across campus')+stat('pdActive','rush parts')+'</div><div class="pdMeter"><span>Dispatched</span><strong id="pdShipped"></strong><div><b id="pdFill"></b></div></div>';
           actions=act('wide','All halls','grid')+(r.lot<0?memo('trade','Compare plans'):button('track','Follow lot','focus','pdText'))
        }
        if(S.tracking){
-          let j=selected();tag=(S.own?j.code:'Lot '+String(S.trace+1).padStart(3,'0'))+'   /   '+hall(j.hall);
+          let j=selected();tag=(S.own?j.code:'Lot '+String(S.trace+1).padStart(3,'0'))+' · '+hall(j.hall);
           title=S.own?'Follow your part':'Follow 12 wrists';body='';
           details=`<div id="pdLotNow"></div><div class="pdMini">${j.ops.map((e,i)=>`<button data-pd="op.${i}"><em>${clock(e.start)}</em><span>${titles[e.kind]}</span><b>${bays[e.n%18].id}</b></button>`).join('')}</div>`;
           actions=act('wide','All halls','grid')+(S.own?button('lab','Back to CAD lab','cube','pdText'):button('lots','Select lot','layers','pdText'));
@@ -296,7 +296,7 @@ export function makeProductionUI({makeOne,part,lab,world,icon,reset,fade,explore
        para('Model boundaries','Times, demand, pass rates, permissions and supplies are illustrative. The campus reserves machine and rail windows. One carrier represents a batch and the animations illustrate tile travel. Explore models individual tile conflicts in a single hall. The factory model does not verify physical motions or issue real purchase orders.')+
        button('floor','Explore one hall','cube','pdText')
     }
-    dlg.innerHTML=`<div class="planH"><span class="mono">FORGE   /   Concept simulation</span>${plain('close','close','Close details')}</div><h2>${head}</h2>${body}`;
+    dlg.innerHTML=`<div class="planH"><span class="mono">FORGE · Concept simulation</span>${plain('close','close','Close details')}</div><h2>${head}</h2>${body}`;
     if(!dlg.open)dlg.showModal();dlg.scrollTop=0
  }
  function lotList(){
@@ -507,7 +507,7 @@ export function makeProductionUI({makeOne,part,lab,world,icon,reset,fade,explore
        scan.firstElementChild.style.setProperty('--s',S.p*100+'%');
        ui.querySelectorAll('.pdChecks .pdRows>div').forEach((o,i)=>o.classList.toggle('is-lit',i<=phase))
     }
-    let stamp=live?(S.released?clockNow+' / '+clock(S.tracking?selected().end:S.plan.end):'Before order'):names[S.step]+'  /  0'+(S.step+1);
+    let stamp=live?(S.released?clockNow+' / '+clock(S.tracking?selected().end:S.plan.end):'Before order'):names[S.step]+' · 0'+(S.step+1);
     txt('pdStamp',stamp);q.value=Math.round(S.p*10000);q.style.setProperty('--v',S.p*100+'%');
     if(!live){
        if(S.mode==='dispatch'){
@@ -535,6 +535,6 @@ export function makeProductionUI({makeOne,part,lab,world,icon,reset,fade,explore
        txt('pdDecision',note)
     }
  }
- return {enter,paint,tick,key}
+ return {enter,paint,tick,key,release}
 
 }

@@ -6,10 +6,11 @@ import {installFloor} from './floor-ui.js';
 import {createWorld} from './render.js';
 import {chapters,details,total,pad,time} from './film.js';
 import {icon} from './icons.js';
+import {makeStory} from './story-ui13.js';
 const $=id=>document.getElementById(id),set=(id,fn)=>$(id).onclick=fn, show=(id,v)=>$(id).textContent=v,html=(id,v)=>$(id).innerHTML=v;
 const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let world,at=0,play=false,exploring=false,t=0,finished=false,rate=1,stopped=false,elapsed=0,frameId,opening=true,filter='auto',quality=1;
-let recoveryUI,rescueMode=false,floorUI,prodUI,producing=false,partUI,single=false;
+let recoveryUI,rescueMode=false,floorUI,prodUI,producing=false,partUI,single=false,story,telling=false,keep=false;
 const state={trace:true,volume:1000,chapter:'home',phase:0,rev:'B',bad:true,safe:true,recycle:true,common:true,explode:false,outage:false,clean:false,baseline:false};
 let ui={};let firstTime=0,latest=0,frames=[],clock=0;
 const scene=() => chapters[at];
@@ -29,6 +30,8 @@ function soundFrame(){
  const modal=['svDialog','pxDialog','logic','plantDialog','panel'].find(k=>$(k)?.open)||'';
  const page=modal==='svDialog'?tabKey(modal,'data-led'):modal==='pxDialog'?tabKey(modal,'data-px'):modal?$(modal).dataset.page:'';
  const playing=exploring||single||producing||rescueMode?!!job.playing:play;
+ const tale=telling&&!modal?story.frame:null;
+ if(tale)return {mode,job,modal,page,scene:'story/'+tale.key+'/'+tale.take,chapter,progress:progress||0,playing:story.S.playing,rate:1,time:t,at,state,dt:state.delta,spatial:world.spatialAudio,story:tale};
  return {mode,job,modal,page,scene:mode+'/'+shot,chapter,progress:progress||0,playing,rate:job.speed||rate,time:t,at,state,dt:state.delta,
      duration:scene().duration,spatial:world.spatialAudio}
 }
@@ -91,27 +94,27 @@ function scenario(){
  function tool(key,label,ic='layers'){info+='<button id="'+key+'">'+icon(ic)+label+'</button>'}
  switch(k){
  case 'home':info=homeText();break;
- case 'order':choice('rev',['A · Left','B · Front'],['A','B']);result='Q1-'+rev+'   /   90 × 60 × 28 mm   /   Aluminum';break;
+ case 'order':choice('rev',['A · Left','B · Front'],['A','B']);result='Q1-'+rev+' · 90 × 60 × 28 mm · Aluminum';break;
  case 'plan':
-   choice('common',['From stock','Shared body']);result=state.common?'180 min left  ·  Decide by 1:00 pm':'280 min left  ·  Decide by 11:20 am';fail=!state.common;
+   choice('common',['From stock','Shared body']);result=state.common?'180 min left · Decide by 1:00 pm':'280 min left · Decide by 11:20 am';fail=!state.common;
    if(!state.common){name='Waiting costs<br>100 minutes';txt='Start from a blank after the decision and all 280 minutes of work still lie ahead. A noon design review would miss the reserved pickup window.'}break;
  case 'setup':
-   choice('safe',['Centered','Offset']);fail=b&&!state.safe;result=fail?'Q1-B   /   No contact · Block program':state.safe?'Both designs retain clamp contact':'Q1-A fits  ·  Q1-B would lose contact';
+   choice('safe',['Centered','Offset']);fail=b&&!state.safe;result=fail?'Q1-B · No contact · Block program':state.safe?'Both designs retain clamp contact':'Q1-A fits · Q1-B would lose contact';
    if(!b)txt='This left exit clears a centered clamp. The front exit would remove its contact surface. Offset the clamp to keep both designs possible.';break;
- case 'mill':tool('again','Replay cut','reset');result='Q1-'+rev+'   /   '+(b?'Front':'Left')+' exit  ·  5-axis mill';break;
+ case 'mill':tool('again','Replay cut','reset');result='Q1-'+rev+' · '+(b?'Front':'Left')+' exit · 5-axis mill';break;
  case 'print':tool('parallel','Parallel jobs','layers');break;
  case 'measure':tool('probing','Probe record','focus');break;
- case 'gate':choice('bad',['Correct part','Double notch']);fail=state.bad;result=fail?'Tray fits  ·  Extra cut detected  ·  Hold':'Replacement fits  ·  Wall intact  ·  Pass';
+ case 'gate':choice('bad',['Correct part','Double notch']);fail=state.bad;result=fail?'Tray fits · Extra cut detected · Hold':'Replacement fits · Wall intact · Pass';
  if(!fail){name='Check what<br>stays intact';txt='This part seats on the same pin. A second test verifies material at the unused exit. Switch to the double notch and watch what the pin misses.'}break;
- case 'assembly':tool('explode',state.explode?'Assemble':'Explode view');result='Q1-'+rev+'   /   Motor, adapter, cover, 4 screws';break;
- case 'ship':tool('passport','Build record','layers');result='Unit 037   /   Q1-'+rev+'   /   Friday pickup';break;
- case 'learn':tool('trial','Run trial','play');result='6 blanks  ·  2 hours  ·  0 customer parts';break;
- case 'upgrade':choice('recycle',['Fixed queue','Plate return']);result=state.recycle?'Return enabled  ·  Inspect before reuse':'4 loaded + 8 spare  ·  12 starts maximum';break;
+ case 'assembly':tool('explode',state.explode?'Assemble':'Explode view');result='Q1-'+rev+' · Motor, adapter, cover, 4 screws';break;
+ case 'ship':tool('passport','Build record','layers');result='Unit 037 · Q1-'+rev+' · Friday pickup';break;
+ case 'learn':tool('trial','Run trial','play');result='6 blanks · 2 hours · 0 customer parts';break;
+ case 'upgrade':choice('recycle',['Fixed queue','Plate return']);result=state.recycle?'Return enabled · Inspect before reuse':'4 loaded + 8 spare · 12 starts maximum';break;
  case 'plant':tool('insideFloor','Enter factory','cube');break;
  case 'network':{
    tool('outage',state.outage?'Restore Austin':'Take Austin offline','globe');tool('size','Demand','tune');
    txt=txt.replace('1,000',state.volume.toLocaleString('en-US'));let n=allocate();fail=!!n.missing;
-   result=fail?n.missing+' units unallocated  ·  Hold commitment':(state.outage?'2 sites':'3 sites')+'  ·  '+state.volume.toLocaleString('en-US')+' / month allocated';
+   result=fail?n.missing+' units unallocated · Hold commitment':(state.outage?'2 sites':'3 sites')+' · '+state.volume.toLocaleString('en-US')+' / month allocated';
    if(fail){name='Know when to<br>say no';txt='The order exceeds the qualified capacity available this month. Bring a site back online, reduce the quantity or agree on a later delivery.'}
    break}
  }
@@ -139,7 +142,7 @@ const status=[
 ];
 function phaseLabel(){
  let [a,b]=status[at],p=state.phase;
- if(at===0&&p>.15)b='Q1-'+state.rev+'   /   Wrist adapter';
+ if(at===0&&p>.15)b='Q1-'+state.rev+' · Wrist adapter';
  if(at===4)b=p<.21?'Index table':p<.34?'Approach':p<.52?'Finish bore':p<.61?'Traverse':p<.84?'Cut notch':'Retract';
  if(state.chapter==='plant'){
    let i=p<.22?0:p<.42?1:p<.61?2:p<.804?3:4;
@@ -176,11 +179,17 @@ function placePins(){
 }
 let linked=false;
 function nav(){
- const target=rescueMode?'#order':single?'#cad':producing?'#production':exploring?'#explore':at===13?'#network':'#tour';
+ if(!keep)telling=false;
+ const target=telling?'#story':rescueMode?'#order':single?'#cad':producing?'#production':exploring?'#explore':at===13?'#network':'#tour';
  const sub=producing&&['#batch','#surge'].includes(location.hash)||exploring&&['#flow','#campus','#aisle'].includes(location.hash);
  if(linked&&!sub&&location.hash!==target)try{history.replaceState(null,'',target)}catch{}
- document.body.classList.toggle('rescue',rescueMode);document.body.classList.toggle('single',single);document.body.classList.toggle('producing',producing);document.body.classList.toggle('home',!at&&!exploring&&!producing);document.body.classList.toggle('floor',exploring);
- for(let key of ['rescue','tour','makeOne','produce','explore','network'])$(key).setAttribute('aria-current',String(key===(rescueMode?'rescue':single?'makeOne':producing?'produce':exploring?'explore':at===13?'network':'tour')))
+ document.body.classList.toggle('rescue',rescueMode);document.body.classList.toggle('single',single);document.body.classList.toggle('producing',producing);document.body.classList.toggle('home',!at&&!exploring&&!producing);document.body.classList.toggle('floor',exploring);document.body.classList.toggle('telling',telling);
+ const factory=producing||exploring||!rescueMode&&!single&&at===13;
+ document.body.classList.toggle('infactory',factory&&!telling);
+ const tab=telling?'tell':rescueMode?'rescue':single?'makeOne':factory?'plantTab':'';
+ for(let key of ['tell','rescue','plantTab','makeOne'])$(key).setAttribute('aria-current',String(key===tab));
+ for(let key of ['produce','explore','network'])$(key).setAttribute('aria-current',String(key===(producing?'produce':exploring?'explore':'network')));
+ $('taleBack').hidden=telling||!story?.S.begun||story.S.ended
 }
 function setPhase(p){state.phase=Math.min(1,Math.max(0,p));elapsed=scene().start+scene().duration*state.phase;timeline()}
 function go(i,on=true,p=0,transition=true){
@@ -191,6 +200,32 @@ function go(i,on=true,p=0,transition=true){
  state.chapter=scene().id;state.explode=false;if(at===3&&p===0)state.safe=true;if(at===7&&p===0)state.bad=true;setPhase(p);html('pins','');nav();scenario();renderControls();chapterFocus();phaseLabel();
  if(transition){audio.chime();}
 }
+// The story borrows each mode's scene. The flag keeps its own overlay up while it does.
+function borrow(fn){keep=true;telling=true;try{fn()}finally{keep=false}}
+const taleHost={
+ enter(b){const [mode,view]=b.scene;borrow(()=>{
+   if(mode==='order')launch(view);
+   if(mode==='explore'){explore();world.plant().select(view)}
+   if(mode==='production')produce('production');
+   if(mode==='network')go(13,false);
+   if(mode==='tour')go(idx(view),false)
+ })},
+ drive({scene:[mode,,from=0,to=1]},u,dt){
+   const p=from+(to-from)*u;
+   if(mode==='order'){const j=state.job;j.playing=false;j.p=p;if(story.S.playing)j.t+=dt;recoveryUI.tick(0)}
+   if(mode==='production'){prodUI.tick(story.S.playing?dt:0);if(u>.42&&!state.job.released){borrow(()=>prodUI.release());state.job.auto=false}}
+   if(mode==='network'||mode==='tour')state.phase=p
+ },
+ open([mode,view]){
+   if(mode==='order')launch(view);
+   if(mode==='explore'){explore();world.plant().select(view)}
+   if(mode==='production')produce('production');
+   if(mode==='network')go(13,true);
+   if(mode==='cad')makeOne()
+ },
+ sound(on){if(on&&!audio.enabled)audio.toggle()},reset
+};
+function tell(resume=false){resume&&story.S.begun&&!story.S.ended?story.resume():story.start()}
 function launch(atShot){
    reset();play=false;stopped=false;exploring=producing=single=false;rescueMode=true;nav();
    state.chapter='rx';state.phase=0;state.job=recoveryUI.enter(typeof atShot==='string'?atShot:'hero');fade();html('pins','')
@@ -229,7 +264,7 @@ seek.onpointermove=e=>{let r=seek.getBoundingClientRect(),x=Math.max(0,Math.min(
 seek.onpointerleave=()=>{$('tip').style.display='none'};
 function page(d){$('film').scrollBy({left:d*$('film').clientWidth*.84,behavior:reduced?'instant':'smooth'})}
 set('back',()=>page(-1));set('forward',()=>page(1));$('film').onscroll=scrollFilm;
-set('brand',launch);set('rescue',launch);set('tour',()=>{if(exploring&&at!==13)go(at,true,(elapsed-scene().start)/scene().duration);else if(at===13)go(0,false);else go(0,true)});
+set('brand',()=>tell());set('tell',()=>tell(true));set('taleBack',()=>tell(true));set('plantTab',explore);set('rescue',launch);
 set('trace',()=>{state.trace=!state.trace;show('trace',state.trace?'Hide routes':'Show routes');$('routekey').hidden=!state.trace});
 set('makeOne',()=>makeOne());set('produce',()=>produce());set('explore',explore);set('network',()=>go(13,true));set('sound',toggleSound);set('full',toggleFull);
 set('more',()=>drawer('more'));set('play',togglePlay);set('prev',()=>go(Math.max(at-1,0),true));set('next',()=>go(finished?0:at+1,true));set('chapters',()=>drawer('chapters'));set('reset',()=>{reset();fade()});set('return',()=>clean(false));set('close',()=>$('panel').close());
@@ -241,27 +276,28 @@ function drawer(what){
  let d=details[at],over=pad(at+1)+' / '+c.brow,body='',buttons={};
  function button(id,label,fn,ic='play'){buttons[id]=fn;return '<button class="action" id="'+id+'">'+icon(ic)+label+'</button>'}
  if(what==='capacity'){
-   over='Concept network   /   Capacity';
+   over='Concept network · Capacity';
    body='<h2>What can we promise?</h2><p>Change monthly demand. Each site has a limited number of qualified slots, including reserve capacity. These volumes are illustrative.</p><div id="capacity">'+liveCapacity()+'</div>'+button('interrupt',state.outage?'Restore Austin':'Take Austin offline',()=>{state.outage=!state.outage;scenario();drawer('capacity')},'globe')+'<hr><a class="past" href="planning/" target="_blank" rel="noopener">Open the original planning simulation</a>';
  }else if(what==='chapters'){
- over='Guided tour   /   '+time(total);
+ over='Guided tour · '+time(total);
  body='<h2>Chapters</h2>'+chapters.map(o=>'<button class="row '+(o.index===at?'active':'')+'" data-ch="'+o.index+'"><span>'+pad(o.index+1)+'</span>'+o.title+'<span>'+time(o.start)+'</span></button>').join('')
  }else if(what==='more'){
- over='FORGE  /  Concept simulation';
+ over='FORGE · Concept simulation';
  body='<h2>Display & controls</h2><p>Drag to orbit. Scroll or pinch to inspect a detail. Resume playback to return to the guided camera.</p>'+
- '<button class="row" id="quality">Render quality<em>'+({auto:'Adaptive',full:'High',low:'Efficient'}[filter])+'</em></button><button class="row" id="cinema">Hide interface<em>H</em></button><button class="row" id="screen">Fullscreen<em>F</em></button><button class="row" id="sounds">Sound and narration<em>'+(audio.enabled?'On':'Off')+'</em></button><button class="row" id="about">About the concept'+icon('info')+'</button><a class="row past" href="planning/" target="_blank" rel="noopener">Original planning simulation<em>New tab</em></a><hr><p>Space plays or pauses. Left and right skip chapters. R resets the camera. Esc closes this panel.</p><small>Illustrative engineering model. Timelines, inspection readings, trials and sites are simulated. Geography by Natural Earth. Night lights from NASA Earth Observatory, Black Marble 2016.</small>';
+ '<button class="row" id="tour">Concept tour<em>'+time(total)+'</em></button><button class="row" id="quality">Render quality<em>'+({auto:'Adaptive',full:'High',low:'Efficient'}[filter])+'</em></button><button class="row" id="cinema">Hide interface<em>H</em></button><button class="row" id="screen">Fullscreen<em>F</em></button><button class="row" id="sounds">Sound and narration<em>'+(audio.enabled?'On':'Off')+'</em></button><button class="row" id="about">About the concept'+icon('info')+'</button><a class="row past" href="planning/" target="_blank" rel="noopener">Original planning simulation<em>New tab</em></a><hr><p>Space plays or pauses. Left and right skip chapters. R resets the camera. Esc closes this panel.</p><small>Illustrative engineering model. Timelines, inspection readings, trials and sites are simulated. Geography by Natural Earth. Night lights from NASA Earth Observatory, Black Marble 2016.</small>';
 buttons.quality=()=>{filter=filter==='auto'?'full':filter==='full'?'low':'auto';quality=filter==='low'?.65:1;world.setQuality(quality);frames=[];drawer('more')};
+ buttons.tour=()=>{ui.resume=false;modal.close();go(0,true)};
  buttons.cinema=()=>{modal.close();clean(true)};buttons.sounds=()=>{modal.close();audio.show()};
  buttons.screen=()=>{modal.close();toggleFull()};buttons.about=()=>drawer('about')
  }else if(what==='robot'){
- over='Handling robot   /   F60-32';body='<h2>Move the work.</h2><p>A six-axis arm carries the aluminum adapter between known interface points. Its wrist keeps a two-finger gripper aligned as the shoulder and elbow move.</p><h3>What changes between jobs?</h3><p>Finger profiles, grip force, pickup reference and clearance must suit the part. For unfamiliar shapes the cell would load qualified tooling, verify presence, then confirm seating before it lets go.</p>'+button('visit','See the fixture',()=>go(3,true))
+ over='Handling robot · F60-32';body='<h2>Move the work.</h2><p>A six-axis arm carries the aluminum adapter between known interface points. Its wrist keeps a two-finger gripper aligned as the shoulder and elbow move.</p><h3>What changes between jobs?</h3><p>Finger profiles, grip force, pickup reference and clearance must suit the part. For unfamiliar shapes the cell would load qualified tooling, verify presence, then confirm seating before it lets go.</p>'+button('visit','See the fixture',()=>go(3,true))
  }else if(what==='trial'){
- over='Illustrative experiment  /  02 h';body='<h2>Test a new support.</h2><p>Six blanks alternate between the original and proposed supports. Compare the wall error after release in micrometres. Lower is better.</p><div id="tests"></div><div id="trialResult"></div>';
+ over='Illustrative experiment · 02 h';body='<h2>Test a new support.</h2><p>Six blanks alternate between the original and proposed supports. Compare the wall error after release in micrometres. Lower is better.</p><div id="tests"></div><div id="trialResult"></div>';
  }else if(what==='parallel'||what==='probing'||what==='passport'){
- let parallel=what==='parallel',probe=what==='probing';over='Q1-'+state.rev+'  /  Simulated order';
+ let parallel=what==='parallel',probe=what==='probing';over='Q1-'+state.rev+' · Simulated order';
  body='<h2>'+(parallel?'Three paths, one kit.':probe?'Inspection record.':'As built. Unit 037.')+'</h2>'+drawList(parallel?[['Aluminum body','CNC 01'],['Polymer cover','Printer 02'],['M6 screws × 4','Stock rack'],['Motor','Reserved'],['Join','Bench 01']]:probe?[['Datum A','Top face'],['Bore · target 24 mm','24.006 mm'],['Mounting holes','4 × Ø6.6 mm'],['Cable exit',state.rev==='A'?'Left':'Front'],['Unused wall','Check required']]:[['Configuration','Q1-'+state.rev],['Lot','Aluminum · 037'],['Cover','Polymer · 02'],['Pickup','Fri · 17:00'],['Inspection','Released part']])+'<p>'+(parallel?'Reserve the slowest path first and use its finish time to sequence the others.':probe?'A good bore reading tells us nothing about an extra notch. The next check inspects the opposite wall.':'Reorder against the installed configuration. A newer drawing may place the cable exit on the other side.')+'</p>'+button('visit',parallel?'See assembly':probe?'Test the tray':'Review revision',()=>go(parallel?8:probe?7:1,true))
  }else{
- if(what==='about'){d=details[0];over='FORGE   /   Concept simulation'}
+ if(what==='about'){d=details[0];over='FORGE · Concept simulation'}
  body='<h2>'+d[0]+'.</h2><p>'+d[1]+'</p><h3>'+d[2]+'</h3><p>'+d[3]+'</p><h3>'+d[4]+'</h3><p>'+d[5]+'</p>'+button('continue','Continue tour',()=>{ui.resume=true;modal.close()})+'<small>Concept simulation. Dimensions and operating scenarios illustrate a proposed design.</small>'
  }
  show('over',over);html('inside',body);for(let key in buttons)set(key,buttons[key]);
@@ -287,6 +323,7 @@ document.addEventListener('keydown',e=>{
  if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.repeat&&e.key.toLowerCase()==='m'&&!e.target.matches('input,textarea')){toggleSound();return}
  if($('svDialog').open||$('pxDialog').open||$('logic').open||$('plantDialog')?.open||$('panel').open||e.altKey||e.metaKey||e.ctrlKey||e.target===seek&&e.key.startsWith('Arrow'))return;
  if(e.key===' '&&e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible'))return;
+ if(telling&&[' ','ArrowRight','ArrowLeft'].includes(e.key)&&!e.target.matches('input')){if(e.key===' '&&e.target.matches('button'))return;e.preventDefault();story.key(e.key);return}
  if(rescueMode&&[' ','ArrowRight','ArrowLeft','r'].includes(e.key)){if(!e.target.matches('input')){e.preventDefault();recoveryUI.key(e.key)}return}
  if(single&&[' ','ArrowRight','ArrowLeft','r'].includes(e.key)&&!e.target.matches('input')){e.preventDefault();partUI.key(e.key);return}
  if(producing&&[' ','ArrowRight','ArrowLeft','r'].includes(e.key)&&!e.target.matches('input')){e.preventDefault();prodUI.key(e.key);return}
@@ -302,7 +339,7 @@ document.onvisibilitychange=()=>{latest=0;audio.visibility()};
 function advance(ts){
  let dt=latest>0?Math.min(.14,(ts-latest)*.001):0;latest=ts;
  const elapsedFrame=dt;dt=audio.pace(dt);
- if(play||single||exploring||producing||!stopped&&!reduced&&!at)t+=dt*(play?rate:1);
+ if(play||single||exploring||producing||telling||!stopped&&!reduced&&!at)t+=dt*(play?rate:1);
  if(play){
  elapsed+=dt*rate;
  if(elapsed>=total){setPhase(1);finished=true;play=false;stopped=true;scenario();renderControls()}
@@ -318,12 +355,13 @@ function advance(ts){
  clock++;
  }
  state.delta=$('panel').open||$('pxDialog').open||$('logic').open?0:dt;
- if(rescueMode)recoveryUI.tick(state.delta);else if(single)partUI.tick(state.delta);else if(producing)prodUI.tick(state.delta);
+ if(telling)story.tick(state.delta);else if(rescueMode)recoveryUI.tick(state.delta);else if(single)partUI.tick(state.delta);else if(producing)prodUI.tick(state.delta);
  world.frame(t,state);
- if(rescueMode)recoveryUI.paint();else if(single)partUI.paint();else if(producing)prodUI.paint();else if(exploring)floorUI.paint();else placePins();
+ if(telling){story.paint();if(rescueMode)recoveryUI.paint();else if(at===13&&!exploring&&!producing)placePins()}
+ else if(rescueMode)recoveryUI.paint();else if(single)partUI.paint();else if(producing)prodUI.paint();else if(exploring)floorUI.paint();else placePins();
  if(opening){opening=false;$('loading').setAttribute('aria-hidden','true');firstTime=ts;requestAnimationFrame(()=>$('loading').classList.add('done'))}
  if(audio.active)audio.frame(soundFrame());
- if(filter==='auto'&&clock===chapters.length&&dt>0&&dt<.14&&ts>firstTime+5000&&(!stopped||exploring||producing||rescueMode)){
+ if(filter==='auto'&&clock===chapters.length&&dt>0&&dt<.14&&ts>firstTime+5000&&(!stopped||exploring||producing||rescueMode||telling)){
  frames.push(elapsedFrame);
  if(frames.length>=90){let mean=frames.reduce((x,y)=>x+y,0)/frames.length;
  if(mean>.036&&quality>.68){quality=Math.max(.65,quality-.16);world.setQuality(quality)}
@@ -347,11 +385,13 @@ function boot(){
  show('total',time(total));html('film',chapters.map(c=>'<button aria-label="'+pad(c.index+1)+' '+c.title+'"><canvas width="368" height="200"></canvas><span>'+pad(c.index+1)+'</span><b>'+c.title+'</b></button>').join(''));
  Array.from($('film').children).forEach((b,i)=>b.onclick=()=>go(i,true));
  html('ticks',chapters.slice(1).map(c=>'<b style="left:'+c.start/total*100+'%"></b>').join(''));
+ story=makeStory({host:taleHost});
  go(0,false,0,false);linked=true;
  $('fMass').onclick=()=>produce();
  function deepLink(){
    const route=location.hash;
-   if(['','#order','#recovery'].includes(route))launch();
+   if(['','#story'].includes(route))tell(!!route);
+   if(['#order','#recovery'].includes(route))launch();
    if(['#factory','#measure','#rework','#handoff','#bench','#brief','#spring'].includes(route))launch(({'#spring':'spring','#factory':'floor','#measure':'master','#rework':'decide','#handoff':'unload','#bench':'bench','#brief':'order'})[route]);
    if(location.hash==='#cad')makeOne();
    if(location.hash==='#tour')go(0,false);
@@ -359,7 +399,8 @@ function boot(){
    if(['#batch','#production','#surge'].includes(location.hash))produce(location.hash==='#batch'?'submit':location.hash==='#surge'?'surge':'production');
    if(['#explore','#flow','#campus','#aisle'].includes(location.hash)){explore();if(location.hash!=='#explore')world.plant().select(location.hash.slice(1))}
  }
- deepLink();window.addEventListener('hashchange',deepLink);advance(performance.now())
+ // A link such as #explore also matches a button's id, and the browser would focus it.
+ deepLink();document.activeElement?.blur();window.addEventListener('hashchange',()=>{deepLink();document.activeElement?.blur()});advance(performance.now())
  }catch(e){console.error(e);fail()}
 }
 requestAnimationFrame(()=>requestAnimationFrame(boot))

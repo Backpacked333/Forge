@@ -2,6 +2,7 @@ import {createStudio} from './studio7.js';
 import {createPartWorld} from './part-world.js';
 import {createOrchestra} from './orchestra.js';
 import * as T from 'three';
+import {makePost,addSun,castShadows} from './look13.js';
 import {createWorks} from './works.js';
 import {buildFlow} from './flow.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -15,70 +16,17 @@ import {V,makePart,buildLab} from './parts.js';
 import {environment,buildHall} from './hall.js';
 
 const ease=(p,a=0,b=1)=>T.MathUtils.smoothstep(p,a,b),mix=T.MathUtils.lerp;
-function makePost(rend){
- let rt=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1),samples:Math.min(4,rend.capabilities.maxSamples)}),cam=new T.OrthographicCamera(-1,1,1,-1,0,1),world=new T.Scene();
- let u={technical:{value:0},image:{value:rt.texture},dep:{value:rt.depthTexture},clip:{value:new T.Vector2()},res:{value:new T.Vector2()},focus:{value:0},fov:{value:0}};
- let mat=new T.ShaderMaterial({uniforms:u,depthTest:false,depthWrite:false,
- vertexShader:'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
- fragmentShader:String.raw`
- varying vec2 v;
- uniform sampler2D image,dep;
- uniform vec2 clip,res;
- uniform float fov,focus,technical;
- float z(vec2 q){return (clip.x*clip.y)/(clip.y-texture2D(dep,q).r*(clip.y-clip.x));}
- float random(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
- void main(){
- vec3 c=texture2D(image,v).rgb;
- float depth=z(v);
- float px=depth*fov/res.y;
- vec2 vx=vec2(1./res.x,0.),vy=vec2(0.,1./res.y);
- float l=depth-z(v-vx),r=z(v+vx)-depth,b=depth-z(v-vy),t=z(v+vy)-depth;
- vec2 slope=vec2(abs(l)<abs(r)?l:r,abs(b)<abs(t)?b:t);
- vec3 n=normalize(vec3(slope/px,1.));
- float jitter=random(gl_FragCoord.xy);
- float a=jitter*6.283185;
- vec2 dir=vec2(sin(a),cos(a));
- float occ=0.;vec3 glow=vec3(0.);
- float coc=(1.-technical)*min(.0055,abs(1.-depth/focus)*.005);
- vec3 bokeh=vec3(0.);
- for(int i=0;i<14;i++){
-   float f=(float(i)+jitter)/14.;
-   float rad=1.3+f*f*res.y*.031;
-   vec2 d=dir*rad;
-   bokeh+=texture2D(image,v+dir*sqrt(f)*coc*res.y/res).rgb;
-   vec2 q=v+d/res;
-   float dz=depth-z(q);
-   vec3 delta=vec3(d*px,dz);
-   float len=length(delta);
-   occ+=max(0.,dot(n,delta/len)-.09)*(1.-smoothstep(.008,.054,len/depth));
-   glow+=clamp(texture2D(image,q).rgb-vec3(1.35),vec3(0.),vec3(4.))*(1.-f*.63);
-   dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
- }
- c=mix(c,bokeh/14.,smoothstep(.0006,.0038,coc)*.94);
- c*=exp(-occ*.23)*mix(1.,.38,smoothstep(.18,.92,depth/focus-1.));
- c+=glow*.0076;
- c*=1.-.27*dot(v-.5,v-.5);
- gl_FragColor=vec4(max(c,vec3(0.)),1.);
- #include <tonemapping_fragment>
- #include <colorspace_fragment>
- gl_FragColor.rgb=clamp((gl_FragColor.rgb-.37)*1.065+.37+(jitter-.5)*.011,0.,1.);
- }`});
- world.add(new T.Mesh(new T.PlaneGeometry(2,2),mat));
- return function render(scene,camera,focus){u.focus.value=focus;u.technical.value=scene.userData.drawing?1:0;
- let {width:w,height:h}=rend.domElement;rt.setSize(w,h);u.res.value.set(w,h);u.clip.value.set(camera.near,camera.far);u.fov.value=2*Math.tan(camera.fov*.00872665);
- rend.setRenderTarget(rt);rend.render(scene,camera);rend.setRenderTarget(null);rend.render(world,cam)
- }
-}
-
 export function createWorld(canvas,manual){
  let rend=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',stencil:false});
  rend.toneMapping=T.ACESFilmicToneMapping;rend.toneMappingExposure=1.05;
+ rend.shadowMap.enabled=true;rend.shadowMap.type=T.PCFSoftShadowMap;
  let rich=rend.extensions.has('EXT_color_buffer_float'),post=rich?makePost(rend):null,small=innerWidth<720,scale=1;
  let env=environment(rend);
  function scene(color,lab=false){
-   let sc=new T.Scene();sc.environment=env;sc.environmentIntensity=lab?.99:.77;sc.background=new T.Color(color);
-   sc.add(new T.HemisphereLight(0xe6f5ff,0x8e9ba0,.54));
-   for(let [xyz,p,tint] of [[[-4,7,3],1.93,0xfff8ed],[[3,4,-5],2.65,0xc8e8ff],[[4,1,3],.49,0xafcfdf]]){
+   let sc=new T.Scene();sc.environment=env;sc.environmentIntensity=lab?.9:.62;sc.background=new T.Color(color);
+   sc.add(new T.HemisphereLight(0xe6f5ff,0x8e9ba0,.34));
+   addSun(sc);
+   for(let [xyz,p,tint] of [[[3,4,-5],1.45,0xb9dfff],[[4,1,3],.36,0xafcfdf]]){
    let l=new T.DirectionalLight(tint,p);l.position.set(...xyz);sc.add(l)}
    return sc
  }
@@ -112,6 +60,10 @@ export function createWorld(canvas,manual){
  return []
  }
  let studio7,orchestra=null,customView=null;
+ function show(sc,dist){
+   const full=rich&&scale>.67;castShadows(sc,camera,control.target,dist,full);
+   if(full)post(sc,camera,dist);else rend.render(sc,camera)
+ }
  function production(){return orchestra??=createOrchestra(scene)}
  function frame(t,s,thumb=false){
  let k=s.chapter,p=s.phase,room=factory,f=39,dx=thumb?0:small?0:.174,dy=thumb?0:small?-.145:-.035,eye,aim,look,aspect=thumb?1.85:w/h,close=false;
@@ -119,21 +71,21 @@ export function createWorld(canvas,manual){
    studio7??=createStudio(scene);
    const v=studio7.render(s.job,camera,control,free,w,h,s.delta||0,s.clean);
    active=k;lastPose=null;flight=null;rend.toneMappingExposure=({gears:.63,stock:.65,ship:.98,floor:.90,gauge:.76,bench:.82,repair:.77,handoff:.89})[v.key]??.83;
-   if(rich&&scale>.67)post(v.sc,camera,v.dist);else rend.render(v.sc,camera);
+   show(v.sc,v.dist);
    return
  }
  if(k==='part'&&!thumb){
    customView??=createPartWorld(scene,production);
    let {sc,dist}=customView.render(s.job,camera,control,free,w,h,s.delta||0,s.clean);
-   active=k;lastPose=null;flight=null;rend.toneMappingExposure=.94;
-   if(rich&&scale>.67)post(sc,camera,dist);else rend.render(sc,camera);
+   active=k;lastPose=null;flight=null;rend.toneMappingExposure=.66;
+   show(sc,dist);
    return
  }
  if(k==='mass'&&!thumb){
     let m=production(),{sc,live,dist,cast}=m.render(s.job,camera,control,free,w,h,s.delta||0,s.clean);
     m.cast=cast;active=k;lastPose=null;flight=null;
-    rend.toneMappingExposure=live?.91:.94;
-    if(rich&&scale>.67)post(sc,camera,dist);else rend.render(sc,camera);
+    rend.toneMappingExposure=live?1.02:.8;
+    show(sc,dist);
     return
  }
  if(k==='explore'||k==='plant'){
@@ -141,7 +93,7 @@ export function createWorld(canvas,manual){
     let dist=sceneModel.render({camera,control,free,w:thumb?185:w,h:thumb?100:h,dt:thumb?0:s.delta||0,guide:k==='plant',p,thumb,clean:s.clean,reset:()=>free=false});
     if(!thumb){active=k;lastPose=null}
     rend.toneMappingExposure=.89;
-    if(rich&&!thumb&&scale>.67)post(plantScene,camera,dist);else rend.render(plantScene,camera);
+    if(thumb)rend.render(plantScene,camera);else show(plantScene,dist);
     return
  }
  control.enablePan=false;
@@ -239,7 +191,7 @@ export function createWorld(canvas,manual){
  }
  if(!thumb){active=k;lastPose={eye:camera.position.clone(),aim:control.target.clone(),dx,dy,room,dist,f}}
  rend.toneMappingExposure=room===lab?1.05:room===space?1:.99;
- if(rich&&room!==space&&!thumb&&scale>.67)post(room,camera,dist);else rend.render(room,camera);
+ if(room===space||thumb)rend.render(room,camera);else show(room,dist);
  }
  function snap(s,output){
  let saved=camera.clone(),a=rend.getSize(new T.Vector2()),x=output.width,y=output.height;
