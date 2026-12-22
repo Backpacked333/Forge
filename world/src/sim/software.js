@@ -13,7 +13,7 @@ export const ring={force:4000,radius:53.5,wall:9.2,tall:33,E:70000,floor:.1};
 export function squash({force,radius,wall,tall,E,floor}=ring){const I=tall*wall**3/12;return .149*force*radius**3/(E*I)/2*floor}
 // The jaws push the ring in along one line. The bore is cut round while it is
 // squeezed. Let go, and the bore springs back the other way.
-export const spring=squash(),shown=250;
+export const spring=squash(),shown=400;
 export const oval=(angle,d=spring,times=1)=>d*times*Math.cos(2*angle);
 // Sag of the 3 mm plate if a vise pushed on its edges is not worked out here;
 // what matters is time. A laser follows every edge once and stops to pierce.

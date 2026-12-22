@@ -112,7 +112,10 @@ def cutter():
     for p in m.data.polygons: p.use_smooth = True
     m.data.set_sharp_from_angle(angle=.7)
     C = [m, cyl(R, .014, (0, 0, H), 'bright', 0, 24), lathe([(R, .037), (.0118, .0375), (.0135, .040), (.0135, .054), (R, .054)], m='oxide', n=36), lathe([(0, .054), (.0125, .054), (.0125, .060), (.0165, .068), (.0165, .094), (.0225, .096), (.0225, .104), (.0205, .106), (.0205, .109), (.0225, .111), (.0225, .118), (0, .118)], m='ground', n=48)] + [box((.0035, .0022, .010), (.0136 * math.cos(a), .0136 * math.sin(a), .047), 'dark', 0, rot=(0, 0, math.degrees(a) + 90)) for a in np.arange(6) * math.tau / 6]
-    return join(C, 'cutter')
+    P = [q.copy() for q in C[:3]]
+    for q in P: q.data = q.data.copy(); bpy.context.collection.objects.link(q)
+    P += [lathe([(0, .054), (.0125, .054), (.0125, .058), (.0145, .062), (.0145, .070), (.0135, .071), (0, .071)], m='ground', n=40)]
+    return [join(C, 'cutter'), join(P, 'tip')]
 
 # Four real mills, sixteen times too small ------------------------------------
 def slots(L, W, z, n=4): return [box((L, .016, .02), (0, (i - (n - 1) / 2) * W / n, z), 'dark', 0) for i in range(n)]
@@ -164,12 +167,12 @@ def corner():
     return [join(F, 'board5'), join(C, 'clock'), join(M, 'monitor'), join(K, 'keyboard'), mug, join(S, 'chairFoot'), join(top, 'chairTop')]
 
 if __name__ == '__main__' and len(sys.argv) > 1:
-    fresh(); L = vise() + grate() + [housing(), plate(), mandrel(), cutter(), dial()] + small() + mills() + corner()
+    fresh(); L = vise() + grate() + [housing(), plate(), mandrel(), dial()] + cutter() + small() + mills() + corner()
     print({o.name: tris([o]) for o in L}, tris(L))
     if sys.argv[1] == 'export': export(sys.argv[2], L)
     else:
         by = {o.name: o for o in L}; by['viseJaw'].location = (0, -.02, 0); by['viseHandle'].location = (0, -.33, .05); by['parallels'].location = (0, .02, .082)
-        spot = dict(grate=(.42, 0, 0), nozzle=(.45, 0, .09), housing=(-.32, .05, 0), plate=(.42, 0, .058), mandrel=(-.32, -.14, 0), tag=(-.2, -.25, 0), key=(.18, -.28, .005), scrap=(.75, .05, 0), cutter=(-.16, -.2, 0), dial=(.3, -.25, .07), millA=(1.2, 0, 0), millB=(1.4, 0, 0), millC=(1.62, 0, 0), millD=(1.84, 0, 0), board5=(-1.4, .3, 0), clock=(-1.08, .28, .38), monitor=(-1.5, .15, 0), keyboard=(-1.5, -.02, 0), mug=(-1.15, 0, 0), chairFoot=(-1.4, -.6, -.62), chairTop=(-1.4, -.6, -.62))
+        spot = dict(grate=(.42, 0, 0), nozzle=(.45, 0, .09), housing=(-.32, .05, 0), plate=(.42, 0, .058), mandrel=(-.32, -.14, 0), tag=(-.2, -.25, 0), key=(.18, -.28, .005), scrap=(.75, .05, 0), cutter=(-.16, -.2, 0), tip=(-.2, -.14, 0), dial=(.3, -.25, .07), millA=(1.2, 0, 0), millB=(1.4, 0, 0), millC=(1.62, 0, 0), millD=(1.84, 0, 0), board5=(-1.4, .3, 0), clock=(-1.08, .28, .38), monitor=(-1.5, .15, 0), keyboard=(-1.5, -.02, 0), mug=(-1.15, 0, 0), chairFoot=(-1.4, -.6, -.62), chairTop=(-1.4, -.6, -.62))
         for n, p in spot.items(): by[n].location = p
         box((6, .75, .02), (0, .05, -.022), 'wood', 0); sky(power=5, color=(.5, .6, .75)); area((.8, .8), (-1, .8, 1.2), (-50, -35, 0), 60, (1, .8, .55)); area((1, 1), (1.4, -1, 1.2), (50, 0, 0), 30, (1, .9, .8)); area((1, 1), (-1.2, -1.4, 1.4), (50, 0, 0), 40, (1, .9, .8))
         for k, a, b, l in (('1', (-.35, -.85, .55), (.05, -.02, .05), 42), ('2', (1.52, -.75, .35), (1.52, 0, .06), 40), ('3', (-1.1, -1.9, .5), (-1.35, 0, .12), 32), ('4', (.02, -.62, .25), (.03, -.2, .03), 40)): shot(sys.argv[2] + k + '.png', a, b, l, (1000, 640), 20, exposure=-.3)

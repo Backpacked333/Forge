@@ -149,7 +149,7 @@ export async function makeShop(ctx){
  const sheets={shell:[la,lb,lc],gear:[ga,gb,gc],bench:[ba,bb,bc]};for(const k in sheets){dressed(P[k],sheets[k]);if(k==='shell')P[k].traverse(o=>{o.castShadow=false})}sc.add(shop);dressed(loose.scene);
  // The room once more, coarse: three plain shapes that throw its shadows and stop the
  // air. They are only there while depth is drawn, so the fine room is drawn once.
- const rough=new T.Group(),plainM=new T.MeshBasicMaterial();for(const n of ['shell','gear','bench']){const o=coarse.parts['cast_'+n],m=new T.Mesh(o.geometry,plainM);m.applyMatrix4(o.matrixWorld);m.castShadow=n!=='shell';m.name=n;rough.add(m)}rough.scale.setScalar(U);rough.visible=false;sc.add(rough);
+ const rough=new T.Group(),plainM=new T.MeshBasicMaterial();for(const n of ['shell','gear','bench']){const o=coarse.parts['cast_'+n],m=new T.Mesh(o.geometry,plainM);m.applyMatrix4(o.matrixWorld);m.castShadow=n!=='shell';m.name=n;rough.add(m)}{const w=new T.Mesh(new T.PlaneGeometry(16.4,6),plainM);w.position.set(0,3,-W.glass-.005);w.name='panes';rough.add(w)}rough.scale.setScalar(U);rough.visible=false;sc.add(rough);
  const piece=n=>{const o=loose.parts[n].clone(true);o.position.set(0,0,0);o.scale.setScalar(U);return o};
  // Glass --------------------------------------------------------------------
  const gu={grime:room.grime,zenith:col(),rim:col(),time:{value:0},glowOn:{value:0},sunDir:L.sunDir,sunCol:L.sunCol,skyCol:L.skyCol,roomCol:L.roomCol,cellCol:L.cellCol,panes:L.panes,airTex:L.airTex,airPx:L.airPx};
@@ -168,10 +168,10 @@ export async function makeShop(ctx){
  const inside=new T.PointLight(0xe8f4ff,0,26,2);inside.position.set(42.5,19,-29.5);sc.add(inside);
  // Air ----------------------------------------------------------------------
  const small2=ctx.small?.42:.5,depthRT=new T.WebGLRenderTarget(4,4,{depthTexture:new T.DepthTexture(4,4,T.UnsignedIntType),type:T.UnsignedByteType}),half={type:T.HalfFloatType,depthBuffer:false},airA=new T.WebGLRenderTarget(4,4,half),airB=new T.WebGLRenderTarget(4,4,half);
- const cu={dep:{value:depthRT.depthTexture},inv:{value:new T.Matrix4()},eye:{value:new T.Vector3()},clip:{value:new T.Vector2()},res:{value:new T.Vector2()},sunMap:{value:null},sunMat:{value:new T.Matrix4()},sunCol:L.sunCol,skyCol:L.skyCol,sunDir:L.sunDir,panes:L.panes,grime:room.grime,time:room.clock,thick:{value:.0011},haze:{value:1},lampAt:{value:D.head},lampTo:{value:new T.Vector3()},lampCol:col()};
+ const cu={dep:{value:depthRT.depthTexture},inv:{value:new T.Matrix4()},eye:{value:new T.Vector3()},clip:{value:new T.Vector2()},res:{value:new T.Vector2()},sunMap:{value:null},sunMat:{value:new T.Matrix4()},sunCol:L.sunCol,skyCol:L.skyCol,sunDir:L.sunDir,panes:L.panes,grime:room.grime,time:room.clock,thick:{value:.0011},haze:{value:1},cone:1,lampAt:{value:D.head},lampTo:{value:new T.Vector3()},lampCol:col()};
  const flat=(uniforms,fragmentShader,more={})=>new T.ShaderMaterial({uniforms,vertexShader:quadV,fragmentShader,depthTest:false,depthWrite:false,...more});
  const steps=ctx.small?18:28;
- const march=flat(cu,/* glsl */`#include <packing>
+ const march=flat(Object.fromEntries(Object.entries(cu).filter(e=>e[1]?.value!==undefined)),/* glsl */`#include <packing>
   varying vec2 v;uniform sampler2D dep,sunMap,grime;uniform mat4 inv,sunMat;uniform vec3 eye,sunCol,skyCol,lampAt,lampTo,lampCol;uniform vec2 clip;uniform float time,thick,haze;${sunCode}
   float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
   void main(){float z=texture2D(dep,v).r;vec4 h=inv*vec4(v*2.-1.,z*2.-1.,1.);vec3 to=h.xyz/h.w-eye;float len=length(to);vec3 d=to/len;float far=min(len,150.),lin=clip.x*clip.y/(clip.y-z*(clip.y-clip.x)),sum=0.,ds=far/${steps}.;
@@ -204,7 +204,7 @@ export async function makeShop(ctx){
  sc.onBeforeRender=(rend,s,cam)=>{
   if(nested)return;nested=true;const back=rend.getRenderTarget();if(back)size.set(back.width,back.height);else rend.getDrawingBufferSize(size);const w=size.x,h=size.y;
   if(depthRT.width!==w||depthRT.height!==h){depthRT.setSize(w,h);const a=Math.max(2,Math.round(w*small2)),b=Math.max(2,Math.round(h*small2));airA.setSize(a,b);airB.setSize(a,b);L.airPx.value.set(1/w,1/h,1/a,1/b)}
-  const seen=skip.map(o=>o.visible);skip.forEach(o=>o.visible=false);shop.visible=glass.visible=false;rough.visible=true;for(const m of rough.children)m.visible=P[m.name].visible;sc.overrideMaterial=plain;rend.setRenderTarget(depthRT);rend.render(sc,cam);sc.overrideMaterial=null;skip.forEach((o,i)=>o.visible=seen[i]);shop.visible=glass.visible=true;rough.visible=false;
+  const seen=skip.map(o=>o.visible);skip.forEach(o=>o.visible=false);shop.visible=glass.visible=false;rough.visible=true;for(const m of rough.children)m.visible=P[m.name]?P[m.name].visible:true;sc.overrideMaterial=plain;rend.setRenderTarget(depthRT);rend.render(sc,cam);sc.overrideMaterial=null;skip.forEach((o,i)=>o.visible=seen[i]);shop.visible=glass.visible=true;rough.visible=false;
   cu.inv.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse);cu.eye.value.setFromMatrixPosition(cam.matrixWorld);cu.clip.value.set(cam.near,cam.far);cu.sunMap.value=sun.shadow.map?.texture;cu.sunMat.value.copy(sun.shadow.matrix);cu.lampTo.value.copy(D.at);
   full.material=march;rend.setRenderTarget(airA);rend.render(stage,flatCam);full.material=blur;for(let i=0;i<(ctx.small?1:2);i++){blur.uniforms.image.value=airA.texture;blur.uniforms.way.value.set((i?1:2)/airA.width,0);rend.setRenderTarget(airB);rend.render(stage,flatCam);blur.uniforms.image.value=airB.texture;blur.uniforms.way.value.set(0,(i?1:2)/airA.height);rend.setRenderTarget(airA);rend.render(stage,flatCam)}
   du.high.value=h;rend.shadowMap.autoUpdate=false;rend.setRenderTarget(back);nested=false
@@ -234,11 +234,11 @@ export async function makeShop(ctx){
  function update(dt,time){
   frame++;const moved=was.distanceToSquared(L.sunDir.value)>1e-7;if(moved)was.copy(L.sunDir.value);if(frame<4||moved&&frame%2===0||frame%every.room===0)sun.shadow.needsUpdate=true;if(frame<4||(moved||frame%every.near===0)&&L.sunCol.value.x>.002)near.shadow.needsUpdate=true;if(frame<4||frame%every.lamp===0&&D.now>.004)lamp.shadow.needsUpdate=true;
   gu.time.value=time;D.now+=((D.on?1:0)-D.now)*Math.min(1,dt*(D.on?5:7));D.aim.lerp(D.at,Math.min(1,dt*3.2));headG.position.copy(D.head);v.copy(D.aim).sub(D.head).normalize();q.setFromUnitVectors(yAxis,v.negate());headG.quaternion.copy(q);
-  lamp.position.copy(D.head);lamp.target.position.copy(D.aim);lamp.angle=D.cone;lamp.intensity=D.power*D.now;lamp.visible=D.now>.004;cu.lampTo.value.copy(D.aim);cu.lampCol.value.set(1,.62,.3).multiplyScalar(.1*D.now);L.deskCol.value.set(1,.7,.4).multiplyScalar(D.now*D.power*.0016);
+  lamp.position.copy(D.head);lamp.target.position.copy(D.aim);lamp.angle=D.cone;lamp.intensity=D.power*D.now;lamp.visible=D.now>.004;cu.lampTo.value.copy(D.aim);cu.lampCol.value.set(1,.62,.3).multiplyScalar(.1*D.now*cu.cone);L.deskCol.value.set(1,.7,.4).multiplyScalar(D.now*D.power*.0016);
   mats('bulbWarm').color.setRGB(26*D.now+.12,15*D.now+.1,6.5*D.now+.07);du.focus.value=ctx.eye.now.focus||14
  }
  function enter(){room.boxed.value=1;room.boxLo.value.set(-80,0,-54);room.boxHi.value.set(80,53,44);room.probe.value.set(2,11.2,0)}
- return {scene:sc,shop,glass,rough,copy,skip,inside,parts:P,loose:loose.parts,mats,lit,piece,dressed,hour,update,enter,S,D,L,every,focus,setLamp,get lampX(){return lampX},sun,near,lamp,du,cu,bench,env}
+ return {scene:sc,shop,glass,rough,copy,skip,inside,parts:P,loose:loose.parts,mats,lit,piece,dressed,hour,update,enter,S,D,L,every,focus,headG,setLamp,get lampX(){return lampX},sun,near,lamp,du,cu,bench,env}
 }
 function exitSign(){const c=document.createElement('canvas');c.width=300;c.height=130;const g=c.getContext('2d');g.fillStyle='#0a7a44';g.fillRect(0,0,300,130);g.fillStyle='#eafff2';g.font='800 84px Manrope,Arial';g.textAlign='center';g.fillText('EXIT',150,96);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const m=new T.MeshBasicMaterial({color:0xffffff});m.userData.sign=t;m.color.setRGB(.05,.62,.27);return m}
 // What a shiny thing on the bench sees, with one light in each colour channel.

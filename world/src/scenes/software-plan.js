@@ -6,11 +6,11 @@ import {surface,dress} from '../engine/surfaces.js';
 // with a small cutter running on it, and glass jaws with arrows where they push.
 const V=(...a)=>new T.Vector3(...a),clamp=T.MathUtils.clamp;
 // Many materials, one mesh. Colour, metal and roughness travel with the corners.
-const fins=new Map(),fin=(n,over)=>{if(!fins.has(n)){const m=over?.[n]||surface(n);fins.set(n,[m.color.r,m.color.g,m.color.b,m.metalness,m.roughness,m.isMeshStandardMaterial&&m.emissive.getHex()?1:0])}return fins.get(n)};
+const fins=new Map(),fin=(n,over)=>{if(over?.[n]){const m=over[n];return [m.color.r,m.color.g,m.color.b,m.metalness,m.roughness]}if(!fins.has(n)){const m=surface(n);fins.set(n,[m.color.r,m.color.g,m.color.b,m.metalness,m.roughness])}return fins.get(n)};
 export function melt(node,over){
  const list=[];node.updateMatrixWorld(true);const inv=node.matrixWorld.clone().invert();
  node.traverse(o=>{if(!o.isMesh)return;const g=new T.BufferGeometry(),s=o.geometry,n=s.attributes.position.count;for(const k of ['position','normal']){const a=s.attributes[k],b=new Float32Array(n*3);for(let i=0;i<n;i++)b.set([a.getX(i),a.getY(i),a.getZ(i)],i*3);g.setAttribute(k,new T.BufferAttribute(b,3))}
-  g.setIndex(s.index?[...s.index.array]:[...Array(n).keys()]);g.applyMatrix4(inv.clone().multiply(o.matrixWorld));const f=fin(o.material.name.split('.')[0],over),c=new Float32Array(n*3),q=new Float32Array(n*2);for(let i=0;i<n;i++){c.set(f,i*3);c[i*3]=f[0];c[i*3+1]=f[1];c[i*3+2]=f[2];q[i*2]=f[3];q[i*2+1]=f[4]}g.setAttribute('color',new T.BufferAttribute(c.slice(0,n*3),3));g.setAttribute('fin',new T.BufferAttribute(q,2));list.push(g)});
+  g.setIndex(s.index?[...s.index.array]:[...Array(n).keys()]);g.applyMatrix4(inv.clone().multiply(o.matrixWorld));const f=fin(o.material.name.split('.')[0],over),c=new Float32Array(n*3),q=new Float32Array(n*2);for(let i=0;i<n;i++){c[i*3]=f[0];c[i*3+1]=f[1];c[i*3+2]=f[2];q[i*2]=f[3];q[i*2+1]=f[4]}g.setAttribute('color',new T.BufferAttribute(c,3));g.setAttribute('fin',new T.BufferAttribute(q,2));list.push(g)});
  return mergeGeometries(list)
 }
 export function melted(shop,{scale=6,wear=.35,tint=.14,dust=0,key=''}={}){
