@@ -1,0 +1,366 @@
+import {installAudio} from './audio11.js';
+import {makeUI} from './order7.js';
+import {consoleUI} from './part-console.js';
+import {makeProductionUI} from './production.js';
+import {installFloor} from './floor-ui.js';
+import {createWorld} from './render.js';
+import {chapters,details,total,pad,time} from './film.js';
+import {icon} from './icons.js';
+const $=id=>document.getElementById(id),set=(id,fn)=>$(id).onclick=fn, show=(id,v)=>$(id).textContent=v,html=(id,v)=>$(id).innerHTML=v;
+const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let world,at=0,play=false,exploring=false,t=0,finished=false,rate=1,stopped=false,elapsed=0,frameId,opening=true,filter='auto',quality=1;
+let recoveryUI,rescueMode=false,floorUI,prodUI,producing=false,partUI,single=false;
+const state={trace:true,volume:1000,chapter:'home',phase:0,rev:'B',bad:true,safe:true,recycle:true,common:true,explode:false,outage:false,clean:false,baseline:false};
+let ui={};let firstTime=0,latest=0,frames=[],clock=0;
+const scene=() => chapters[at];
+const title=(id,name)=>{let o=$(id);o.title=name;o.setAttribute('aria-label',name)};
+const idx=key=>chapters.findIndex(c=>c.id===key);
+document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=icon(e.dataset.i));
+const audio=installAudio();
+function toggleSound(){audio.toggle()}
+const tabKey=(id,key)=>$(id).querySelector('[aria-pressed=true]')?.getAttribute(key)?.split('.')[1];
+function soundFrame(){
+ const mode=rescueMode?'order':single?'cad':producing?'production':exploring?'explore':at===13?'network':'tour';
+ const job=exploring?world.plant().S:rescueMode||single||producing?state.job:{};
+ const z=exploring?job.shot||job.plan:null;
+ const progress=z?Math.min(1,Math.max(0,(job.t-z.start)/Math.max(.01,z.end-z.start))):rescueMode||single||producing?job.p:state.phase;
+ const chapter=state.chapter;
+ const shot=rescueMode?job.shot.key:single?job.phase:producing?job.mode:exploring?job.lens+'/'+(job.focus?.id||'')+'/'+(job.shot?.start??'-'):chapter;
+ const modal=['svDialog','pxDialog','logic','plantDialog','panel'].find(k=>$(k)?.open)||'';
+ const page=modal==='svDialog'?tabKey(modal,'data-led'):modal==='pxDialog'?tabKey(modal,'data-px'):modal?$(modal).dataset.page:'';
+ const playing=exploring||single||producing||rescueMode?!!job.playing:play;
+ return {mode,job,modal,page,scene:mode+'/'+shot,chapter,progress:progress||0,playing,rate:job.speed||rate,time:t,at,state,dt:state.delta,
+     duration:scene().duration,spatial:world.spatialAudio}
+}
+ function allocate(){
+  const n=state.volume,a=state.outage?0:Math.min(350,Math.round(.35*n)),d=Math.min(550,Math.round(.4*n)),p=Math.min(450,n-a-d);
+  const qty=[Math.min(550,n-a-p),a,p];return {qty,missing:n-qty.reduce((x,y)=>x+y,0)}
+ }
+ function liveCapacity(){
+ let {qty,missing}=allocate();
+ return '<label class="quantity" for="qty">Monthly demand <strong>'+state.volume.toLocaleString('en-US')+'</strong></label><input type="range" id="qty" min="500" max="1500" step="50" value="'+state.volume+'"><div id="alloc">'+drawList(['Detroit','Austin','Phoenix'].map((name,i)=>[name,qty[i]+' / '+[550,state.outage?0:350,450][i]]))+'</div><p class="'+(missing?'fail':'')+'">'+(missing?missing+' units still need a qualified route. Renegotiate the deadline or add approved capacity.':'All units fit the monthly site limits. Confirm materials and transport before release.')+'</p>'
+ }
+function toggleFull(){
+ if(document.fullscreenElement)document.exitFullscreen();
+ else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>clean(!state.clean));
+ else clean(!state.clean)
+}
+document.onfullscreenchange=()=>{html('full',icon(document.fullscreenElement?'small':'full'));title('full',document.fullscreenElement?'Exit fullscreen':'Fullscreen')};
+function renderControls(){
+ html('play',icon(finished?'reset':play?'pause':'play'));title('play',finished?'Replay walkthrough':play?'Pause':'Play');
+ $('prev').disabled=at===0&&elapsed===0;$('next').disabled=at===chapters.length-1&&!finished;
+ if($('start'))$('start').innerHTML=icon(play?'pause':'play')+(play?'Pause tour':elapsed>0?'Resume tour':'Start tour')
+}
+function timeline(){
+ show('elapsed',time(elapsed));$('seek').value=elapsed;$('progress').style.width=100*elapsed/total+'%';
+ $('seek').setAttribute('aria-valuetext',scene().title+' '+time(elapsed));
+}
+function fade(){
+ if(reduced)return;
+ $('cut').getAnimations().forEach(a=>a.cancel());
+ $('cut').animate([{opacity:.87},{opacity:0}],{duration:500,easing:'cubic-bezier(.28,.4,.16,1)'});
+ $('story').animate([{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:520,easing:'ease-out'})
+}
+function reset(){
+ world?.reset();document.body.classList.remove('free');
+}
+function manual(){
+ if(rescueMode&&state.job)state.job.playing=false;
+ if(!exploring){play=false;stopped=true;renderControls()}
+ document.body.classList.add('free')
+}
+function clean(v){state.clean=v;document.body.classList.toggle('clean',v)}
+function scrollFilm(){
+ let f=$('film');$('back').disabled=f.scrollLeft<3;$('forward').disabled=f.scrollWidth-f.clientWidth-f.scrollLeft<4
+}
+function chapterFocus(){
+ let f=$('film'),a=f.children[at];for(let b of f.children)b.setAttribute('aria-current',String(a===b));
+ let left=a.getBoundingClientRect().left-f.getBoundingClientRect().left+f.scrollLeft;if(left<f.scrollLeft-2||left+a.clientWidth>f.scrollLeft+f.clientWidth+2||!at){
+ f.scrollTo({left:at===0?0:Math.max(0,left-(a.clientWidth+parseFloat(getComputedStyle(f).columnGap))*Math.floor(f.clientWidth/a.clientWidth/2)),behavior:'instant'})}
+ scrollFilm()
+}
+function homeText(){
+ return '<button class="primary" id="runOrder">'+icon('layers')+'Run an order</button><button id="start">'+icon('play')+'Start tour</button>'
+}
+function scenario(){
+ let c=scene(),k=c.id,rev=state.rev,b=rev==='B';
+ let info='',result='',fail=false,txt=c.desc,name=c.h;
+ function choice(field,names,values=[false,true]){
+   info+='<div class="switch">'+names.map((n,i)=>'<button data-choice="'+field+'" data-value="'+values[i]+'" aria-pressed="'+(state[field]===values[i])+'">'+n+'</button>').join('')+'</div>'
+ }
+ function tool(key,label,ic='layers'){info+='<button id="'+key+'">'+icon(ic)+label+'</button>'}
+ switch(k){
+ case 'home':info=homeText();break;
+ case 'order':choice('rev',['A · Left','B · Front'],['A','B']);result='Q1-'+rev+'   /   90 × 60 × 28 mm   /   Aluminum';break;
+ case 'plan':
+   choice('common',['From stock','Shared body']);result=state.common?'180 min left  ·  Decide by 1:00 pm':'280 min left  ·  Decide by 11:20 am';fail=!state.common;
+   if(!state.common){name='Waiting costs<br>100 minutes';txt='Start from a blank after the decision and all 280 minutes of work still lie ahead. A noon design review would miss the reserved pickup window.'}break;
+ case 'setup':
+   choice('safe',['Centered','Offset']);fail=b&&!state.safe;result=fail?'Q1-B   /   No contact · Block program':state.safe?'Both designs retain clamp contact':'Q1-A fits  ·  Q1-B would lose contact';
+   if(!b)txt='This left exit clears a centered clamp. The front exit would remove its contact surface. Offset the clamp to keep both designs possible.';break;
+ case 'mill':tool('again','Replay cut','reset');result='Q1-'+rev+'   /   '+(b?'Front':'Left')+' exit  ·  5-axis mill';break;
+ case 'print':tool('parallel','Parallel jobs','layers');break;
+ case 'measure':tool('probing','Probe record','focus');break;
+ case 'gate':choice('bad',['Correct part','Double notch']);fail=state.bad;result=fail?'Tray fits  ·  Extra cut detected  ·  Hold':'Replacement fits  ·  Wall intact  ·  Pass';
+ if(!fail){name='Check what<br>stays intact';txt='This part seats on the same pin. A second test verifies material at the unused exit. Switch to the double notch and watch what the pin misses.'}break;
+ case 'assembly':tool('explode',state.explode?'Assemble':'Explode view');result='Q1-'+rev+'   /   Motor, adapter, cover, 4 screws';break;
+ case 'ship':tool('passport','Build record','layers');result='Unit 037   /   Q1-'+rev+'   /   Friday pickup';break;
+ case 'learn':tool('trial','Run trial','play');result='6 blanks  ·  2 hours  ·  0 customer parts';break;
+ case 'upgrade':choice('recycle',['Fixed queue','Plate return']);result=state.recycle?'Return enabled  ·  Inspect before reuse':'4 loaded + 8 spare  ·  12 starts maximum';break;
+ case 'plant':tool('insideFloor','Enter factory','cube');break;
+ case 'network':{
+   tool('outage',state.outage?'Restore Austin':'Take Austin offline','globe');tool('size','Demand','tune');
+   txt=txt.replace('1,000',state.volume.toLocaleString('en-US'));let n=allocate();fail=!!n.missing;
+   result=fail?n.missing+' units unallocated  ·  Hold commitment':(state.outage?'2 sites':'3 sites')+'  ·  '+state.volume.toLocaleString('en-US')+' / month allocated';
+   if(fail){name='Know when to<br>say no';txt='The order exceeds the qualified capacity available this month. Bring a site back online, reduce the quantity or agree on a later delivery.'}
+   break}
+ }
+ if(k!=='home')info+='<button id="details" class="link">'+icon('info')+'Details</button>';
+ if(k==='network'&&finished)info+='<button id="finish" class="primary">'+icon('reset')+'Replay</button>';
+ show('eyebrow',c.brow);html('head',name.replaceAll('<br>',' <br>')+'<span>.</span>');show('desc',txt);
+ html('actions',info);show('result',result);$('result').classList.toggle('fail',fail);
+ $('actions').querySelectorAll('[data-choice]').forEach(o=>o.onclick=()=>{
+ let {choice,value}=o.dataset;state[choice]=value==='true'?true:value==='false'?false:value;
+ if(k==='gate'||k==='setup'){setPhase(.7);play=false;stopped=true}
+ if(k==='upgrade'&&state.recycle){setPhase(.31);play=true;stopped=false;reset()}
+ scenario();renderControls();audio.chime()
+ });
+ if(!at){set('start',togglePlay);set('runOrder',launch)}
+ else set('details',()=>drawer('detail'));
+ if($('insideFloor'))set('insideFloor',explore);
+ if($('again'))set('again',()=>go(at,true));
+ if($('size'))set('size',()=>drawer('capacity'));if($('outage'))set('outage',()=>{state.outage=!state.outage;scenario();placePins();audio.chime()});
+ if($('finish'))set('finish',()=>go(0,true));
+ if($('explode'))set('explode',()=>{state.explode=!state.explode;setPhase(state.explode?.3:.34);play=!state.explode;stopped=state.explode;reset();scenario();renderControls()});
+ for(let id of ['passport','parallel','probing','trial'])if($(id))set(id,()=>drawer(id))
+}
+const status=[
+ ['Concept simulation',''],['Q1','Choose cable exit'],['Routes','Compare cutoffs'],['Setup','Check contact'],['Mill 01','Indexing table'],['Printer 02','Extruding cover'],['CMM 01','Probe cycle'],['Check','Tray and wall'],['Bench 01','Wrist assembly'],['Dispatch','Unit 037'],['Trial','Test fixture'],['Cell 02','Plate exchange'],['Factory 01','18 stations'],['Concept network','Monthly capacity']
+];
+function phaseLabel(){
+ let [a,b]=status[at],p=state.phase;
+ if(at===0&&p>.15)b='Q1-'+state.rev+'   /   Wrist adapter';
+ if(at===4)b=p<.21?'Index table':p<.34?'Approach':p<.52?'Finish bore':p<.61?'Traverse':p<.84?'Cut notch':'Retract';
+ if(state.chapter==='plant'){
+   let i=p<.22?0:p<.42?1:p<.61?2:p<.804?3:4;
+   b=['18 stations','Powered tiles','Rail hand','Humanoid packer','Nine halls'][i];
+   if(ui.plantStep!==i){
+      ui.plantStep=i;
+      html('head',['A floor that <br>changes jobs','Route the <br>material','One arm, <br>two machines','Handle the <br>exceptions','Repeat what <br>works'][i]+'<span>.</span>');
+      show('desc',[scene().desc,'Each pallet rides a bed of powered rollers. The planner reserves intersections in time so two jobs never claim the same tile.','An overhead arm travels between two machines. It lifts a standard carrier from the floor and seats it on the receiving table.','A humanoid can inspect an unfamiliar parcel at a conventional bench. Dedicated machines keep the predictable work.','Repeat the 18-station hall across a campus. Each new line still has to qualify its processes and prove it can deliver.'][i]);
+   }
+ }else ui.plantStep=-1;
+ if(at===8)b=state.explode||p<.33?'Exploded view':p<.5?'Seat adapter':p<.71?'Fit cover':'Fasten assembly';
+ if(at===9)b=p<.34?'Retrieve case':p<.56?'Roller transfer':p<.72?'Scan manifest':'Ready for pickup';
+ if(at===11)b=!state.recycle?'Queue only':p<.42?'Build cover':p<.6?'Extract plate':p<.75?'Lift cover':'Return plate';
+ let next=a+b;if(ui.label===next)return;ui.label=next;$('status').firstElementChild.textContent=a;$('status').lastElementChild.textContent=b
+}
+function placePins(){
+ let pp=world.positions(state.chapter);
+ if($('pins').children.length!==pp.length){
+ html('pins',pp.map(([id,label])=>id.startsWith('site')?'<div class="pin site '+id+'">'+label+' <b></b></div>':'<button class="pin" data-id="'+id+'">'+label+icon('plus')+'</button>').join(''));
+ for(let pin of $('pins').querySelectorAll('button'))pin.onclick=()=>{if(pin.dataset.id==='home'){go(0,false);drawer('robot')}else go(idx(pin.dataset.id),true)}
+ }
+ pp.forEach(([id,label,x,y,hide],i)=>{
+ let el=$('pins').children[i],site=id.startsWith('site'),off=state.outage&&i===1;
+ if(site){let val=allocate().qty;el.querySelector('b').textContent=off?'Offline':val[i];el.classList.toggle('off',off);
+ y+=(i===1?1:-1)*(world.small?39:42);
+ if(i===2&&world.small){x-=22;y-=25}
+ }else {
+ y-=world.small?35:46;
+ if(world.small){if(id==='measure')y-=5;if(id==='assembly')y+=20;if(id==='ship')y+=26;if(id==='mill'||id==='print')y-=21}
+ }
+ el.style.visibility=(hide||x<0||y<0||x>innerWidth||y>innerHeight)?'hidden':'visible';
+ el.style.left=Math.max(el.offsetWidth*.5+8,Math.min(innerWidth-el.offsetWidth*.5-8,x))+'px';el.style.top=y+'px'
+ })
+}
+let linked=false;
+function nav(){
+ const target=rescueMode?'#order':single?'#cad':producing?'#production':exploring?'#explore':at===13?'#network':'#tour';
+ const sub=producing&&['#batch','#surge'].includes(location.hash)||exploring&&['#flow','#campus','#aisle'].includes(location.hash);
+ if(linked&&!sub&&location.hash!==target)try{history.replaceState(null,'',target)}catch{}
+ document.body.classList.toggle('rescue',rescueMode);document.body.classList.toggle('single',single);document.body.classList.toggle('producing',producing);document.body.classList.toggle('home',!at&&!exploring&&!producing);document.body.classList.toggle('floor',exploring);
+ for(let key of ['rescue','tour','makeOne','produce','explore','network'])$(key).setAttribute('aria-current',String(key===(rescueMode?'rescue':single?'makeOne':producing?'produce':exploring?'explore':at===13?'network':'tour')))
+}
+function setPhase(p){state.phase=Math.min(1,Math.max(0,p));elapsed=scene().start+scene().duration*state.phase;timeline()}
+function go(i,on=true,p=0,transition=true){
+ if(i<0||i>=chapters.length)return;
+ rescueMode=false;
+ if($('panel').open){ui.resume=false;$('panel').close()}
+ if(transition)fade();reset();exploring=false;single=false;producing=false;at=i;play=on;stopped=!on&&(p>0||at>0);finished=false;
+ state.chapter=scene().id;state.explode=false;if(at===3&&p===0)state.safe=true;if(at===7&&p===0)state.bad=true;setPhase(p);html('pins','');nav();scenario();renderControls();chapterFocus();phaseLabel();
+ if(transition){audio.chime();}
+}
+function launch(atShot){
+   reset();play=false;stopped=false;exploring=producing=single=false;rescueMode=true;nav();
+   state.chapter='rx';state.phase=0;state.job=recoveryUI.enter(typeof atShot==='string'?atShot:'hero');fade();html('pins','')
+}
+function makeOne(file){
+   rescueMode=false;
+   reset();play=false;stopped=false;exploring=false;producing=false;single=true;nav();
+   state.chapter='part';state.phase=0;state.job=partUI.enter(file);fade();html('pins','')
+}
+function produce(mode='production'){
+   rescueMode=false;
+   single=false;
+   reset();play=false;stopped=false;exploring=false;producing=true;nav();
+   state.chapter='mass';state.phase=0;state.job=prodUI.enter(mode);fade();html('pins','')
+}
+function explore(){
+ rescueMode=false;
+ single=false;producing=false;
+ reset();play=false;stopped=false;exploring=true;nav();state.chapter='explore';state.phase=0;floorUI.enter();fade();html('pins','')
+}
+function togglePlay(){
+ if(exploring){go(at,true,Math.max(0,(elapsed-scene().start)/scene().duration));return}
+ if(finished){go(0,true);return}
+ if(!play&&state.explode){state.explode=false;scenario()}
+ if(!play)reset();play=!play;stopped=!play;renderControls();
+}
+function findAt(v){let i=chapters.length-1;while(i>0&&chapters[i].start>v)i--;return i}
+let seek=$('seek');seek.max=total;
+seek.oninput=()=>{
+ let value=+seek.value,i=findAt(value),p=(value-chapters[i].start)/chapters[i].duration;
+ if(at!==i||finished||state.explode)go(i,play,p,false);else{reset();setPhase(p);stopped=!play}
+ renderControls()
+};
+seek.onpointermove=e=>{let r=seek.getBoundingClientRect(),x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),v=x*total;
+ $('tip').style.cssText='display:block;left:'+x*100+'%';show('tip',time(v)+'   '+chapters[findAt(v)].title)};
+seek.onpointerleave=()=>{$('tip').style.display='none'};
+function page(d){$('film').scrollBy({left:d*$('film').clientWidth*.84,behavior:reduced?'instant':'smooth'})}
+set('back',()=>page(-1));set('forward',()=>page(1));$('film').onscroll=scrollFilm;
+set('brand',launch);set('rescue',launch);set('tour',()=>{if(exploring&&at!==13)go(at,true,(elapsed-scene().start)/scene().duration);else if(at===13)go(0,false);else go(0,true)});
+set('trace',()=>{state.trace=!state.trace;show('trace',state.trace?'Hide routes':'Show routes');$('routekey').hidden=!state.trace});
+set('makeOne',()=>makeOne());set('produce',()=>produce());set('explore',explore);set('network',()=>go(13,true));set('sound',toggleSound);set('full',toggleFull);
+set('more',()=>drawer('more'));set('play',togglePlay);set('prev',()=>go(Math.max(at-1,0),true));set('next',()=>go(finished?0:at+1,true));set('chapters',()=>drawer('chapters'));set('reset',()=>{reset();fade()});set('return',()=>clean(false));set('close',()=>$('panel').close());
+set('speed',()=>{rate=rate===1?1.5:rate===1.5?2:rate===2?.5:1;show('speed',rate+'×')});
+function drawList(list){return list.map(([key,value])=>'<div class="row stat"><span>'+key+'</span><em>'+value+'</em></div>').join('')}
+function drawer(what){
+ let modal=$('panel'),c=scene();modal.dataset.page=what;
+ if(!modal.open){ui.resume=play;play=false;stopped=true;renderControls()}
+ let d=details[at],over=pad(at+1)+' / '+c.brow,body='',buttons={};
+ function button(id,label,fn,ic='play'){buttons[id]=fn;return '<button class="action" id="'+id+'">'+icon(ic)+label+'</button>'}
+ if(what==='capacity'){
+   over='Concept network   /   Capacity';
+   body='<h2>What can we promise?</h2><p>Change monthly demand. Each site has a limited number of qualified slots, including reserve capacity. These volumes are illustrative.</p><div id="capacity">'+liveCapacity()+'</div>'+button('interrupt',state.outage?'Restore Austin':'Take Austin offline',()=>{state.outage=!state.outage;scenario();drawer('capacity')},'globe')+'<hr><a class="past" href="planning/" target="_blank" rel="noopener">Open the original planning simulation</a>';
+ }else if(what==='chapters'){
+ over='Guided tour   /   '+time(total);
+ body='<h2>Chapters</h2>'+chapters.map(o=>'<button class="row '+(o.index===at?'active':'')+'" data-ch="'+o.index+'"><span>'+pad(o.index+1)+'</span>'+o.title+'<span>'+time(o.start)+'</span></button>').join('')
+ }else if(what==='more'){
+ over='FORGE  /  Concept simulation';
+ body='<h2>Display & controls</h2><p>Drag to orbit. Scroll or pinch to inspect a detail. Resume playback to return to the guided camera.</p>'+
+ '<button class="row" id="quality">Render quality<em>'+({auto:'Adaptive',full:'High',low:'Efficient'}[filter])+'</em></button><button class="row" id="cinema">Hide interface<em>H</em></button><button class="row" id="screen">Fullscreen<em>F</em></button><button class="row" id="sounds">Sound and narration<em>'+(audio.enabled?'On':'Off')+'</em></button><button class="row" id="about">About the concept'+icon('info')+'</button><a class="row past" href="planning/" target="_blank" rel="noopener">Original planning simulation<em>New tab</em></a><hr><p>Space plays or pauses. Left and right skip chapters. R resets the camera. Esc closes this panel.</p><small>Illustrative engineering model. Timelines, inspection readings, trials and sites are simulated. Geography by Natural Earth. Night lights from NASA Earth Observatory, Black Marble 2016.</small>';
+buttons.quality=()=>{filter=filter==='auto'?'full':filter==='full'?'low':'auto';quality=filter==='low'?.65:1;world.setQuality(quality);frames=[];drawer('more')};
+ buttons.cinema=()=>{modal.close();clean(true)};buttons.sounds=()=>{modal.close();audio.show()};
+ buttons.screen=()=>{modal.close();toggleFull()};buttons.about=()=>drawer('about')
+ }else if(what==='robot'){
+ over='Handling robot   /   F60-32';body='<h2>Move the work.</h2><p>A six-axis arm carries the aluminum adapter between known interface points. Its wrist keeps a two-finger gripper aligned as the shoulder and elbow move.</p><h3>What changes between jobs?</h3><p>Finger profiles, grip force, pickup reference and clearance must suit the part. For unfamiliar shapes the cell would load qualified tooling, verify presence, then confirm seating before it lets go.</p>'+button('visit','See the fixture',()=>go(3,true))
+ }else if(what==='trial'){
+ over='Illustrative experiment  /  02 h';body='<h2>Test a new support.</h2><p>Six blanks alternate between the original and proposed supports. Compare the wall error after release in micrometres. Lower is better.</p><div id="tests"></div><div id="trialResult"></div>';
+ }else if(what==='parallel'||what==='probing'||what==='passport'){
+ let parallel=what==='parallel',probe=what==='probing';over='Q1-'+state.rev+'  /  Simulated order';
+ body='<h2>'+(parallel?'Three paths, one kit.':probe?'Inspection record.':'As built. Unit 037.')+'</h2>'+drawList(parallel?[['Aluminum body','CNC 01'],['Polymer cover','Printer 02'],['M6 screws × 4','Stock rack'],['Motor','Reserved'],['Join','Bench 01']]:probe?[['Datum A','Top face'],['Bore · target 24 mm','24.006 mm'],['Mounting holes','4 × Ø6.6 mm'],['Cable exit',state.rev==='A'?'Left':'Front'],['Unused wall','Check required']]:[['Configuration','Q1-'+state.rev],['Lot','Aluminum · 037'],['Cover','Polymer · 02'],['Pickup','Fri · 17:00'],['Inspection','Released part']])+'<p>'+(parallel?'Reserve the slowest path first and use its finish time to sequence the others.':probe?'A good bore reading tells us nothing about an extra notch. The next check inspects the opposite wall.':'Reorder against the installed configuration. A newer drawing may place the cable exit on the other side.')+'</p>'+button('visit',parallel?'See assembly':probe?'Test the tray':'Review revision',()=>go(parallel?8:probe?7:1,true))
+ }else{
+ if(what==='about'){d=details[0];over='FORGE   /   Concept simulation'}
+ body='<h2>'+d[0]+'.</h2><p>'+d[1]+'</p><h3>'+d[2]+'</h3><p>'+d[3]+'</p><h3>'+d[4]+'</h3><p>'+d[5]+'</p>'+button('continue','Continue tour',()=>{ui.resume=true;modal.close()})+'<small>Concept simulation. Dimensions and operating scenarios illustrate a proposed design.</small>'
+ }
+ show('over',over);html('inside',body);for(let key in buttons)set(key,buttons[key]);
+ modal.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>go(+b.dataset.ch,true));
+ if(!modal.open)modal.showModal();modal.scrollTop=0;
+ if($('qty'))$('qty').oninput=e=>{
+   state.volume=+e.target.value;scenario();
+   const div=document.createElement('div');div.innerHTML=liveCapacity();
+   document.querySelector('.quantity strong').textContent=state.volume.toLocaleString('en-US');
+   $('alloc').innerHTML=div.querySelector('#alloc').innerHTML;$('alloc').nextElementSibling.replaceWith(div.querySelector('p'))
+ };
+ if(what==='trial'){
+ let counter=0,samples=[46,18,38,14,42,16];
+ const run=()=>{if(!$('tests'))return;
+ let i=counter++;$('tests').insertAdjacentHTML('beforeend','<div class="test"><b>'+(i%2?'New':'Original')+'</b><div style="background:'+(i%2?'var(--accent)':'#a1adb7')+';width:'+samples[i]*1.24+'%"></div>'+samples[i]+' µm</div>');
+ if(counter<6)ui.timer=setTimeout(run,410);else html('trialResult','<h3>Mean error fell from 42 to 16 µm.</h3><p>Hold for confirmation. Three samples per setup justify a larger test on unseen parts. Quality must approve the new method before it enters production.</p>')};run()
+ }
+}
+$('panel').onclose=()=>{clearTimeout(ui.timer);if(ui.resume&&!rescueMode&&!exploring&&!producing&&!single&&!finished){reset();play=true;stopped=false;renderControls();}ui.resume=false};
+$('panel').onclick=e=>{if(e.clientX<$('panel').getBoundingClientRect().left)$('panel').close()};
+document.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.target.closest?.('#mix11'))return;
+ if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.repeat&&e.key.toLowerCase()==='m'&&!e.target.matches('input,textarea')){toggleSound();return}
+ if($('svDialog').open||$('pxDialog').open||$('logic').open||$('plantDialog')?.open||$('panel').open||e.altKey||e.metaKey||e.ctrlKey||e.target===seek&&e.key.startsWith('Arrow'))return;
+ if(e.key===' '&&e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible'))return;
+ if(rescueMode&&[' ','ArrowRight','ArrowLeft','r'].includes(e.key)){if(!e.target.matches('input')){e.preventDefault();recoveryUI.key(e.key)}return}
+ if(single&&[' ','ArrowRight','ArrowLeft','r'].includes(e.key)&&!e.target.matches('input')){e.preventDefault();partUI.key(e.key);return}
+ if(producing&&[' ','ArrowRight','ArrowLeft','r'].includes(e.key)&&!e.target.matches('input')){e.preventDefault();prodUI.key(e.key);return}
+ if(exploring&&[' ','ArrowRight','ArrowLeft','r'].includes(e.key)&&!e.target.matches('input')){
+   e.preventDefault();floorUI.key(e.key);return
+ }
+ if(e.key===' '&&e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible'))return;
+ let run={' ':togglePlay,'ArrowLeft':()=>go(Math.max(0,at-1),true),'ArrowRight':()=>go(Math.min(at+1,13),true),r:reset,h:()=>clean(!state.clean),f:toggleFull,m:toggleSound,Escape:()=>{if(state.clean)clean(false);else if(world?.free)reset();else if(exploring)go(at,false)}}[e.key];
+ if(run){e.preventDefault();run()}
+});
+window.addEventListener('resize',()=>{if(world)chapterFocus()});
+document.onvisibilitychange=()=>{latest=0;audio.visibility()};
+function advance(ts){
+ let dt=latest>0?Math.min(.14,(ts-latest)*.001):0;latest=ts;
+ const elapsedFrame=dt;dt=audio.pace(dt);
+ if(play||single||exploring||producing||!stopped&&!reduced&&!at)t+=dt*(play?rate:1);
+ if(play){
+ elapsed+=dt*rate;
+ if(elapsed>=total){setPhase(1);finished=true;play=false;stopped=true;scenario();renderControls()}
+ else if(elapsed>=scene().start+scene().duration)go(at+1,true);
+ else state.phase=(elapsed-scene().start)/scene().duration;
+ if(at===7&&state.bad&&state.phase>.795){state.bad=false;scenario();audio.chime()}
+ if(at===3&&!state.safe&&state.phase>.81){state.safe=true;scenario()}
+ timeline();phaseLabel()
+ }
+ if(clock<chapters.length&&ts>firstTime+150&&ts-ui.capture>74){
+ let c=chapters[clock],out=$('film').children[clock].querySelector('canvas');ui.capture=ts;
+ world.snap({...state,chapter:c.id,phase:c.thumb,explode:false,clean:false},out);
+ clock++;
+ }
+ state.delta=$('panel').open||$('pxDialog').open||$('logic').open?0:dt;
+ if(rescueMode)recoveryUI.tick(state.delta);else if(single)partUI.tick(state.delta);else if(producing)prodUI.tick(state.delta);
+ world.frame(t,state);
+ if(rescueMode)recoveryUI.paint();else if(single)partUI.paint();else if(producing)prodUI.paint();else if(exploring)floorUI.paint();else placePins();
+ if(opening){opening=false;$('loading').setAttribute('aria-hidden','true');firstTime=ts;requestAnimationFrame(()=>$('loading').classList.add('done'))}
+ if(audio.active)audio.frame(soundFrame());
+ if(filter==='auto'&&clock===chapters.length&&dt>0&&dt<.14&&ts>firstTime+5000&&(!stopped||exploring||producing||rescueMode)){
+ frames.push(elapsedFrame);
+ if(frames.length>=90){let mean=frames.reduce((x,y)=>x+y,0)/frames.length;
+ if(mean>.036&&quality>.68){quality=Math.max(.65,quality-.16);world.setQuality(quality)}
+ else if(mean<.018&&quality<1){quality=Math.min(1,quality+.07);world.setQuality(quality)}frames=[]}
+ }
+ frameId=requestAnimationFrame(advance)
+}
+function fail(){
+ $('loading').classList.remove('done');
+ html('message','3D view unavailable<br><br><button class="action" id="retry">Retry 3D</button> <button class="action" id="read">Read the tour</button>');
+ set('retry',()=>location.reload());set('read',()=>{show('over','FORGE / Text walkthrough');html('inside',details.map((a,i)=>'<h3>'+pad(i+1)+' · '+a[0]+'</h3><p>'+a[1]+'</p><p>'+a[3]+'</p><p>'+a[5]+'</p>').join(''));$('panel').showModal()})
+}
+function boot(){
+ try{
+ world=createWorld($('scene'),manual);ui.capture=0;
+ recoveryUI=makeUI({world,reset,fade,lab:makeOne});
+ partUI=consoleUI({world,reset,fade,batch:()=>produce('submit'),chime:()=>audio.chime()});
+ prodUI=makeProductionUI({makeOne,world,icon,reset,fade,explore,audio:()=>audio.chime()});
+ floorUI=installFloor({launch,world,reset,icon,audio:()=>audio.chime(),jump:go,clean,hide:()=>state.clean});
+ $('scene').addEventListener('webglcontextlost',e=>{e.preventDefault();cancelAnimationFrame(frameId);fail()});
+ show('total',time(total));html('film',chapters.map(c=>'<button aria-label="'+pad(c.index+1)+' '+c.title+'"><canvas width="368" height="200"></canvas><span>'+pad(c.index+1)+'</span><b>'+c.title+'</b></button>').join(''));
+ Array.from($('film').children).forEach((b,i)=>b.onclick=()=>go(i,true));
+ html('ticks',chapters.slice(1).map(c=>'<b style="left:'+c.start/total*100+'%"></b>').join(''));
+ go(0,false,0,false);linked=true;
+ $('fMass').onclick=()=>produce();
+ function deepLink(){
+   const route=location.hash;
+   if(['','#order','#recovery'].includes(route))launch();
+   if(['#factory','#measure','#rework','#handoff','#bench','#brief','#spring'].includes(route))launch(({'#spring':'spring','#factory':'floor','#measure':'master','#rework':'decide','#handoff':'unload','#bench':'bench','#brief':'order'})[route]);
+   if(location.hash==='#cad')makeOne();
+   if(location.hash==='#tour')go(0,false);
+   if(location.hash==='#network')go(13,true);
+   if(['#batch','#production','#surge'].includes(location.hash))produce(location.hash==='#batch'?'submit':location.hash==='#surge'?'surge':'production');
+   if(['#explore','#flow','#campus','#aisle'].includes(location.hash)){explore();if(location.hash!=='#explore')world.plant().select(location.hash.slice(1))}
+ }
+ deepLink();window.addEventListener('hashchange',deepLink);advance(performance.now())
+ }catch(e){console.error(e);fail()}
+}
+requestAnimationFrame(()=>requestAnimationFrame(boot))
+

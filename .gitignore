@@ -1,0 +1,27 @@
+# Recreated by npm ci and npm run build
+node_modules/
+dist/
+src/public/
+coverage/
+*.log
+*.tsbuildinfo
+
+# Local configuration and credentials
+.env
+.env.*
+*.pem
+*.key
+.npmrc
+.openai/
+.vercel/
+.netlify/
+
+# Editors and local tooling
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.venv/
+venv/
+__pycache__/
+*.py[cod]

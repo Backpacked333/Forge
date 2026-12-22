@@ -1,0 +1,79 @@
+#svDialog{--lgPad:clamp(16px,3.5vw,38px);background:#091014;color:#edf4f6;width:min(790px,100vw);height:100dvh;max-width:none;max-height:100dvh;border:0;border-left:1px solid #accddd30;margin:0 0 0 auto;padding:0 var(--lgPad);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;text-align:left}
+#svDialog::backdrop{background:#010407b3;backdrop-filter:blur(5px)}
+#svDialog button,#svDialog a{font-size:14px;font-weight:640;line-height:1.4;min-height:34px}
+#svDialog code,#svDialog small{font:13px/1.3 Plex,monospace}
+#svDialog .lgHead{position:sticky;top:0;z-index:6;padding-top:12px;background:#091014;border-bottom:1px solid #b4cad630}
+#svDialog .lgHead>div,#svDialog .lgFoot,#svDialog .lgFiles>div,#svDialog dl div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#svDialog .lgHead code{letter-spacing:.08em;color:#74e8cf;text-transform:uppercase}
+#svDialog .lgHead button[data-led=close]{width:36px;height:36px;border:1px solid var(--line);border-radius:50%}
+#svDialog .lgHead .lgTabs{justify-content:flex-start;flex-wrap:wrap;gap:0 clamp(14px,2vw,28px);padding-top:6px}
+#svDialog .lgTabs button{border-bottom:2px solid transparent;min-height:41px;color:#b4c1ca}
+#svDialog .lgTabs button[aria-pressed=true]{border-color:var(--accent);color:#88ffeb}
+#svDialog h2{font-size:clamp(26px,4vw,38px);line-height:1.15;letter-spacing:-.05em;font-weight:580;margin:22px 0 14px}
+#svDialog h3{margin:24px 0 10px;font-weight:620;font-size:20px;letter-spacing:-.025em}
+#svDialog p{font-size:16px;line-height:1.55;margin:12px 0 18px;color:#c3d1dc;text-wrap:pretty}
+#svDialog .lgKpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 0;margin:18px 0;border-block:1px solid var(--line)}
+#svDialog .lgKpi small{display:block;color:#adbbc6}
+#svDialog .lgKpi b{display:block;font-weight:580;letter-spacing:-.03em;font-size:clamp(19px,2.6vw,26px);margin-top:4px}
+#svDialog .lgGroup{display:flex;gap:5px;flex-wrap:wrap}
+#svDialog .lgGroup button,#svDialog .lgSerial button{border:1px solid #4c626e75;border-radius:5px;background:#0f1b21;flex:1;padding:6px 10px}
+#svDialog .lgGroup button[aria-pressed=true],#svDialog .lgSerial button[aria-pressed=true]{color:#a3fff0;border-color:#40dabe80;background:#13372f}
+#svDialog .lgInputs{display:grid;grid-template-columns:1fr 1fr;gap:14px 30px}
+#svDialog .lgSet strong{font-size:14px;display:block;margin:0 0 6px}
+#svDialog .lgWide{overflow-x:auto}
+#svDialog table{width:100%;border-collapse:collapse;text-align:right;font-size:14px}
+#svDialog th{color:#a6bfce;font-weight:530}
+#svDialog :is(th,td){padding:9px 4px;border-bottom:1px solid #b4cad626;font-variant-numeric:tabular-nums;white-space:nowrap}
+#svDialog :is(th,td):first-child{text-align:left;padding-left:0}
+#svDialog table button{min-height:24px}
+#svDialog .lgText,#svDialog .lgTeal,#svDialog a{color:#6de7d3}
+#svDialog .lgAmber{color:#ffb778}
+#svDialog .lgFiles>div,#svDialog dl div{border-bottom:1px solid var(--line);padding:8px 0;flex-wrap:wrap}
+#svDialog .lgFiles a{display:inline-flex;align-items:center;text-decoration:none}
+#svDialog details{padding:10px 0}
+#svDialog summary{cursor:pointer;color:#80ead5}
+#svDialog dl{font-size:14px}
+#svDialog dd{margin:0;font-family:Plex,monospace}
+#svDialog .lgFoot{padding:18px 0 32px;margin-top:22px;border-top:1px solid var(--line);flex-wrap:wrap}
+#svDialog .lgPrimary{background:#6de1cc;color:#07251e;padding:10px 15px;border-radius:6px;font-weight:750}
+#svDialog .lgPrimary:hover{background:#adfff0}
+#svDialog button:hover:not(.lgPrimary),#svDialog a:hover{color:white}
+#svDialog .lgMachine{position:relative}
+#svDialog .lgLane{display:grid;grid-template-columns:34px 1fr;height:24px;align-items:center}
+#svDialog .lgLane>div{height:100%;position:relative;background:linear-gradient(90deg,#8db5cb22 1px,transparent 1px) 0 0/var(--lgStep) 100%,#111d23;border-bottom:1px solid #091014}
+#svDialog .lgLane :is(button,span){position:absolute;top:3px;height:17px;min-height:0;overflow:hidden;border-radius:2px;font:12px Plex,monospace;border-right:1px solid #071115}
+#svDialog .lgLane button{background:#266075;color:#d0efff}
+#svDialog .lgLane button:hover{background:#477c97}
+#svDialog .lgLane button.lgSelected{background:#35c2a8;color:#071e19}
+#svDialog .lgBooked{background:repeating-linear-gradient(-45deg,#3f505b 0 2px,#2d3b45 2px 5px)}
+#svDialog .lgOut{background:repeating-linear-gradient(-45deg,#f6a675 0 2px,#a2542c 2px 5px)}
+#svDialog .lgTicks{position:relative;height:24px;margin-left:34px}
+#svDialog .lgTicks small{position:absolute;white-space:nowrap;color:#adbfca}
+#svDialog .lgOverlay{position:absolute;inset:0 0 0 34px;pointer-events:none}
+#svDialog .lgOverlay svg{display:block;width:100%;height:100%}
+#svDialog .lgOverlay div{position:absolute;inset:0 auto 0 0;border-left:1px dashed #ffcf94}
+#svDialog .lgLegend{font-size:13px;display:flex;gap:8px 16px;flex-wrap:wrap;margin-bottom:13px;color:#c2d5df}
+#svDialog .lgLegend span:before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;background:#536572}
+#svDialog .lgLegend span:nth-child(2):before{background:#377f99}
+#svDialog .lgLegend span:nth-child(3):before{background:#35c2a8}
+#svDialog .lgLegend span:nth-child(4):before{background:#f6a675}
+#svDialog .lgLegend b{color:#ffcf94;font-weight:530}
+#svDialog .lgLots{margin-top:15px}
+#svDialog .lgLots button{font:13px Plex,monospace}
+#svDialog .lgGauge>div{display:grid;grid-template-columns:94px 1fr 54px;align-items:center;gap:10px;font-size:14px;margin:10px 0}
+#svDialog .lgGauge>div>div{background:linear-gradient(to right,#273640 40%,#2b796c 40% 66.6667%,#273640 66.6667%);position:relative;height:8px;border-radius:3px}
+#svDialog .lgGauge b{position:absolute;top:-4px;width:4px;height:16px;transform:translateX(-50%);background:currentColor;border-radius:1px}
+#svDialog .lgSerial{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}
+#svDialog .lgSerial button{font:14px Plex,monospace;padding:7px 3px}
+@media(max-width:650px){
+#svDialog .lgInputs{grid-template-columns:1fr;gap:10px}
+#svDialog .lgSerial{grid-template-columns:repeat(6,1fr)}
+#svDialog .lgHead .lgTabs{gap:0 12px}
+#svDialog .lgHead .lgTabs button{min-height:33px;font-size:13px}
+#svDialog .lgGraph{overflow-x:auto}
+#svDialog .lgMachine{min-width:565px}
+#svDialog .lgTicks{min-width:531px}
+#svDialog .lgKpi small{font-size:12px}
+#svDialog .lgFiles code{width:100%}
+#svDialog .lgGroup button{padding:7px 8px}
+}

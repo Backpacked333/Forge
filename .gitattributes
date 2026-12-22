@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.step -text
+*.stl binary
+*.webp binary
+*.woff2 binary
+*.wasm binary
+*.mp3 binary
+# Preserve the original CAD runtime, its notices and the seeded input data.
+src/assets/occt/** -text
+planning/route_queue.csv -text

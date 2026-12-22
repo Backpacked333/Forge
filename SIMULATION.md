@@ -1,0 +1,83 @@
+# FORGE World simulation guide
+
+See [README.md](README.md) for local setup. Run npm commands from the project root. Source paths in this guide are relative to `src/`.
+
+## RX-5 supplier failure
+
+Open #order or the root URL. Choose Full order for the complete RX-5 case or Trace the fault to begin at Q1. Use the chapter strip, individual operations, playback slider, arrow keys or Space. Orbit with the pointer. The order book includes assumptions, component quantities, STEP comparison, calendar, simulated readings and a JSON export.
+
+## Inspect, repair and release
+
+- #factory opens the active production line. The central ten machines are scheduled. Surrounding halls, shuttles and aisles provide context and do not increase modeled capacity. Schedule and Outage are planning previews. From Cut onward the clock follows the selected lot. It skips waiting intervals and shows representative serial operations, with an independent replay of the dock up to cutoff.
+- #handoff follows the gripper, cleaning and inspection nest. #measure checks a master ring before and after the first run. Three touches locate the reference face. Sixteen wall contacts at two depths make eight opposing pairs. Click a data point or a row in Bore record to replay a measurement. Each displayed diameter adds the effective 4 mm ball diameter to an opposing span in the centered model. The release window of 96.984 through 97.016 mm includes a 4 µm margin on each side of the drawing limits. An instrument error invalidates the readings. A new check of the reference and a repeat sample are required.
+- #rework shows a limited correction for a uniformly undersized seat. The calibrated-gauge scenario permits a single radial cut of 30 µm on the example serial. A large bore instead requires isolation and a new billet under a linked ID. The Decision view lets you compare available machine slots and the Route view overlays the reservation on the hall. Existing reservations for unrelated orders remain fixed. The active tray of six is released together or placed on hold.
+- #spring opens the unclamping experiment. Select a diameter shift of 0, 8, 16 or 24 µm. Opposite-axis changes cancel in the mean. The guard band still applies to every pair. Deviation is enlarged 500 times in this view and stock 50 times in the repair cutaway. A second miss cancels assembly, bench and dispatch for the tray. This is a prescribed shape disturbance, not a stress model. The eight paired readings do not establish roundness, cylindricity or position.
+- #bench animates the brake, two encoders and the 5 to 1 gearbox. Forward and reverse pulse counts are accumulated separately. A real acceptance test would require calibrated independent sensors and a validated load and safety plan. This visual bench assumes functioning sensors.
+- cycle10.js contains the decision thresholds and playback sequence. reschedule10.js books the additional work. The initial scheduler and post-inspection scheduler simulate one order with one serial exception at a time. They assume compatible workholding, validated processes, buffers and known transfer times. The quality plan is a projection, and chapter selection navigates a replay. No part of the system is suitable for controlling machinery or releasing physical goods.
+
+- The case assumes a previously qualified gear kit and a catalog housing. The 96 mm register must become 97 mm. The finished housing also needs three locating holes. housing7.py is the generation source for two STEP solids and the rendered meshes. The stock check reads both public files in the browser. Material certification, machining allowances, workholding and compatibility are assumed. Comparing these nominal surfaces cannot prove stock suitability.
+- solver7.js generates sampled lot priority orders for each possible tray count. Calendar insertion respects protected time, transfer buffers, gear-kit arrivals and a test station. Results rank on-time units first, then final release, then cost. The simulated mill fault starts immediately before a late housing cut. Waiting locks the earlier assignments. Each alternative reserves a chosen mill for the stranded lot, freezes existing operations, then rebooks future operations. Tracks on the ten-station floor visualize movements through buffers. These paths are illustrative and use compressed time.
+- Default comparison for 48 simulated drives by 22:00. All billet releases 18 on time, the stock plan releases 48. Waiting after C4 fails releases 42. C3 has only 38 minutes left before another job at 19:05, so its 54-minute cut must wait. C2 starts later than the fault but has enough room to keep the laser reservation. C1 is also feasible with a smaller margin. Choose a mill, then Ship to see the effect. Direct costs exclude overhead, freight and scrap.
+- reducer7.js models a 72-tooth stationary ring, 18-tooth sun, three 27-tooth planets and a carrier. process7.js shows the shared finishing operation. fit7.js exaggerates the gap and shim together by 20 times. Simulated readings from the serial list determine foil selection and an illustrative extra laser reservation. The scheduler knows the synthetic inspection series in advance. Real measurements can require replanning.
+- These mechanisms illustrate a proposed factory. They do not certify the tolerances, motion, life, performance, release or delivery of a real transmission. There is no connection to a machine, supplier or production AI.
+- test-solver7.mjs covers all 54 order settings and 162 alternative mill choices. Other tests check housing equivalence, gear kinematics, cuts, probe motion, shim acceptance and CAD measurements.
+
+## CAD lab
+
+Open #cad for the one-part journey. The bulk robot wrist remains at #batch, the production campus at #production and the free floor at #explore. Use a recent WebGL 2 browser with HTTP, workers and WebAssembly enabled. Files stay on the device. No AI service, factory controller or supplier receives them.
+
+- cad-reader.js measures STEP/STP using the local occt-import-js worker, STL using meshcheck.js and OBJ via a limited face reader. Mesh units are millimeters. Input limits are 16 MiB and 200,000 triangles. Use one closed, consistently oriented body. Review is required for geometry outside the modeled envelope. The STEP runtime is dynamically loaded from assets/occt. Its notices, licenses and replacement instructions are alongside the runtime.
+- geometric7.js measures bore groups, stepped surfaces, annular grooves, projected access from six directions and candidate flats. checks7.js derives illustrative inspection targets from available geometry. Choose a feature in Analysis and continue to Inspect. Simulate Gauge error or Part defect. Both start with the same failed sample. The optical station then checks a known scale, verifies its reading and repeats the selected measurement. A confirmed defect stops shipping. Limits, readings and the gauge correction are simulated. No drawing tolerance is inferred. A simple width check remains available for parts with no recognized circular features.
+- form-model.js and form-weights.js predict a shape family from geometric features. train-form.py reproduces the small model from synthetic training examples with Python and scikit-learn. Evaluation on synthetic shapes does not establish capability on production designs.
+- route6.js screens four processes, estimates material, compares nine schedules against background work and checks rail endpoint reservations. It assumes intermediate buffers, nominal processing rates and fixed equipment qualifications. Hall proposals use earliest feasible next stations. These are scenario estimates with no guarantee of global optimality.
+- part-console.js manages the timed presentation, job history, quality hold and JSON export. part-world.js stages the cameras. trace6.js and fabrication.js share illustrative sections of the imported mesh. transfer-line.js, inspection6.js and loadout.js handle the shuttle, simulated optical check and dock.
+- Run `npm test` with Node 22 or later after installing dependencies. Example CAD is in assets/examples. make-samples.mjs regenerates the two STL fixtures. To see the metal build, select the impeller and change PA12 to 316L.
+
+The demo displays the submitted mesh at a normalized scale. Process geometry is illustrative. It omits full access, tool, clamp, support, collision, tolerancing and process physics checks. The time breakdown excludes freight and extra work caused by gauge troubleshooting. No production instructions or actual measurements are generated.
+
+## Scene guide
+
+- app.js controls the player, interactions, scenario and capacity allocation.
+- film.js holds the guided sequence and engineering notes. Chapter lengths are in seconds.
+- render.js stages the cameras and lighting and provides the adaptive rendering pass.
+- parts.js models the Q1 adapter in millimetres and exports meter-scale instances. The inspection challenge has a deliberately defective double-cut variant.
+- arm.js, mill.js, print.js, bench.js and logistics.js implement individual mechanical stations. The bench consumes the exact same polymer geometry as printer 02.
+- hall.js builds the factory shell. flow.js represents the material dependencies above the floor. The curves illustrate precedence and are not robot paths.
+- network.js embeds geographic and night light data. Its three locations and the monthly quantities are hypothetical.
+
+## Scope
+
+This is a browser-based concept simulation. It provides no manufacturing commands or engineering certification. All times, capacities, inspection examples and trial measurements are illustrative. The experience uses WebGL 2 and local static assets. Use Listen or M to start or mute sound. The arrow next to it opens a transcript and separate faders for the factory and AI guide. V replays the current clip and C toggles captions.
+
+## Narration and spatial audio
+
+The voice is pre-rendered locally with the Kokoro-82M neural speech model from authored, scenario-specific scripts. A resolver chooses clips from the active view, material, machine, fault, or inspection result. The player fetches only local static recordings, with a small decoded cache and prefetch for the next order shot. The narrator cannot interpret arbitrary questions or generate speech about new dimensions. No uploaded models are transmitted for narration. Phrase timings for captions are approximate.
+
+Animation pacing allows the narration to finish during normal playback. At speeds above 1× the voice stops and the factory keeps playing. Pausing a running scene pauses its line. Navigating manually or selecting Replay can narrate a still view. The score follows simulated movements and events. Web Audio generates mechanical sources in stereo, with distance filtering and camera projection where positions are available. Audio is illustrative and does not use real recordings of the modeled machines.
+
+## Asset credits
+
+FORGE brand assets provided by the project owner. Three.js is MIT licensed. Manrope and IBM Plex Mono are provided under the SIL Open Font License. See assets/credits.txt for license texts. Geography uses Natural Earth public domain data. Night lights use NASA Earth Observatory Black Marble 2016.
+
+## Version 4 | Factory floor
+
+- Open #explore for the factory floor. Direct views #flow, #aisle and #campus start on order routing, the dispatch aisle and the expansion model.
+- dispatch.js builds a discrete schedule for 18 machines, 9 shared rail arms and 320 floor tiles. Each job has process windows, buffered handoffs and timed crossings. The scheduler keeps 27 initial jobs, plans the selected lots, then fills available windows with 32 more jobs. The machine outage comparison keeps the target station fixed in the wait scenario. A tile outage changes the allowed paths.
+- Run `npm test` from the project root to check all three product plans, normal and surge quantities, machine and tile outages, and the waiting alternatives.
+- works.js drives cameras, machine states and transfers from the schedule. field.js builds the hall, traces the reserved paths and illustrates a nine-hall campus. The center hall executes the schedule. Neighboring halls and inter-hall traffic illustrate the possible layout.
+- banks.js, powder.js, flex.js, outbound.js, rail.js and human.js draw the machines, handling equipment and general-purpose robots. floor-ui.js contains the planner, playback controls, station selection and transfer timeline.
+- The model assumes independent station buffers and prepared process plans. One carrier represents a batch. Timings use a compressed model clock, and the shots in Follow order sample key steps. The equipment animations illustrate operations and omit validation, tooling constraints, safety guarding and other details required to implement a physical cell. Floor routing is a heuristic with no global optimality guarantee. No customer data, external machine instructions or real plant connections are used.
+
+
+## Version 5 | Order to dispatch
+
+Open #batch. Submit the WR-204 sample for an automatic tour. Open #production for a working campus before release or #surge for the rush order in progress. Explore keeps the detailed single-hall simulation and connects to Production through Live campus.
+
+- production.js controls the six phases, local file selection, playback, material choices, program review, queue comparison, snapshots, lot tracking and dispatch manifest. Inspect STL measures a local triangulated mesh in millimeters. STL review is separate from the authored assembly example. No file is submitted to a server.
+- cad-lens.js models the motor, mounting flange, cover, fasteners, feature review, tool path and assembly motion. meshcheck.js reads binary and ASCII STL with a 16 MiB and 200,000-triangle limit. It reports bounds and mesh checks. It cannot infer an engineering drawing, material or fit.
+- surge.js computes two schedules for the same incoming demand. Work released before the order keeps its bookings. The fixed queue also preserves future bookings over the modeled 12-hour horizon. Adaptive priority can move those flexible jobs. This is a greedy earliest-completion heuristic and assumes those delays are permitted. Every lot has six operations, five transfers and an evaluation of each eligible hall. Material arrivals limit release. The model uses independent buffers, assumes in-stock motors, polymer and screws, and omits scrap, capacity qualification and supplier uncertainty.
+- Test supply can hold preforms and delay replenishment. The 2,400-wrist default starts with 960 preforms, 480 raw blanks and two replenishments of 480 blanks each. The adaptive schedule releases the last lot at 639 minutes versus 1,109 in the fixed queue. Rejecting preforms and delaying arrivals 240 minutes pushes the adaptive schedule to 1,132 minutes. All numbers are simulation inputs or results, not operational commitments.
+- orchestra.js and director.js frame the work. Shots reference scheduled operations and handoffs. atlas.js, transit.js and fleet-parts.js draw nine live halls, rail movements, tile carriers and occupied fixtures. Each station holds twelve enlarged positions. Geometry variants count shape and dimensions, excluding color, orientation and production state. Variations in background work are procedural. A transfer carrier represents a lot. loadout.js shows the closing shipment.
+- The CAD review, training, process qualification and machine programming are explanatory simulations. No production AI, supplier, motion controller or ERP connection is used. Never execute illustrative instructions on real equipment.
+- npm test runs the single-hall suite and the multi-hall suite. The latter compares 360 schedules across order sizes, stock choices, supply delays and hall outages. It checks machine and rail conflicts, handoff ordering, the assembly join, material availability, camera subjects, background demand and dispatch totals. npm run build regenerates the hosted bundle.
+

@@ -1,0 +1,11 @@
+This directory distributes the unmodified occt-import-js.js and occt-import-js.wasm runtime files, version 0.0.23, from the occt-import-js npm package. They are loaded as a separate library at runtime by worker.js. Substitute compatible builds under the same filenames to replace the runtime.
+
+occt-import-js by Viktor Kovacs
+https://github.com/kovacsv/occt-import-js
+https://registry.npmjs.org/occt-import-js/-/occt-import-js-0.0.23.tgz
+GNU Lesser General Public License 2.1, see license.occt-import-js.txt.
+
+Open CASCADE Technology
+https://github.com/Open-Cascade-SAS/OCCT
+See license.occt.txt.
+

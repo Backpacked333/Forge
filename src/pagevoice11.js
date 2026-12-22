@@ -1,0 +1,20 @@
+export const pageScripts={
+ p_size:"The reference is good. This part needs a small correction. Divide the difference between the target diameter and the measured average by two to get the radial adjustment.",
+ p_mix:"The number of parts here can be much larger than the number of machines. A fixture holds several pieces. The mix changes as different customers take their turns on the same equipment.",
+ p_analysis:"The pilot centers the motor. The four screws hold it tight. When the cable exit moves, the planner has to protect both the pilot diameter and the bolt pattern.",
+ p_materials:"The useful question here is how much work we can inherit. Each qualified flange already has a bore and bolt circle. Once that stock runs out, new material needs the full machining sequence.",
+ p_instructions:"Take one operation. A complete instruction has to name the revision, the fixture, the tool, and a way to verify the result. A new grip would have to survive trials on real stock before release.",
+ p_trade:"The two schedules start with the same factory. Work in progress stays put. Some future jobs can move, but only if the new time still works for those customers.",
+ p_manifest:"A single truck can carry trays finished hours apart. Pick one and trace the material, operation sequence, and release time for just those twelve units.",
+ p_lots:"Pick a tray. Its place on the calendar matters as much as its location on the floor. Another customer's job could use this very same station an hour later.",
+ p_model:"The order scheduler runs here in your browser. The engineering choices illustrate what a qualified planning system would need to prove before any real machine could move.",
+ p_capacity:"Demand here is monthly. Raise it until an allocation fills. Once the remaining qualified slots are gone, the next unit needs another site or a different delivery date.",
+ p_robot:"Imagine a new casting arrives. Where can the fingers grip it without marking a finished surface? That contact choice changes both the tooling and the motion we have to prove.",
+ p_trial:"Watch the results after the jaws open. A new support can look promising on six samples. The next test needs fresh parts the team never used to tune it.",
+ p_probing:"The measured bore differs from its target by six microns. The separate check on the unused wall tells us whether the right revision was cut.",
+ p_parallel:"Two manufactured components, plus the bought hardware. Read down the list and ask which missing item would keep the whole assembly from starting.",
+ p_passport:"A replacement has to match the revision that actually shipped. Start with this serial number and work back to the exact combination of parts.",
+ p_about:"Forge explores how a factory could respond when a supplier fails. Follow one order from the drawing through measurement, repair, and dispatch. Each choice changes what the next station can do.",
+ p_buffer:"This tray is waiting for a reservation. Other jobs can keep running while its next station finishes another customer's work.",
+ p_forward:"This carrier is heading to its next reservation. Watch how long it spends moving compared with the time it spends waiting at the dock."
+};

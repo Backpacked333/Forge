@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FORGE — Inside an autonomous factory</title>
+<meta name="description" content="Trace a 60 µm fault from a probe contact to a corrective cut, independent retest and dispatch. Explore the FORGE factory in 3D or inspect your own CAD file.">
+<meta name="theme-color" content="#06090b"><link rel="icon" href="assets/mark.webp">
+<link rel="preload" href="assets/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="production.css?v=11">
+<link rel="stylesheet" href="part.css?v=11">
+<link rel="stylesheet" href="order7.css?v=11"><link rel="stylesheet" href="ledger7.css?v=11">
+<link rel="stylesheet" href="audio11.css?v=11">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs><filter id="logoAlpha" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  .9 1.5 .9 0 -.15"/></filter></defs></svg>
+<canvas id="scene" aria-label="Interactive factory model. Drag to orbit and scroll or pinch to zoom."></canvas>
+<div id="shade"></div><div id="cut"></div>
+<header><button id="brand" aria-label="FORGE home"><img src="assets/forge.webp" alt="FORGE"></button>
+<nav aria-label="View mode"><button id="rescue"><i data-i="grid"></i>Order</button><button id="makeOne"><i data-i="cube"></i>CAD lab</button><button id="produce"><i data-i="layers"></i>Production</button><button id="explore"><i data-i="cube"></i>Explore</button><button id="network"><i data-i="globe"></i>Network</button><button id="tour"><i data-i="tour"></i>Tour</button></nav>
+<div class="tools"><button id="sound" title="Turn sound on" aria-label="Turn sound on"><i data-i="mute"></i></button>
+<button id="full" title="Fullscreen" aria-label="Fullscreen"><i data-i="full"></i></button>
+<button id="more" title="Display and controls" aria-label="Display and controls"><i data-i="tune"></i></button></div>
+</header>
+<div id="pins"></div>
+<main id="story" aria-live="polite">
+<div id="eyebrow" class="mono"></div><h1 id="head"></h1>
+<p id="desc"></p>
+<div id="actions"></div>
+<div id="result"></div>
+</main>
+<div id="drag"><i data-i="orbit"></i><span>Drag to orbit</span><div></div><span>Scroll to zoom</span></div>
+<div id="float"><button id="trace">Hide routes</button><button id="reset"><i data-i="reset"></i>Reset view</button><button id="return"><i data-i="tour"></i>Show controls</button></div>
+<div id="status"><span></span><strong></strong></div>
+<div id="floor"><b>Explore the factory</b><span>Choose a station to follow its process.</span><div id="routekey"><i></i>Machining & assembly <i></i>Printed cover</div></div>
+<div id="sv"></div><dialog id="svDialog" aria-label="Order book"></dialog>
+<div id="px"></div><dialog id="pxDialog" aria-label="Part job record"></dialog>
+<div id="productionUI"></div><dialog id="logic" aria-label="Planning details"></dialog>
+<div id="worldUI"></div><dialog id="plantDialog"></dialog>
+<footer>
+<div id="player"><div id="buttons">
+<button id="prev" aria-label="Previous chapter" title="Previous chapter"><i data-i="prev"></i></button>
+<button id="play" aria-label="Play" title="Play"><i data-i="play"></i></button>
+<button id="next" aria-label="Next chapter" title="Next chapter"><i data-i="next"></i></button>
+</div><span id="times" class="mono"><span id="elapsed">0:00</span> <em>/</em> <span id="total"></span></span>
+<div id="scrub"><div class="track"><div id="progress"></div><div id="ticks"></div></div>
+<input type="range" aria-label="Walkthrough timeline" min="0" max="240" value="0" step="0.05" id="seek"><output id="tip"></output></div>
+<button id="speed" aria-label="Playback speed">1×</button>
+<button id="chapters"><i data-i="grid"></i>Chapters</button></div>
+<div id="shelf"><button id="back" aria-label="Earlier chapters"><i data-i="left"></i></button><div id="film"></div><button id="forward" aria-label="Later chapters"><i data-i="right"></i></button></div>
+</footer>
+<dialog id="panel"><div id="dialogHead"><span class="mono" id="over"></span><button id="close" aria-label="Close"><i data-i="close"></i></button></div><div id="inside"></div></dialog>
+<div id="loading"><div><img src="assets/forge.webp" alt="FORGE"><b></b><div class="mono" id="message">Preparing the factory</div></div></div>
+<script src="factory.js?v=11"></script>
+</body></html>
