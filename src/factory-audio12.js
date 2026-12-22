@@ -119,7 +119,7 @@ export function createFloorAudio(ctx,dest) {
    if(amount>0){
      // Room tone from both sides and overhead. The two sides are different
      // recordings, so the space stays wide on any pair of speakers.
-     const bed=wide?1:quiet?.27:.6;
+     const bed=wide?1:quiet?.72:.85;
      run({id:'above',kind:'air',pan:.12*mvt,high:.6,speed:.4+.1*mvt,load:.21,level:paused*bed*.075,dull:true,dry:true,slow:true},f,now);
      run({id:'left',kind:'plant',pan:-.95+.05*mvt,rear:true,speed:.45,load:.38,level:paused*bed*.19,dull:true,dry:true,slow:true},f,now);
      run({id:'right',kind:'far',pan:.95-.05*mvt,rear:true,speed:.45,load:.38,level:paused*bed*.19,dull:true,dry:true,slow:true},f,now);
@@ -128,10 +128,15 @@ export function createFloorAudio(ctx,dest) {
         // A forklift passes in front, crosses, and returns behind the listener.
         const a=now*.31+.33*Math.sin(now*.47),near=.5+.5*Math.cos(a*2);
         run({id:'distant',kind:'truck',pan:.98*Math.sin(a),rear:Math.cos(a)<0,far:.35+.4*(1-near),speed:.45-.2*Math.sin(a),load:.44,level:.05+.09*near},f,now);
+     }
+     // Work goes on elsewhere in the building in every scene. A design room
+     // hears less of it, and hears it through the wall.
+     if(running&&f.mode!=='network'){
+        const beyond=wide?1:quiet?.5:.65;
         if(now>nextFar){
-          nextFar=now+1.7+Math.random()*3.9;
+          nextFar=now+(1.7+Math.random()*3.9)/beyond;
           const kind=['far','hiss','far','release','clamp','far','brake','thump'][Math.floor(Math.random()*8)];
-          one({kind,pan:Math.random()*1.96-.98,rear:Math.random()<.5,high:Math.random()*.4,far:.45+Math.random()*.45,level:.1+Math.random()*.17,pitch:.8+Math.random()*.3},f)
+          one({kind,pan:Math.random()*1.96-.98,rear:Math.random()<.5,high:Math.random()*.4,far:(wide?.45:.7)+Math.random()*(wide?.45:.28),level:(.1+Math.random()*.17)*(wide?1:.4+beyond),pitch:.8+Math.random()*.3},f)
         }
      }
      const active=new Set();let budget=3;
