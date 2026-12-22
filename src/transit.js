@@ -6,7 +6,7 @@ const TAU=2*Math.PI, choices=new Map(), cache=new WeakMap();
 const blend=(x,y,t)=>x+(y-x)*t;
 const sat=x=>Math.max(0,Math.min(1,x));
 const ease=t=>t*t*(3-2*t);
-const silver=0xd6e0e5,graphite=0x152128,mint=0x0cf9c9;
+const AMBER=0xffb45c,silver=0xd6e0e5,graphite=0x152128,mint=0x0cf9c9;
 const finishes=[0xd5e1ec,0x9fb4c4,0xbc7541,0xe1e6dd,0x536875,0xacbdc3,0xa28961,0x607483];
 function corridors(src,dst){
   const key=src*18+dst;
@@ -231,11 +231,11 @@ export function createTransit(scene){
     const visible=[];
     for(const m of all)m.count=0;
     for(const entry of active(t,plan)){
-      const {move:m,hall,path}=entry,near=hall===focus,chosen=m.hero&&m.lot===lotIndex;
+      const {move:m,hall,path}=entry,near=hall===focus,own=!!m.own,lead=m.hero||own,accent=own?AMBER:mint,chosen=own?lotIndex==='own':m.hero&&m.lot===lotIndex;
       const dx=(hall%3-1)*42, dz=((hall/3|0)-1)*34;
       const p=localPoint(entry,t),x=p.x+dx,z=p.z+dz,y=p.y;
       visible.push({x,y,z,move:m});
-      const hue=m.hero?mint:0x90d4ee;
+      const hue=lead?accent:0x90d4ee;
       // Existing work has a subdued running light. Incoming orders get a
       // continuous channel, moving pulses and a ring on their selected lot.
       const progress=(t-m.start)/(m.end-m.start),wave=progress*path.length;
@@ -243,47 +243,48 @@ export function createTransit(scene){
       for(let i=1;i<path.path.length;i++){
         const a=path.path[i-1],b=path.path[i];
         let w=b.x-a.x,d=b.z-a.z,l=b.d-a.d;
-        const size=chosen?.42:m.hero?.26:.105;
-        if(m.hero||near){
-          stripe(dx+a.x+w/2,deck,dz+a.z+d/2,w?l:size,1,d?l:size,hue,chosen?1.65:m.hero?1:.33);
+        const size=chosen?.42:lead?.26:.105;
+        if(lead||near){
+          stripe(dx+a.x+w/2,deck,dz+a.z+d/2,w?l:size,1,d?l:size,hue,chosen?1.65:lead?1:.33);
         }
-        const step=chosen?1.12:m.hero?1.64:2.1;
+        const step=chosen?1.12:lead?1.64:2.1;
         const i0=((wave-a.d)%step+step)%step;
         for(let u=i0;u<l;u+=step){
           let qx=dx+a.x+w*u/l,qz=dz+a.z+d*u/l;
           const span=Math.min(.54,2*(l-u),2*u);
           if(span<.10)continue;
-          bead(qx,deck+.008,qz,w?span:size*.72,1,d?span:size*.72,hue,chosen?2.15:m.hero?1.38:near?.73:.51);
+          bead(qx,deck+.008,qz,w?span:size*.72,1,d?span:size*.72,hue,chosen?2.15:lead?1.38:near?.73:.51);
         }
       }
       // Open-top cassettes retain a consistent orientation across sideways
       // transfers. The same object follows both rail lifts and the tile run.
       const seed=Number.isInteger(m.sku)?Math.abs(m.sku):m.from;
-      const c=m.hero?silver:finishes[(seed>>2)%finishes.length];
+      const c=lead?silver:finishes[(seed>>2)%finishes.length];
       block(x,y+.067,z,.775,.134,.775,graphite);
-      light(x,y+.139,z,.781,.028,.781,hue,m.hero?1.94:1.07);
+      light(x,y+.139,z,.781,.028,.781,hue,lead?1.94:1.07);
       block(x,y+.166,z,.75,.044,.75,silver);
       block(x,y+.194,z,.688,.028,.688,0x253b45);
       if(near||chosen){
         for(const s of [-1,1]){
           block(x+s*.353,y+.251,z,.034,.129,.684,0x788d9a);
-          light(x+s*.353,y+.32,z,.032,.012,.596,hue,m.hero?1.82:1.15);
+          light(x+s*.353,y+.32,z,.032,.012,.596,hue,lead?1.82:1.15);
           for(const j of [-1,1])block(x+s*.311,y+.238,z+j*.318,.052,.08,.048,0xbdc8cc);
         }
         block(x,y+.091,z+.392,.206,.053,.008,0xecf6ee);
         for(let j=0;j<5;j++)block(x-.072+j*.033,y+.091,z+.399,.008+((seed>>j)&1)*.01,.044,.003,graphite);
       }
-      const kind=m.hero?({Body:0,Cover:1,Hardware:2,Kit:3}[m.branch]??0):seed%4;
+      // The CAD lab part rides as its own mesh, see own-part12.js.
+      const kind=own?-1:m.hero?({Body:0,Cover:1,Hardware:2,Kit:3}[m.branch]??0):seed%4;
       if(kind===0){
         disk(x,y+.297,z,.596,.178,.596,c);
-        disk(x,y+.400,z,.369,.048,.369,m.hero?0x9bb6c6:c);
+        disk(x,y+.400,z,.369,.048,.369,lead?0x9bb6c6:c);
         disk(x,y+.426,z,.175,.005,.175,0x0e1b26);
         if(near||chosen)for(let j=0;j<4;j++){
           disk(x+.233*Math.sin(j*TAU/4),y+.387,z+.233*Math.cos(j*TAU/4),.063,.005,.063,graphite)
         }
       }else if(kind===1){
         for(let a of [-1,1])for(let b of [-1,1]){
-          block(x+a*.154,y+.296,z+b*.154,.259,.176,.259,m.hero?0x009e95:c);
+          block(x+a*.154,y+.296,z+b*.154,.259,.176,.259,lead?0x009e95:c);
           if(near||chosen)disk(x+a*.154,y+.399,z+b*.154,.139,.03,.139,graphite);
         }
       }else if(kind===2){
@@ -291,19 +292,19 @@ export function createTransit(scene){
           block(x+i*.203,y+.29,z,.167,.164,.577,c);
           if(near||chosen)for(let s of [-1,1])disk(x+i*.203,y+.384,z+s*.163,.113,.024,.113,graphite);
         }
-      }else {
-        block(x,y+.311,z,.588,.206,.577,m.hero?0x95bcba:c);
-        block(x,y+.42,z,.594,.012,.119,m.hero?0x0a383c:0x3a4a57);
-        light(x+.137,y+.429,z+.157,.192,.013,.113,m.hero?mint:0xe6e9dc);
+      }else if(kind===3){
+        block(x,y+.311,z,.588,.206,.577,lead?0x95bcba:c);
+        block(x,y+.42,z,.594,.012,.119,lead?0x0a383c:0x3a4a57);
+        light(x+.137,y+.429,z+.157,.192,.013,.113,lead?mint:0xe6e9dc);
       }
       const pulse=.5+.5*Math.sin(3.4*t+seed);
-      glow(x,.266,z,m.hero?2.5:1.49,1,m.hero?2.5:1.49,hue,m.hero?1.26:.49);
-      if(m.hero){
-        hoop(x,.283,z,.677,1,.677,mint,1.24);
+      glow(x,.266,z,lead?2.5:1.49,1,lead?2.5:1.49,hue,lead?1.26:.49);
+      if(lead){
+        hoop(x,.283,z,.677,1,.677,accent,1.24);
         if(chosen){
           const r=.77+.38*pulse;
-          hoop(x,.284,z,r,1,r,0xbafff6,1.7);
-          glow(x,y+.439,z,1.55,1,1.55,mint,.42+.29*pulse);
+          hoop(x,.284,z,r,1,r,own?0xffe2bd:0xbafff6,1.7);
+          glow(x,y+.439,z,1.55,1,1.55,accent,.42+.29*pulse);
         }
       }
     }

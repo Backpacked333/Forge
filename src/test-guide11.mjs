@@ -1,13 +1,18 @@
 import assert from 'node:assert/strict';
-import {statSync} from 'node:fs';
+import {statSync,readdirSync} from 'node:fs';
 import {solve7} from './solver7.js';
 import {resolve10,path10} from './cycle10.js';
 import {cue11,continuation11,scripts,available11,nextCue11,segments11} from './guide11.js';
-import {recordings} from './voice-map11.js';
+import {recordings} from './voice-map12.js';
 assert.deepEqual(Object.keys(scripts).sort(),Object.keys(recordings).sort());
-for(const [key,[file,d]] of Object.entries(recordings)){
+assert.deepEqual(readdirSync('assets/voice').sort(),Object.values(recordings).map(r=>r[0]).sort());
+for(const [key,[file,d,ends]] of Object.entries(recordings)){
   assert.ok(statSync('assets/voice/'+file).size>4000&&d>1);
-  const spans=segments11(scripts[key]);
+  const spans=segments11(scripts[key],ends);
+  assert.equal(ends.length,spans.length,key);
+  for(let i=0;i<ends.length;i++)assert.ok(ends[i]>(ends[i-1]||0),key+' captions run backwards');
+  // Nobody reads faster or slower than this without a cut or a stumble.
+  const pace=scripts[key].length/d;assert.ok(pace>8&&pace<21,key+' pace '+pace.toFixed(1));
   assert.equal(spans.at(-1).end,1);
   assert.equal(spans.map(c=>c.label).join(' '),scripts[key].replace(/\s+/g,' ').trim());
 }

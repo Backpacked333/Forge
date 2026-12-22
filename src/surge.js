@@ -137,12 +137,15 @@ function calendar(){
 }
 
 
-export function buildSurge({qty=2400,useBases=true,offline=-1,delay=0}={}){
+export function buildSurge({qty=2400,useBases=true,offline=-1,delay=0,part=null}={}){
  const material=inventory(qty,useBases,delay),incoming=wristOrders(qty,material);
  const horizon=720;
  const until=Math.ceil(qty*.4)+1030+delay;
  const prior=priorOrders(until);
  let base=calendar(),adaptive=calendar(),preexisting=new Map();
+ // A part accepted in the CAD lab keeps the slots it was promised in both
+ // plans. Every other job has to find openings around it.
+ if(part)for(let cal of [base,adaptive])cal.commit(part);
  const order=(cal,j)=>{
    let h=j.hall;
    if(h===offline&&j.available>=0){
@@ -204,6 +207,6 @@ export function buildSurge({qty=2400,useBases=true,offline=-1,delay=0}={}){
  return {at:0,end,baselineEnd,moved,movedOrders,committed,allocation,events,moves,lots,material,
    horizon,delayed,maxDelay,prebooked,prebookedOrders:preexisting.size,
    staticSample:base.sample,staticEvents:base.machines.flat().sort((a,b)=>a.start-b.start),staticMoves:base.moves.sort((a,b)=>a.start-b.start),staticLots,
-   sample:adaptive.sample,qty,useBases,offline,delay}
+   sample:adaptive.sample,qty,useBases,offline,delay,part}
 }
 

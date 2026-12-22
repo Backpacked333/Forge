@@ -2,7 +2,7 @@ import {analyzeGeometry} from './geometric7.js';
 import {planChecks,evaluateChecks,inspectionEvidence,inspectionFrame} from './checks7.js';
 import {readExample} from './example7.js';
 import {readCAD} from './cad-reader.js';
-import {media,names,metals,at,mm,hall,duration,describeModel,buildJob,campus,val} from './route6.js';
+import {media,names,metals,at,mm,hall,duration,describeModel,buildJob,floorPart,campus,val} from './route6.js';
 import {formInfo} from './form-model.js';
 import {icon} from './icons.js';
 
@@ -37,7 +37,7 @@ const titles={plate:'Flat profile',complex:'Complex surface',round:'Rotary form'
 const amount=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 const upTitle=['Import CAD','Read geometry','Compare routes','Source material','Schedule cell','Instructions','Go to floor','Make part','Transfer','Inspect','Pack','Dispatch'];
 
-export function consoleUI({world,reset,fade,batch,chime}){
+export function consoleUI({world,reset,fade,batch,chime,floor}){
 
  const ui=el('px'),dlg=el('pxDialog');
  let serial=0,dirty=true,mode='';
@@ -82,7 +82,7 @@ export function consoleUI({world,reset,fade,batch,chime}){
       const options={metal:local||bundled?'al':examples[source][2],shortage:false,offline:-1};
       const result=buildJob(fresh,options);
       model?.geometry.dispose();model=fresh;cfg=options;S.example=local||bundled?-1:source;
-      job=S.job=result;selectCheck(-1);S.wire=false;S.miss=false;S.rechecked=false;S.cuts=null;
+      job=S.job=result;S.booked=false;selectCheck(-1);S.wire=false;S.miss=false;S.rechecked=false;S.cuts=null;
       step(0,false);updateFile(1,name);
    }catch(err){
       if(id!==serial)return;
@@ -91,14 +91,15 @@ export function consoleUI({world,reset,fade,batch,chime}){
       dirty=true
    }finally{if(id===serial)el('pxWait').hidden=true}
  }
- function enter(f){
+ function enter(f,keep=false){
     if(f)load(f);
+    else if(job&&keep){dirty=true;reset()}
     else if(!job&&el('pxWait').hidden)load(0);
     else if(job)step(0,false);
     return S
  }
  function change(patch){
-    cfg={...cfg,...patch};job=S.job=buildJob(model,cfg);selectCheck(S.chosen);S.p=0;S.miss=false;S.rechecked=false;S.cuts=null;
+    cfg={...cfg,...patch};job=S.job=buildJob(model,cfg);S.booked=false;selectCheck(S.chosen);S.p=0;S.miss=false;S.rechecked=false;S.cuts=null;
     dirty=true;reset();
  }
  function step(i,run=true){
@@ -107,6 +108,7 @@ export function consoleUI({world,reset,fade,batch,chime}){
     if((S.miss||S.step===9&&!S.qc.approved)&&i>9){if(S.step===9)return;i=9}
     i=Math.max(0,Math.min(i,phases.length-1));
     if(i!==S.step&&[1,4,5,6,11].includes(i))fade();
+    if(i>=4&&!job.hold)S.booked=true;
     S.feature=0;S.manual=false;S.step=i;S.phase=phases[i];S.p=0;S.playing=run&&i!==0;S.wire=false;S.map=null;S.dims=[];syncQC();dirty=true;reset()
  }
  function setProgress(r){
@@ -250,7 +252,7 @@ export function consoleUI({world,reset,fade,batch,chime}){
        facts=rows([['Job',job.id],['Time to release',duration(w.end)],['Shipment','<span id="pxShip">Loading</span>','ok']]);
        side=main('new','New part','plus');action=button('record','Build record','report','pxSoft')
     }
-    return `<div class="pxEyebrow">${tag}</div><h2 id="pxTitle">${title}</h2><p>${body}</p>${facts}<div class="pxActions">${side||sub}${action}</div>`
+    return `<div class="pxEyebrow">${tag}</div><h2 id="pxTitle">${title}</h2><p>${body}</p>${facts}<div class="pxActions">${side||sub}${action}</div>${n>=4&&!job.hold?`<div class="pxActions">${button('floor','Follow it on the production floor','cube','pxLink')}</div>`:''}`
  }
 
 
@@ -434,6 +436,7 @@ export function consoleUI({world,reset,fade,batch,chime}){
     if(k==='next')key('ArrowRight');
     if(k==='play')play();
     if(k==='batch')batch();
+    if(k==='floor'){S.playing=false;floor()}
     if(k==='gearbox')el('rescue')?.click();
     if(k==='feature'){
        if(S.step!==1)step(1,false);
@@ -516,6 +519,8 @@ export function consoleUI({world,reset,fade,batch,chime}){
    txt('pxShip',p<.46?'Loading':p<.65?'Sealed':'Shipped');
    if(n===11)txt('pxTitle',p>=.65?'Part shipped':'At the dock')
  }
- return {paint,enter,tick,key}
+ // The latest booked revision, or nothing until a hall has won the slot.
+ const order=()=>job&&S.booked?floorPart(job,S.fault==='defect'):null;
+ return {paint,enter,tick,key,order}
 
 }

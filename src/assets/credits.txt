@@ -212,3 +212,27 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 Geographic data from Natural Earth. Night lights from NASA Earth Observatory, Black Marble 2016.
+
+Factory recordings
+Cut from the FSD50K dataset (Fonseca et al., 2020), using only clips their authors released under Creative Commons Zero 1.0 (http://creativecommons.org/publicdomain/zero/1.0/). Each entry gives the Freesound author, the original title and its sound ID. The clips were trimmed, looped, filtered and leveled.
+  238310: Stationary truck.wav (370189)
+  Gaulish27: 02-motor 2-170512_1016 render 002.wav (392987)
+  JoeNovice: CardboardBoxes_03.wav (215473); CardboardBoxes_04.wav (215472)
+  RutgerMuller: Metal Object Soft Hits.aif (104364)
+  arnt: 06.wav (58522); 07.wav (58523)
+  askeseverin: Loud air condition/ventilator (372548)
+  epichero: Hand-crank Generator (slow) (155390)
+  josepharaoh99: Air Hiss (367125)
+  lagezon: cardboard_factory_machine-014.wav (232882)
+  ldezem: Belt grinder - Arboga - Brushing steel (386138); Belt grinder - Arboga - Grinding steel light (386135); Drill press - Free run (386179); Hose - Coupler remove (386182); Hose - Coupler remove repeat 4 (386185); Impact wrench - Ingersoll Rand 5040t - Start 1 (386321); Leg vise - Clang (386196); Leg vise - Slide (386195); Power hammer - Billeter Klunz 50kg - Exhaust vent end short (386356); Ratchet - Stahlwille - Tighten 1 short (386207); Ratchet - Vlc - Tighten 1 short (386204); Steel - Angle iron drop small (386214); Steel - Chain drop (386213); Steel - Combination drop short (386218)
+  mickyman5000: Compressor_Running.wav (340627); Factory_Crane_Bang.wav (340632); Factory_Crane_Roll.wav (340634); Factory_Crane_Roll_Long.wav (340633); Hand_Crane.wav (340708); Laser_Machine_Diagonal_Shift.wav (340697); Laser_Machine_Move_Away_Fast.wav (340646); Metallic_Smash.wav (340566); Metallic_Tapping.wav (340564); Pillar_Drill_Rotating_Loop.wav (340656)
+  mikemovies: Old air conditioning unit (273620)
+  pengo_au: steam_burst.wav (90143)
+  reynoldsconor: 3D Printer (258148)
+  suzenako: caja1.wav (388558); caja4.wav (388555)
+  totalcult: Train Air Brake 01.wav (388568); Train Air Brake 02.wav (388565)
+  vibe_crc: metal_clank.wav (59317)
+  wubitog: Steam/hiss (234782)
+
+Narration
+Synthetic voice generated with ElevenLabs. No person recorded these lines.

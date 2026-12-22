@@ -231,3 +231,8 @@
 .offers span:last-child{text-align:right}
 .offers .won b{background:var(--accent)}.offers .won span{color:var(--accent)}
 
+
+#pdPin{position:absolute;left:0;top:0;border:1px solid #ffb45c;border-radius:4px;padding:3px 8px;background:#2a1a08ee;color:#ffd29b;font:600 11px Plex;box-shadow:0 2px 8px #0009}
+#pdPin:hover{background:#4a2d0b}
+.pdMix.pdOwn{color:#ffc98a}.pdOwn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:24em}
+.pdMine{color:#ffc98a;font:13px Plex;margin:2px 0 10px;overflow-wrap:anywhere}

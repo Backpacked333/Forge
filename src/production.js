@@ -11,14 +11,15 @@ const times=[9,13,12,15,68,16],fmt=n=>Math.round(n).toLocaleString('en-US'),pad=
 const hall=h=>'H'+pad(h+1),station=n=>hall(Math.floor(n/18))+' · '+bays[n%18].id;
 const el=id=>document.getElementById(id),txt=(id,v)=>{let o=el(id);if(o&&o.textContent!==String(v))o.textContent=v},str=(id,v)=>el(id).innerHTML=v;
 const qtyOpts=[1200,2400,4800],ratio=(a,b)=>Math.round(100*a/b);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const clamp=(v,max=1)=>Math.min(max,Math.max(0,v));
-export function makeProductionUI({makeOne,world,icon,reset,fade,explore,audio}){
+export function makeProductionUI({makeOne,part,lab,world,icon,reset,fade,explore,audio}){
 
 
  const ui=el('productionUI'),dlg=el('logic'),prefix='pd',cache=new Map();
  let S={mode:'submit',qty:2400,useBases:true,rejected:false,delay:0,offline:-1,minute:-38,focus:-1,selected:-1,released:false,playing:true,clock:0,p:0,releaseAge:0,speed:1,auto:false,compare:false,trace:0,tracking:false,step:0};
  let dirty=true,prevDown=null,runStage=0,stageAge=0,focusKey='',mesh=null,loaded=0,once=true;
- const selected=()=>S.plan.lots[S.trace]||S.plan.lots[0];
+ const selected=()=>S.own&&S.plan.part||S.plan.lots[S.trace]||S.plan.lots[0];
  const button=(a,s,g='',cls='')=>`<button class="${cls}" data-pd="${a}">${g?icon(g):''}${s}</button>`;
  const plain=(a,g,name)=>`<button aria-label="${name}" title="${name}" data-pd="${a}">${icon(g)}</button>`;
  const segment=(opts,sel,key)=>`<div class="pdSeg">${opts.map(([v,l])=>`<button data-pd="${key}.${v}" aria-pressed="${sel===v}">${l}</button>`).join('')}</div>`;
@@ -28,7 +29,7 @@ export function makeProductionUI({makeOne,world,icon,reset,fade,explore,audio}){
  const stat=(id,desc)=>`<div><strong id="${id}">0</strong><span>${desc}</span></div>`;
  const memo=(id,s)=>`<button data-pd="${id}" class="pdMemo">${icon('info')}${s}</button>`;
  ui.innerHTML=`<div id="pdView"><span class="mono" id="pdViewName"></span>${plain('reset','reset','Reset 3D view')}${plain('about','info','About the simulation')}</div>
- <div id="pdLabels"></div><section id="pdSide"></section>
+ <div id="pdLabels"></div><button id="pdPin" data-pd="mine" hidden></button><section id="pdSide"></section>
  <div id="pdScan"><div></div><span></span></div>
  <div id="pdDeck"><div id="pdTime"><div id="pdPlayer">${plain('prev','prev','Previous phase')}<button data-pd="play" id="pdPlay"></button>${plain('next','next','Next phase')}</div><span id="pdStamp"></span>
  <input type="range" id="pdScrub" min="0" max="10000" step="1" value="0" aria-label="Phase progress"><button data-pd="speed" id="pdSpeed" aria-label="Demo speed">1×</button>
@@ -37,18 +38,20 @@ export function makeProductionUI({makeOne,world,icon,reset,fade,explore,audio}){
  <input id="pdFile" type="file" accept=".stl" hidden><div id="pdError" role="alert" hidden></div>`;
  const q=el('pdScrub');
  function retrieve(){
-    const id=[S.qty,S.useBases,S.offline,S.delay].join('|');
+    const mine=S.part,id=[S.qty,S.useBases,S.offline,S.delay,mine?mine.code+'@'+mine.ops.map(o=>o.n+'.'+o.start):''].join('|');
     if(!cache.has(id)){if(cache.size>3)cache.delete(cache.keys().next().value);cache.set(id,buildSurge(S))}
-    const a=cache.get(id);S.adapt=a;
+    const a=cache.get(id);a.part=mine;S.adapt=a;
     S.plan=S.compare?{...a,events:a.staticEvents,moves:a.staticMoves,sample:a.staticSample,lots:a.staticLots,end:a.baselineEnd,allocation:a.staticLots.reduce((v,l)=>(v[l.hall]+=l.qty,v),Array(9).fill(0))}:a;
     S.trace=Math.min(S.trace,S.plan.lots.length-1);S.score=sequence(S.plan);S.score.extra=beyond(S.plan,S.score,S.compare)
  }
  function enter(mode){
+   S.part=part();S.own=false;
+   const visit=mode==='part'&&S.part;if(mode==='part')mode='production';
    S.auto=mode==='surge';S.tracking=false;S.compare=false;S.trace=0;S.speed=1;S.released=mode==='surge';
-   retrieve();step(mode==='surge'?'production':mode,false);return S
+   retrieve();step(mode==='surge'?'production':mode,false);if(visit)trackPart();return S
  }
  function focus(h=-1,n=-1){
-    S.selected=n;S.focus=h;S.tracking=false;S.shot=null;S.leg=null;S.force=null;dirty=true;reset()
+    S.selected=n;S.focus=h;S.tracking=false;S.own=false;S.shot=null;S.leg=null;S.force=null;dirty=true;reset()
  }
  function step(mode,transition=true){
     let prev=S.mode;S.finished=false;
@@ -163,11 +166,13 @@ export function makeProductionUI({makeOne,world,icon,reset,fade,explore,audio}){
           actions=act('wide','All halls','grid')+(r.lot<0?memo('trade','Compare plans'):button('track','Follow lot','focus','pdText'))
        }
        if(S.tracking){
-          let j=selected();tag='Lot '+String(S.trace+1).padStart(3,'0')+'   /   '+hall(j.hall);
-          title='Follow 12 wrists';body='';
+          let j=selected();tag=(S.own?j.code:'Lot '+String(S.trace+1).padStart(3,'0'))+'   /   '+hall(j.hall);
+          title=S.own?'Follow your part':'Follow 12 wrists';body='';
           details=`<div id="pdLotNow"></div><div class="pdMini">${j.ops.map((e,i)=>`<button data-pd="op.${i}"><em>${clock(e.start)}</em><span>${titles[e.kind]}</span><b>${bays[e.n%18].id}</b></button>`).join('')}</div>`;
-          actions=act('wide','All halls','grid')+button('lots','Select lot','layers','pdText')
+          actions=act('wide','All halls','grid')+(S.own?button('lab','Back to CAD lab','cube','pdText'):button('lots','Select lot','layers','pdText'));
+          if(S.own)details='<div class="pdMine">'+esc(j.name)+'</div>'+details
        }
+       if(h<0&&p.part&&!S.shot)details+=`<button data-pd="mine" class="pdMix pdOwn">${icon('cube')}<span>Your part · ${esc(p.part.name)}</span>${icon('right')}</button>`;
        if(h<0)details+=`<button data-pd="mix" class="pdMix">${icon('layers')}<span id="pdMix"></span>${icon('right')}</button><div id="pdTap">Select a hall to inspect its machines</div>`;
     }
     str('pdSide',shell(tag,title,body,details,actions));
@@ -269,6 +274,7 @@ export function makeProductionUI({makeOne,world,icon,reset,fade,explore,audio}){
        head='Who waits for the rush order?';let diff=movedExample(a);
        body=`<p>Both schedules start with the same resources and material arrivals. Jobs already released keep their reservations. The adaptive plan can move future orders that have scheduling flexibility.</p>`+
         rows([['Fixed queue',clock(a.baselineEnd)],['Adaptive queue',clock(a.end),'mint'],['Rush time recovered',clock(a.baselineEnd-a.end)],['Existing batches protected',fmt(a.committed)],['Future operations moved',fmt(a.moved)+' / '+fmt(a.prebooked)],['Flexible orders finishing later',fmt(a.delayed)+' / '+fmt(a.prebookedOrders),'amber'],['Largest shift',clock(a.maxDelay),'amber']])+
+        (a.part?rows([['Your part · '+a.part.code,clock(a.part.start)+' – '+clock(a.part.end),'amber']])+'<p>The CAD lab reserved these slots first. Both plans route the rush order around them.</p>':'')+
         chart(a)+(diff?'<h3>One booking that moves</h3><p>'+diff.to.code+' · '+diff.to.branch+' · '+titles[diff.to.kind]+'</p>'+rows([['Fixed · '+station(diff.from.n),clock(diff.from.start)+' – '+clock(diff.from.end)],['Adaptive · '+station(diff.to.n),clock(diff.to.start)+' – '+clock(diff.to.end),'amber']]):'')+
         para('The limit is customer slack','This model assumes those later completions are allowed. In production each delay would need to fit an agreed delivery window. Otherwise FORGE would reserve more capacity or quote a later pickup.')+
         '<h3>Rush units by hall</h3>'+rows(a.allocation.map((qty,i)=>['Hall '+pad(i+1),fmt(qty)+' units']))+
@@ -296,9 +302,10 @@ export function makeProductionUI({makeOne,world,icon,reset,fade,explore,audio}){
  function lotList(){
     return '<div class="lotList">'+S.plan.lots.map((j,i)=>`<button data-pd="lot.${i}"><b>${j.code}</b><span>${hall(j.hall)} · ${j.source==='base'?'Preform':j.source==='blank'?'Blank':'Supplier'}</span><em>${clock(j.end)}</em>${icon('right')}</button>`).join('')+'</div>'
  }
+ function trackPart(t){S.own=true;track(S.trace,t)}
  function track(i,t){
     S.trace=i;let j=selected();S.released=true;S.shot=null;S.leg=null;S.force=null;
-    if(S.mode!=='production')step('production');
+    if(S.mode!=='production'){let own=S.own;step('production');S.own=own}
     S.minute=t??j.start;S.focus=j.hall;S.selected=-1;S.tracking=true;S.playing=true;S.releaseAge=10;S.auto=false;dirty=true;reset()
  }
  function key(k){
@@ -346,8 +353,10 @@ export function makeProductionUI({makeOne,world,icon,reset,fade,explore,audio}){
        if(S.compare===!!i)break;S.compare=!!i;retrieve();S.minute=Math.min(S.minute,S.plan.end);S.releaseAge=10;S.playing=S.minute<S.plan.end;focus();break;
      case 'offline':
        S.offline=i;S.compare=false;retrieve();S.minute=0;S.releaseAge=0;S.playing=true;focus();break;
-     case 'track':if(S.shot&&S.shot.lot>=0)return track(S.shot.lot,S.minute);return track(S.sample[S.selected]?.hero?S.sample[S.selected].lot:0);
-     case 'lot':return track(i);
+     case 'mine':return trackPart(S.released&&S.minute<S.plan.part.end?Math.max(S.minute,S.plan.part.start):undefined);
+     case 'lab':return lab();
+     case 'track':S.own=false;if(S.sample[S.selected]?.own)return trackPart(S.minute);if(S.shot&&S.shot.lot>=0)return track(S.shot.lot,S.minute);return track(S.sample[S.selected]?.hero?S.sample[S.selected].lot:0);
+     case 'lot':S.own=false;return track(i);
      case 'op':{
         let o=selected().ops[i];S.minute=o.start;S.playing=true;S.focus=Math.floor(o.n/18);S.selected=o.n;S.force=o;reset();break
      }
@@ -396,7 +405,7 @@ export function makeProductionUI({makeOne,world,icon,reset,fade,explore,audio}){
     S.leg=a?null:l;
     let n=a?.n??l?.from??-1;
     if(n!==S.selected){S.selected=n;reset()}
-    S.note=a?`${station(a.n)} · ${titles[a.kind]}`:l?`${l.branch} · ${bays[l.from%18].id} → ${bays[l.to%18].id}`:t>=j.end?'Lot released to dispatch':'Kit buffer · Waiting for a slot';
+    S.note=a?`${station(a.n)} · ${titles[a.kind]}`:l?`${l.branch} · ${bays[l.from%18].id} → ${bays[l.to%18].id}`:t>=j.end?j.held?'Held at inspection · No packing slot':S.own?'Your part is ready to ship':'Lot released to dispatch':S.own?'Buffer · Waiting for its reserved slot':'Kit buffer · Waiting for a slot';
     if(t>=j.end&&S.playing){S.playing=false;controls()}
  }
  function tick(dt){
@@ -455,6 +464,14 @@ export function makeProductionUI({makeOne,world,icon,reset,fade,explore,audio}){
       }
    }
  }
+ function pinPart(){
+    const pin=el('pdPin'),mine=S.mode==='production'&&S.released&&S.mine;
+    if(!mine||S.selected>=0&&!S.tracking||S.tracking&&!S.own){pin.hidden=true;return}
+    const [x,y,away]=world.project(mine.point);
+    if(!pin.textContent)pin.textContent='Your part';
+    pin.hidden=away||x<18||x>innerWidth-18||y<74||y>innerHeight-96;
+    pin.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-130%)`
+ }
  function mapLabels(){
     const show=S.mode==='production'&&S.settled&&!world.free&&S.selected<0&&!S.tracking;
     const pins=el('pdLabels');pins.hidden=!show;if(!show)return;
@@ -497,9 +514,9 @@ export function makeProductionUI({makeOne,world,icon,reset,fade,explore,audio}){
           const header=ui.querySelector('#pdSide h2'),title=S.p>.81?'Order shipped':S.p>.52?'Seal the truck':'Ready for pickup';
           if(header.textContent!==title)header.textContent=title
        }
-       el('pdLabels').hidden=true;return
+       el('pdLabels').hidden=el('pdPin').hidden=true;return
     }
-    mapLabels();txt('pdMix',fmt(S.variants)+' design variants');
+    mapLabels();pinPart();txt('pdMix',fmt(S.variants)+' design variants');
     let h=S.shot?-1:S.focus,cn=S.selected,one=cn>=0;
     txt('pdTotal',fmt(h<0?S.parts:S.busy[h]));txt('pdMachines',S.count+' / 162');txt('pdActive',fmt(h<0?S.hero:S.hallLoad[h]));
     if(S.tracking){
@@ -507,7 +524,7 @@ export function makeProductionUI({makeOne,world,icon,reset,fade,explore,audio}){
        let j=selected();
        ui.querySelectorAll('.pdMini button').forEach((b,i)=>{let o=j.ops[i];b.classList.toggle('is-lit',o.start<=S.minute&&o.end>S.minute);b.classList.toggle('done',o.end<=S.minute)})
     }else if(h>=0){
-       let a=S.sample[cn],msg=one?a?`${a.code} · ${a.qty} ${a.branch.toLowerCase()} units. ${clock(a.end-S.minute)} left in this operation.`:'Station ready. The next batch needs a free machine and a clear handoff.':`${S.busy[h]/12} active stations. ${S.released?fmt(S.plan.allocation[h])+' wrists assigned to this hall. ':''}Select a machine to see its batch.`;
+       let a=S.sample[cn],msg=one?a?.own?`Your part ${a.code} holds this station. ${clock(a.end-S.minute)} left in this operation.`:a?`${a.code} · ${a.qty} ${a.branch.toLowerCase()} units. ${clock(a.end-S.minute)} left in this operation.`:'Station ready. The next batch needs a free machine and a clear handoff.':`${S.busy[h]/12} active stations. ${S.released?fmt(S.plan.allocation[h])+' wrists assigned to this hall. ':''}Select a machine to see its batch.`;
        txt('pdMachine',msg)
     }else if(S.released){
        txt('pdShipped',fmt(S.shipped)+' / '+fmt(S.qty));

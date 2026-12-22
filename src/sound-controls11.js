@@ -1,6 +1,6 @@
 import {icon} from './icons.js';
 const $=id=>document.getElementById(id);
-const settings={voice:88,factory:72,captions:false};
+const settings={voice:88,factory:72,captions:false,headphones:false};
 export function controls11(actions){
   const key=$('sound');
   const place=document.createElement('div');
@@ -11,10 +11,11 @@ export function controls11(actions){
   const pop=document.createElement('section');
   pop.id='mix11';pop.hidden=true;pop.setAttribute('aria-label','Sound and narration');
   const slider=(id,name)=>'<div class="mixTrack"><button type="button" id="switch'+id+'"><i></i>'+name+'</button><output for="'+id+'Mix" id="num'+id+'"></output><input id="'+id+'Mix" type="range" min="0" max="100" step="1" value="'+settings[id]+'" aria-label="'+name+' level"></div>';
-  pop.innerHTML='<div class="mixHead"><strong>Sound &amp; narration</strong><button id="xMix" aria-label="Close audio settings">'+icon('close')+'</button></div>'+
-  '<div class="mixScene"><div class="mixStatus"><span id="now11"></span><span id="duration11"></span></div><p id="transcript11"></p><div class="mixTransport"><button id="voiceGo"></button><button id="again11">'+icon('reset')+'Replay</button><button id="cc11" aria-pressed="false" title="Show captions" aria-label="Captions">CC</button></div></div>'+
+  pop.innerHTML='<div class="mixHead"><strong>Sound &amp; narration</strong><button id="cc11" aria-pressed="false" title="Show captions" aria-label="Captions">CC</button><button id="xMix" aria-label="Close audio settings">'+icon('close')+'</button></div>'+
+  '<div class="mixScene"><div class="mixStatus"><span id="now11"></span><span id="duration11"></span></div><p id="transcript11"></p><div class="mixTransport"><button id="voiceGo"></button><button id="again11">'+icon('reset')+'Replay</button><button id="more12" title="Tell me more (D)">'+icon('info')+'Tell me more</button></div></div>'+
   slider('voice','AI narration')+slider('factory','Factory sounds')+
-  '<div class="mixHint">The guide follows your view. Above 1×, narration pauses so you can skim the process.</div>';
+  '<button type="button" id="phones12" aria-pressed="false" title="Places sounds behind and above you. Use it with headphones."><i></i>Headphones: 3D sound</button>'+
+  '<div class="mixHint">The guide follows your view and keeps going while you stay with it. Press D to hear more. Above 1×, narration pauses so you can skim the process.</div>';
   const caption=document.createElement('aside');
   caption.id='words11';caption.hidden=true;caption.setAttribute('aria-label','Narration captions');
   document.body.append(pop,caption);
@@ -35,11 +36,13 @@ export function controls11(actions){
     if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||document.querySelector('dialog[open]')||e.target.matches('input,select,textarea'))return;
     if(e.key==='c'){e.preventDefault();$('cc11').click()}
     if(e.key==='v'){e.preventDefault();$('again11').click()}
+    if(e.key==='d'){e.preventDefault();actions.more()}
   },true);
   const last={...settings};
   let enabled=false,playing=false;
   $('voiceGo').onclick=()=>actions.toggle();
   $('again11').onclick=()=>actions.replay();
+  $('more12').onclick=()=>actions.more();
   function update(){
     const m=enabled?'Mute audio':'Listen to narration and factory sounds';
     key.setAttribute('aria-label',m);key.title=m+' (M)';place.classList.toggle('heard',enabled);
@@ -51,6 +54,7 @@ export function controls11(actions){
        $('switch'+id).setAttribute('aria-pressed',String(amount>0));
        $('num'+id).textContent=amount?amount+'%':'Off'
     }
+    $('phones12').setAttribute('aria-pressed',String(settings.headphones));
     $('cc11').setAttribute('aria-pressed',String(settings.captions));
     $('cc11').title=settings.captions?'Hide captions':'Show captions'
   }
@@ -65,6 +69,7 @@ export function controls11(actions){
      $(id+'Mix').oninput=e=>level(id,Number(e.target.value));
      $('switch'+id).onclick=()=>level(id,settings[id]?0:last[id])
   }
+  $('phones12').onclick=()=>{settings.headphones=!settings.headphones;actions.adjust();update()};
   $('cc11').onclick=()=>{
      settings.captions=!settings.captions;
      if(settings.captions&&(!enabled||!settings.voice))actions.replay();
@@ -99,7 +104,8 @@ export function controls11(actions){
      line.hidden=!(settings.captions&&subtitle)
   }
   let old=null,previous='',status='',stamp='';
-  function draw(text,subtitle,state,time,talking,frame){
+  function draw(text,subtitle,state,time,talking,frame,extra=0){
+    $('more12').disabled=!extra;
     dialogAudio(frame,subtitle,text);
     if(text!==old){$('transcript11').textContent=old=text||'Choose a scene to hear the guide.'}
     if(state!==status){$('now11').textContent=status=state}

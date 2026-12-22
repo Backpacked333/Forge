@@ -357,6 +357,7 @@ const variants=new WeakMap()
 // The ID describes geometry alone. Palette, fixture orientation and current
 // production state do not inflate the count of distinct designs in a snapshot.
 export function variantFor(e,i=0){
+  if(e.own)return {id:'cad-'+e.code,shape:'own',name:'Your CAD part',color:0xffb45c}
   let seats=variants.get(e)
   if(!seats){seats=[];variants.set(e,seats)}
   if(seats[i])return seats[i]
@@ -415,6 +416,7 @@ export function createFleetParts(scene){
     for(let n=0;n<162;n++){
       let e=sample[n]
       if(!e)continue
+      if(e.own)continue
       const {sku,hero,qty,kind}=e,hi=focus===Math.floor(n/18)
       let u=T.MathUtils.clamp((t-e.start)/(e.end-e.start),0,1)
       let grow=kind==='polymer'||kind==='metal'

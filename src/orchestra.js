@@ -4,6 +4,7 @@ import {createAtlas} from './atlas.js';
 import {createFleetParts} from './fleet-parts.js';
 import {createTransit,getTransfers} from './transit.js';
 import {createDock} from './loadout.js';
+import {createOwnPart} from './own-part12.js';
 import {bays} from './dispatch.js';
 import {V,M,B,box,group,mesh,shade,canvas} from './parts.js';
 export const hallOrigin=h=>V((h%3-1)*42,0,(Math.floor(h/3)-1)*34);
@@ -14,7 +15,7 @@ export function createOrchestra(make){
 
 
  const stage=make(0x080e13),factory=make(0x050a0e),dock=make(0x17212b);
- let model,atlas,fleet,transit,shipment,custom,deckFrame,fromPos,lastFrame,lastKey='',elapsed=0,fx=[],oldTime=0;
+ let model,atlas,fleet,transit,own,shipment,custom,deckFrame,fromPos,lastFrame,lastKey='',elapsed=0,fx=[],oldTime=0;
  const ramp=T.MathUtils.smoothstep,lerp=T.MathUtils.lerp;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  stage.environmentIntensity=.84;factory.environmentIntensity=.66;dock.environmentIntensity=.75;
@@ -30,7 +31,7 @@ export function createOrchestra(make){
  const picking=new T.Raycaster();
  function warm(){
    if(atlas)return;
-   atlas=createAtlas(factory);fleet=createFleetParts(factory);transit=createTransit(factory);
+   atlas=createAtlas(factory);fleet=createFleetParts(factory);transit=createTransit(factory);own=createOwnPart(factory);
    for(let i=0;i<9;i++){
      let root=group();factory.add(root);root.position.copy(hallOrigin(i));let mat=new T.MeshBasicMaterial({color:0x18fad8,transparent:true,opacity:.6,toneMapped:false,depthWrite:false});
      for(let s of [-1,1]){
@@ -64,7 +65,8 @@ export function createOrchestra(make){
        let time=S.minute;
        S.sample.transfers=getTransfers(time,S.plan);atlas.update(time,S.sample,focus);
        fleet.update(time,S.sample,focus,selection);
-       S.carts=transit.update(time,S.plan,focus,S.tracking?S.trace:S.shot?.lot??-1)||[];
+       S.carts=transit.update(time,S.plan,focus,S.tracking?S.own?'own':S.trace:S.shot?.lot??-1)||[];
+       S.mine=own.update(time,S.sample,S.plan.part,S.carts,centerOf,t);
        let reveal=S.released&&S.releaseAge<4.4;
        scan.visible=reveal&&S.releaseAge<2.4;scan.position.set(0,3.4,lerp(-55,56,S.releaseAge/2.4));
        for(let [i,{root,mat}] of fx.entries()){

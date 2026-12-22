@@ -253,7 +253,8 @@ export function createWorld(canvas,manual){
     if(!free||!refDistance)refDistance=distance;
     auralPoint.copy(point).applyMatrix4(camera.matrixWorldInverse);
     const dist=auralPoint.length(),pan=auralPoint.x/Math.max(.01,Math.hypot(auralPoint.x,auralPoint.z));
-    return [Math.tanh(pan*2.2),dist/Math.max(.01,refDistance)+(auralPoint.z>0?.68:0)]
+    // Pan, relative distance, whether it is behind the camera, and height.
+    return [Math.tanh(pan*2.6),dist/Math.max(.01,refDistance)+(auralPoint.z>0?.42:0),auralPoint.z>0,auralPoint.y/Math.max(.01,dist)]
  }
  return {spatialAudio,frame,positions,snap,production,plant,project,reset(){free=false;control.enableDamping=false;control.update();control.enableDamping=true},setQuality(v){scale=v;resize()},get free(){return free},get small(){return small}}
 }

@@ -1,20 +1,20 @@
 import assert from 'node:assert/strict';
 import {createGauge10} from "./metrology10.js";
 import {Group,Vector3} from 'three';
-import {score11} from './score11.js';
+import {score11,MAX_VOICES} from './score11.js';
 import {solve7} from './solver7.js';
 import {resolve10,path10} from './cycle10.js';
 import {bays} from './dispatch.js';
 import {buildSurge} from './surge.js';
 
-const voices=new Set('spindle cut rail wash laser motor gear belt truck pump'.split(' '));
+const voices=new Set('spindle cut rail wash laser motor gear belt truck pump printer'.split(' '));
 const hits=new Set('lock release metal tap clamp latch hiss burst brake step thump snap tool chirp pass reject alarm'.split(' '));
 let frames=0;
 const emitted=new Set();
 function verify(mode,job,p,chapter){
   const s=score11({mode,job,progress:p,time:p*24,chapter,playing:true});
   frames++;
-  assert.ok(s.room>=0&&s.room<=1&&s.voices.length<=5);
+  assert.ok(s.room>=0&&s.room<=1&&s.voices.length<=MAX_VOICES);
   for(const a of [s.voices,s.events]){
     const isLoop=a===s.voices,ids=new Set();
     for(const obj of a){
@@ -89,6 +89,18 @@ const powder={focus:bays[4],lens:'metal',status:bays.map(()=>({mode:'running',ph
 for(const [f,active] of [[.50,true],[.80,false]]){
  const s=verify('explore',{...powder,flowTime:(f+2)*8-4*2.74},.3);
  assert.equal(s.voices.some(v=>v.id==='laser'),active);
+}
+// From above, the campus is heard from every working hall and across the whole
+// width of the view. Inside a hall, its own stations surround the listener.
+{
+ const minute=240,sample=plan.sample(minute),base={mode:'production',sample,plan,minute,clock:20,released:true};
+ const wide=verify('production',{...base,selected:-1,focus:-1},.4).voices.filter(v=>v.id.startsWith('wing'));
+ const halls=new Set(wide.map(v=>Math.round(v.point.x/42)+','+Math.round(v.point.z/34)));
+ assert.ok(halls.size>=8,'Halls heard '+halls.size);
+ assert.ok(new Set(wide.map(v=>v.kind)).size>=4);
+ assert.ok(!verify('production',{...base,selected:-1,focus:-1,offline:4},.4).voices.some(v=>v.id==='wing4'));
+ const inside=verify('production',{...base,selected:-1,focus:4},.4).voices.map(v=>v.point.x);
+ assert.ok(Math.max(...inside)-Math.min(...inside)>=24);
 }
 assert.equal([...voices].filter(v=>!emitted.has(v)).length,0);
 console.log('Mechanical score verified across',frames,'frames and',emitted.size,'sound types.');
