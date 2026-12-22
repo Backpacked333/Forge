@@ -1,6 +1,6 @@
 # FORGE World
 
-An interactive Three.js model of an autonomous factory. Follow an RX-5 housing from a design file to dispatch, inspect a failed bore measurement, or take control of the wider factory floor. The original capacity planning simulator lives in the same project.
+An interactive Three.js model of an autonomous factory. The story follows one order of 48 gearboxes from a phone call at two in the afternoon to a truck at ten that night. Every scene is a live simulation you can take over. The original capacity planning simulator lives in the same project.
 
 ## Run the downloaded copy
 
@@ -14,6 +14,7 @@ The ZIP includes a built copy, so the preview works before installing packages. 
 
 | Open | Try this |
 | --- | --- |
+| [Story](http://127.0.0.1:5173/) | Choose **Play with sound** for the full seven minutes. **How it works** explains any scene and the link beside it opens the live controls. |
 | [Order walkthrough](http://127.0.0.1:5173/#order) | Choose **Full order** to follow the RX-5 or **Trace the fault** to start at inspection. |
 | [Factory floor](http://127.0.0.1:5173/#explore) | Explore the machines and transport system. |
 | [Measurement](http://127.0.0.1:5173/#measure) | Select an individual bore reading to see how the probe took it. |
@@ -61,6 +62,8 @@ The included `.gitignore` keeps local secrets, installed packages and the prebui
 | Area | Start here |
 | --- | --- |
 | Navigation, layout and 3D rendering | [app.js](src/app.js), [index.html](src/index.html), [style.css](src/style.css), [render.js](src/render.js) |
+| Story | [story13.js](src/story13.js) holds the words, timings and scenes. [story-ui13.js](src/story-ui13.js) plays them. |
+| Shared look | [shell13.css](src/shell13.css) for every mode's type, buttons and player, [look13.js](src/look13.js) for light, shadow and lens, [grounds13.js](src/grounds13.js) for the campus outside the halls |
 | CAD import and geometry | [cad-reader.js](src/cad-reader.js), [cad-lens.js](src/cad-lens.js), [sample files](src/assets/examples/) |
 | Order walkthrough and routing | [order7.js](src/order7.js), [solver7.js](src/solver7.js), [process7.js](src/process7.js) |
 | Floor, machines and surge demand | [works.js](src/works.js), [floor-ui.js](src/floor-ui.js), [production.js](src/production.js), [surge.js](src/surge.js) |
@@ -68,7 +71,7 @@ The included `.gitignore` keeps local secrets, installed packages and the prebui
 | Shipment and dispatch | [shipment7.js](src/shipment7.js), [dispatch.js](src/dispatch.js) |
 | Narration | [guide11.js](src/guide11.js), [insight12.js](src/insight12.js), [narrator12.js](src/narrator12.js), [recordings](src/assets/voice/) |
 | Factory sound | [score11.js](src/score11.js), [sounds12.js](src/sounds12.js), [factory-audio12.js](src/factory-audio12.js), [recordings](src/assets/sound/) |
-| CAD part on the Production floor | [own-part12.js](src/own-part12.js) |
+| CAD part on the campus | [own-part12.js](src/own-part12.js) |
 | Standalone simulator | [Planning guide](planning/README.md), [planning/app.js](planning/app.js) |
 | Build, preview and tests | [src/build.mjs](src/build.mjs), [scripts/](scripts/), [browser tests](tests/browser/), [GitHub checks](.github/workflows/checks.yml) |
 

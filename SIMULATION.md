@@ -2,9 +2,19 @@
 
 See [README.md](README.md) for local setup. Run npm commands from the project root. Source paths in this guide are relative to `src/`.
 
+## Story
+
+The page opens on a story in 23 scenes and six acts. It borrows the scenes of the other modes and sets their clocks, so each picture is the running simulation and not a video. The factory clock shows order time and pauses for scenes outside the order, such as the campus and the network.
+
+Each scene has a main line, three figures and a deeper layer that explains the method and what could go wrong. Open the deeper layer to pause the story. The link beside it opens the same moment with its controls, and **Back to the story** returns to the scene you left.
+
+The figures describe the default order, with one outage on C4 and one bore 60 µm small. `node src/test-story13.mjs` compares them with the scheduler, the measurements and the campus plan. The story keeps its own words if you change the order in another mode.
+
+The tabs are Story, Order, Factory and Your part. Factory holds the main hall, the campus and the network. Your part is the CAD lab. The earlier concept tour is in the display and controls menu at the top right.
+
 ## RX-5 supplier failure
 
-Open #order or the root URL. Choose Full order for the complete RX-5 case or Trace the fault to begin at Q1. Use the chapter strip, individual operations, playback slider, arrow keys or Space. Orbit with the pointer. The order book includes assumptions, component quantities, STEP comparison, calendar, simulated readings and a JSON export.
+Open #order or the Order tab. Choose Full order for the complete RX-5 case or Trace the fault to begin at Q1. Use the chapter strip, individual operations, playback slider, arrow keys or Space. Orbit with the pointer. The order book includes assumptions, component quantities, STEP comparison, calendar, simulated readings and a JSON export.
 
 ## Inspect, repair and release
 
@@ -51,7 +61,7 @@ This is a browser-based concept simulation. It provides no manufacturing command
 
 ## Narration and spatial audio
 
-The guide has 421 recorded lines, about 66 minutes in one synthetic voice. They were generated once with ElevenLabs from scripts written for this simulator, and they ship as static files. The page never calls a speech service, needs no key and sends nothing out.
+The guide has 444 recorded lines, about 73 minutes in one synthetic voice. They were generated once with ElevenLabs from scripts written for this simulator, and they ship as static files. The page never calls a speech service, needs no key and sends nothing out.
 
 [guide11.js](src/guide11.js) picks the main line for the active view, material, machine, fault or inspection result. [insight12.js](src/insight12.js) lists deeper lines that are true in that same state. [narrator12.js](src/narrator12.js) decides what comes next:
 
@@ -68,7 +78,7 @@ Factory sounds combine 45 short recordings of real machines, tools and rooms wit
 
 ## From CAD lab to Production
 
-After the CAD lab schedules a part, Follow it on the production floor opens Production with that part among the bulk order. It keeps the hall, stations and times the CAD lab reserved, and the bulk order is planned around it. The part uses its imported mesh, enlarged for visibility, with an amber marker. A part that fails inspection stops at the inspection hold.
+After the CAD lab schedules a part, Follow it on the production floor opens the campus with that part among the bulk order. It keeps the hall, stations and times the CAD lab reserved, and the bulk order is planned around it. The part uses its imported mesh, enlarged for visibility, with an amber marker. A part that fails inspection stops at the inspection hold.
 
 ## Asset credits
 

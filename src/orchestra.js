@@ -6,6 +6,7 @@ import {createTransit,getTransfers} from './transit.js';
 import {createDock} from './loadout.js';
 import {createOwnPart} from './own-part12.js';
 import {bays} from './dispatch.js';
+import {createGrounds,dusk} from './grounds13.js';
 import {V,M,B,box,group,mesh,shade,canvas} from './parts.js';
 export const hallOrigin=h=>V((h%3-1)*42,0,(Math.floor(h/3)-1)*34);
 export function centerOf(n){
@@ -14,11 +15,11 @@ export function centerOf(n){
 export function createOrchestra(make){
 
 
- const stage=make(0x080e13),factory=make(0x050a0e),dock=make(0x17212b);
- let model,atlas,fleet,transit,own,shipment,custom,deckFrame,fromPos,lastFrame,lastKey='',elapsed=0,fx=[],oldTime=0;
+ const stage=make(0x080e13),factory=make(dusk.sky),dock=make(0x17212b);
+ let model,atlas,grounds,fleet,transit,own,shipment,custom,deckFrame,fromPos,lastFrame,lastKey='',elapsed=0,fx=[],oldTime=0;
  const ramp=T.MathUtils.smoothstep,lerp=T.MathUtils.lerp;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- stage.environmentIntensity=.84;factory.environmentIntensity=.66;dock.environmentIntensity=.75;
+ stage.environmentIntensity=.84;factory.environmentIntensity=.5;factory.userData.look={haze:.95,dark:0,tint:dusk.tint,reach:.95};dock.environmentIntensity=.75;
  const cad=group();stage.add(cad);
  const glowTex=canvas(512,512,(ctx,w,h)=>{
    let g=ctx.createRadialGradient(w*.53,h*.5,0,w*.5,h*.5,w*.55);
@@ -31,7 +32,7 @@ export function createOrchestra(make){
  const picking=new T.Raycaster();
  function warm(){
    if(atlas)return;
-   atlas=createAtlas(factory);fleet=createFleetParts(factory);transit=createTransit(factory);own=createOwnPart(factory);
+   atlas=createAtlas(factory);grounds=createGrounds(factory);fleet=createFleetParts(factory);transit=createTransit(factory);own=createOwnPart(factory);
    for(let i=0;i<9;i++){
      let root=group();factory.add(root);root.position.copy(hallOrigin(i));let mat=new T.MeshBasicMaterial({color:0x18fad8,transparent:true,opacity:.6,toneMapped:false,depthWrite:false});
      for(let s of [-1,1]){
@@ -62,7 +63,7 @@ export function createOrchestra(make){
     if(live){
        warm();
        const all=focus<0,one=selection>=0;
-       let time=S.minute;
+       let time=S.minute;grounds.update(t);
        S.sample.transfers=getTransfers(time,S.plan);atlas.update(time,S.sample,focus);
        fleet.update(time,S.sample,focus,selection);
        S.carts=transit.update(time,S.plan,focus,S.tracking?S.own?'own':S.trace:S.shot?.lot??-1)||[];

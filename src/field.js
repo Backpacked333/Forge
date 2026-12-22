@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {V,group,M,B,mesh,box,cyl,combine,canvas,plate,shade} from './parts.js';
 import {bays,tiles,transfer} from './dispatch.js';
+import {createGrounds} from './grounds13.js';
 const blue=0x09e5c1,orange=0xff8146;
 const part=new T.Object3D(),color=new T.Color();
 function batch(root,geo,mat,n){
@@ -25,7 +26,7 @@ export function plantShell(scene){
   c.strokeStyle='#394249';c.lineWidth=9;c.strokeRect(0,0,w,w);c.strokeStyle='#98acaf';c.lineWidth=1;c.strokeRect(2,2,w-4,w-4);
   for(let i=0;i<320;i++){c.fillStyle='#ffffff08';c.fillRect(Math.random()*w,Math.random()*h,1,Math.random()*130)}
  });fl.wrapS=fl.wrapT=T.RepeatWrapping;fl.repeat.set(31,26);
- const floor=mesh(scene,new T.PlaneGeometry(160,135),new T.MeshBasicMaterial({color:0x273039,map:fl}),0,-.035,0);floor.rotation.x=-Math.PI/2;
+ const floor=mesh(scene,new T.PlaneGeometry(160,135),new T.MeshStandardMaterial({color:0x8996a0,map:fl,roughness:.46,metalness:.18}),0,-.035,0);floor.rotation.x=-Math.PI/2;
  for(let b of bays){
     let {x,z}=b;
     base(x,.005,z-.46,4.86,.076,4.19,0x27333a);
@@ -69,30 +70,35 @@ export function plantShell(scene){
  for(let z of [-12.7,15.35]){
    base(0,.002,z,38,.01,.09,0xe6eced);base(0,.002,z+.18,38,.01,.11,0x0db6a3)
  }
- // Open-plan industrial perimeter. The roof fades out of the bird's-eye view.
- base.limit=base.instance.count;fill.limit=fill.instance.count;
- for(let side of [-1,1]){
-   let z=side>0?24:-20;
-   base(0,4.55,z,60,9.1,.28,0x31404b);
-   for(let j=-24;j<=25;j+=2){
-     base(j,5.8,z-side*.28,1.98,4.4,.3,0x0a1116);
-     for(let n=0;n<4;n++)fill(j,4.28+n*1.05,z-side*.46,1.89,.958,.078,n===3?0xc8d1db:0x748d9d);
-     if(j%6===0){base(j,4.3,z-side*.52,.23,8.6,.22,0x3a4751);base(j,.55,z-side*.55,.34,1.1,.36,0xf3a32b)}
+ // Each wall is its own batch, so the overhead view cuts away only the near ones.
+ const walls=[[0,-1],[0,1],[-1,0],[1,0]].map(([nx,nz])=>{
+   const g=group(),solid=rack(g,silver,700),bright=rack(g,clear,220);shell.add(g);
+   if(nz){
+     const z=nz>0?24:-20,door=nz>0?22.67:-18.93;
+     solid(0,4.55,z,50,9.1,.28,0x4a5b66);
+     for(let j=-24;j<=24;j+=2){
+       solid(j,5.8,z-nz*.28,1.98,4.4,.3,0x0a1116);solid(j,8.6,z-nz*.2,1.9,.9,.3,j%4?0x5b6d78:0x647682);
+       for(let n=0;n<4;n++)bright(j,4.28+n*1.05,z-nz*.46,1.89,.958,.078,n===3?0xa9bcc6:0x587281);
+       if(j%6===0){solid(j,4.3,z-nz*.52,.23,8.6,.22,0x3a4751);solid(j,.55,z-nz*.55,.34,1.1,.36,0xf3a32b)}
+     }
+     for(let x of [-18,-12,-6,0,6,12,18]){
+       solid(x,1.92,door,5.04,3.85,.4,0x17272d);solid(x,1.83,door-nz*.235,4.5,3.57,.15,0x7d8f9a);
+       for(let n=0;n<18;n++)solid(x,.12+n*.19,door-nz*.31,4.42,.023,.04,0x3e4b54);
+       for(let d of [-1,1])solid(x+d*2.28,.5,door-nz*.53,.15,1,.15,0xe2a331)
+     }
+     if(nz<0)for(let n=-2;n<=2;n++){
+       let logo=new T.TextureLoader().load('assets/forge.webp');logo.colorSpace=T.SRGBColorSpace;
+       mesh(g,new T.PlaneGeometry(6.71,2.26),new T.MeshBasicMaterial({map:logo,transparent:true,depthWrite:false}),n*10,5.49,-19)
+     }
+   }else{
+     solid(nx*25,4.55,2,.35,9.1,44,0x44555f);
+     for(let z=-19;z<=23;z+=2){for(let i=0;i<3;i++)bright(nx*24.72,5.96+i,z,.2,.92,1.89,i===2?0x9db4bf:0x587281);if((z+19)%6===0)solid(nx*24.6,4.3,z,.22,8.6,.26,0x3a4751)}
    }
-   base(side*25,4.55,0,.35,9.1,46,0x233039);
-   for(let z=-19;z<=23;z+=2)for(let i=0;i<3;i++)fill(side*24.72,5.96+i,z,.2,.92,1.89,0x99bcc9)
- }
- for(let x of [-18,-12,-6,0,6,12,18]){
-   for(let z of [-18.93,22.67]){
-     base(x,1.92,z,5.04,3.85,.4,0x17272d);base(x,1.83,z-Math.sign(z)*.235,4.5,3.57,.15,0x61727e);
-     for(let n=0;n<18;n++)base(x,.12+n*.19,z-Math.sign(z)*.31,4.42,.023,.04,0x2e3840);
-     for(let d of [-1,1])base(x+d*2.28,.5,z-Math.sign(z)*.53,.15,1,.15,0xe2a331)
-   }
- }
- for(let n=-2;n<=2;n++){
-    let logo=new T.TextureLoader().load('assets/forge.webp');logo.colorSpace=T.SRGBColorSpace;
-    mesh(shell,new T.PlaneGeometry(6.71,2.26),new T.MeshBasicMaterial({map:logo}),n*10,5.49,-18.69)
- }
+   return {g,nx,nz}
+ });
+ // Marked walkways and pools of light tie the machines to the building.
+ for(let x of [-22.3,22.3]){base(x,-.004,2,3.1,.02,40,0x2f6b62);for(let s of [-1,1])base(x+s*1.6,-.002,2,.12,.024,40,0xe7e3cc)}
+ for(let z of [-16.3,19.6]){base(0,-.004,z,47,.02,2.6,0x2f6b62);for(let s of [-1,1])base(0,-.002,z+s*1.35,47,.024,.12,0xe7e3cc);for(let j=-20;j<=20;j+=8)for(let k=0;k<6;k++)base(j-1.6+k*.64,.001,z,.34,.026,2.2,0xe7e3cc)}
  high(0,9.24,0,54,.15,49,0x111e25);
  for(let i=-22;i<25;i+=4){
     high(0,8.55,i,52,.18,.18,0x475964);high(0,7.15,i,53,.17,.21,0x263843);
@@ -246,6 +252,7 @@ export function plantShell(scene){
    for(let r of [border,signal,pulse,shine])r.show()
  }
 
+ let grounds;
  function update(t,camera,plan,state){
    overlay(t,state,camera);
    const scale=state.scale||0;
@@ -253,11 +260,13 @@ export function plantShell(scene){
    lid.visible=!high;shell.visible=scale<.02;
    // High-angle cutaway: hide far walls without dropping machine footings.
    if(!shell.visible){shell.visible=true}
-   for(let p of shell.children)if(!p.isInstancedMesh)p.visible=!high;
-   if(high){base.instance.count=base.limit;fill.instance.count=fill.limit}
-   else{base.instance.count=base.original;fill.instance.count=fill.original}
+   const inside=scale<.02&&camera.position.y<46;
+   for(const {g,nx,nz} of walls)g.visible=!high||inside&&camera.position.x*nx+camera.position.z*nz<14;
    // Each replicated hall represents the same validated layout, not a claim of throughput.
    campus.visible=scale>.015;
+   if(campus.visible)grounds??=createGrounds(scene);
+   if(grounds){grounds.root.visible=campus.visible;if(campus.visible)grounds.update(t)}
+   floor.visible=!campus.visible;
    if(campus.visible){traffic(t);campus.scale.y=Math.max(.004,scale)}
    if(campus.visible)halls.forEach(({hall,cars,dx,dz},i)=>{
       let f=T.MathUtils.smoothstep(scale,Math.abs(dx*dz)*.22,.85+.02*(i%6));hall.visible=f>.003;hall.scale.y=Math.max(.001,f);
@@ -304,7 +313,6 @@ export function plantShell(scene){
    }
    for(let f of [edges,pockets,dots,bands])f.show()
  }
- base.original=base.instance.count;fill.original=fill.instance.count;
  return {update}
 }
 
