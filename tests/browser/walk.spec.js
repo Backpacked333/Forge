@@ -42,7 +42,7 @@ test('playing moves the factory clock, and a closer look pauses it', async ({pag
   const bar = step(page, 'stuck').locator('i');
   await expect.poll(() => bar.evaluate(e => parseFloat(e.style.width))).toBeGreaterThan(1);
   await press(page, 'How it works');
-  await expect(page.locator('#walkText')).toContainText('The hard part');
+  await expect(page.locator('#walkText')).toContainText('What can go wrong');
   expect((await state(page)).playing).toBe(false);
   await press(page, 'Back');
   expect((await state(page)).playing).toBe(true);
@@ -68,6 +68,36 @@ test('a choice never leaks into the rest of the order', async ({page}) => {
   await expect(heading(page)).toHaveText(words('recut'));
   await press(page, 'C1');
   await expect(page.locator('#walkText dl')).toContainText('48 of 48');
+});
+
+test('the walkthrough and the simulators leave each other as they were', async ({page}) => {
+  await openWorld(page, 'walk/network');
+  await press(page, 'Change the demand');
+  await page.locator('#outage').dispatchEvent('click');
+  await expect(page.locator('#outage')).toHaveText('Restore Austin');
+  await page.getByRole('button', {name: 'Back to the walkthrough'}).click();
+  await expect(heading(page)).toHaveText(words('network'));
+  await expect(page.locator('#pins')).toContainText('350');
+  await expect(page.locator('#pins')).not.toContainText('Offline');
+  // The hundred imagined halls belong to the walkthrough only.
+  await step(page, 'beyond').dispatchEvent('click');
+  await expect(heading(page)).toHaveText(words('beyond'));
+  await expect(page.locator('#pins')).toBeEmpty();
+  await press(page, 'See the three phases');
+  await expect(page.locator('.vNav [aria-current=true]')).toHaveText('What follows');
+  await page.goto('/#network');
+  await expect(page.locator('#pins')).toContainText('Phoenix');
+});
+
+test('Escape and the cell’s own page do what a visitor expects', async ({page}) => {
+  await openWorld(page, 'walk/stuck');
+  await page.keyboard.press('Escape');
+  await expect(heading(page)).toHaveText(words('stuck'));
+  await step(page, 'cell').dispatchEvent('click');
+  await press(page, 'Stop correcting');
+  await expect(page.locator('#walkText .walkSaid')).toContainText('sizes drift');
+  await press(page, 'Plan your own night');
+  await expect(page.locator('#cellSide h2')).toHaveText('Order tonight. Parts by morning.');
 });
 
 test('the walkthrough narrates the step on screen', async ({page}) => {

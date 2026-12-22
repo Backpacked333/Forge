@@ -18,9 +18,8 @@ export function makeWalk({host}){
  const bars=[...root.querySelectorAll('.walkPart>div button')],groups=[...root.querySelectorAll('.walkPart')],text=$('walkText');
  function to(n,run=true){
   n=Math.max(0,Math.min(list.length-1,n));
-  const from=S.begun?S.n:-1;
   Object.assign(S,{n,u:0,v:0,shot:0,playing:run,begun:S.begun||run||n>0,depth:false,ended:false,pick:null,result:null});
-  S.take++;drawn='';host.enter(list[n],list[n].shots[0],from);return S
+  S.take++;drawn='';host.enter(list[n],list[n].shots[0],-1);return S
  }
  // Open the cover, or a step from a link. Nothing plays until the first press, so sound can start with it.
  function open(key=''){const n=Math.max(0,list.findIndex(b=>b.key===key));S.begun=!!key;return to(n,false)}
@@ -47,10 +46,10 @@ export function makeWalk({host}){
  }
  const facts=(rows,list)=>rows?.length?`<dl class="${list?'rows':''}">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`:'';
  function body(b){
-  if(!S.begun)return `<h1>See how it would work.</h1><p>One order goes through the factory, decision by decision. Then come three ways to start building it, and what it could become.</p>
+  if(!S.begun)return `<h1>See how it would work.</h1><p>FORGE is a plan for a factory that takes in a design and sends out a finished, measured part, with nobody standing by. Follow one order through it, then see three ways to start.</p>
    <div class="walkGo">${act('sound','Start with sound','cta','volume')}${act('play','Start silently','quiet')}</div><p class="walkSmall">About ${Math.round(total/60)} minutes. Every picture is a working simulation, and you can take over at any step.</p>`;
   const where=`<div class="walkWhere">${parts[b.part][0]}</div><h1>${b.title}</h1>`,links=(S.depth?act('more','Back','link','left'):act('more','How it works','link','info'))+act('take',b.try,'link','right');
-  if(S.depth)return where+`<div class="walkDepth"><h2>How it works</h2><p>${b.how}</p><h2>The hard part</h2><p>${b.hard}</p></div><div class="walkMore">${links}</div>`;
+  if(S.depth)return where+`<div class="walkDepth"><h2>How it works</h2><p>${b.how}</p><h2>What can go wrong</h2><p>${b.hard}</p></div><div class="walkMore">${links}</div>`;
   const r=S.result,c=b.choice;
   const said=S.pick!=null&&!r?'<p class="walkSaid">Getting the machine ready.</p>':r?`<p class="walkSaid ${r.tone}">${r.say}</p>`:b.text?`<p>${b.text}</p>`:'';
   const table=b.table?`<div class="walkTable" role="table">${[b.table.head,...b.table.rows].map((row,i)=>`<div role="row">${row.map((x,j)=>`<span role="${i&&j?'cell':'columnheader'}">${x}</span>`).join('')}</div>`).join('')}</div>`:'';
@@ -62,7 +61,7 @@ export function makeWalk({host}){
   return where+said+table+seats+jump+facts(r?r.facts:b.facts?.(truth),!r&&b.rows)+tryIt+next+`<div class="walkMore">${links}</div>`
  }
  function paint(){
-  const b=list[S.n],key=[S.n,S.begun,S.depth,S.ended,S.playing,S.pick,S.take].join();
+  const b=list[S.n],key=[S.n,S.begun,S.depth,S.ended,S.playing,S.pick,!!S.result,S.take].join();
   if(key!==drawn){
    const now=[S.n,S.begun,S.depth,S.pick,S.result?.say].join();
    if(words!==now){
@@ -87,8 +86,9 @@ export function makeWalk({host}){
   const [k,...rest]=a.split('.'),v=rest.join('.');
   if(k==='sound'){host.sound(true);to(0)}
   if(k==='play'){
+   if(!S.begun)host.sound(false);
    if(!S.begun||S.ended)to(0);
-   else if(S.pick!=null){const at=shotAt(list[S.n],S.u);Object.assign(S,{pick:null,result:null,shot:at.i,playing:true,take:S.take+1});host.enter(list[S.n],at.shot,-1)}
+   else if(S.pick!=null){const at=shotAt(list[S.n],S.u);Object.assign(S,{pick:null,result:null,shot:at.i,playing:true});host.enter(list[S.n],at.shot,-1)}
    else{S.playing=!S.playing;S.depth=false;host.reset()}
   }
   if(k==='to')to(+v);

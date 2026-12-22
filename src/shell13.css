@@ -17,7 +17,8 @@ nav button[aria-current=true]:after{display:none}
 .tools button,#close{width:40px;height:40px;border:0;background:#0c151ab8;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .tools button:hover,#close:hover{background:var(--raise);border:0}
 /* Factory switch and the way back */
-#where,#frontBack{position:fixed;z-index:4;display:none}
+#frontBack{--back:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2304231d' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5m6-7-7 7 7 7'/%3E%3C/svg%3E")}
+#where,#frontBack{position:fixed;z-index:4;display:none}#frontBack{z-index:7}
 .infactory #where{display:flex;top:calc(var(--head) + 2px);left:50%;transform:translateX(-50%);gap:2px}
 #where button{height:34px;padding:0 14px;font-size:14px;font-weight:600;color:var(--faint);border-radius:8px}
 #where button:hover{color:#fff}#where button[aria-current=true]{color:var(--accent)}
@@ -84,9 +85,11 @@ nav button[aria-current=true]:after{display:none}
 #listen11 button:hover{background:#ffffff38;color:#04231d}#listen11 #mixer11{border-left-color:#04231d33}
 #listen11.heard{background:#0c151ab8;color:var(--accent)}#listen11.heard #mixer11{border-left-color:#ffffff24}#listen11.heard button:hover{color:#fff;background:#ffffff1c}
 
+@media(max-width:1280px) and (min-width:681px){
+ #frontBack:not([hidden]){font-size:0;width:40px;padding:0;gap:0}#frontBack:before{content:var(--back);width:18px;height:18px;margin:auto}
+}
 @media(max-width:1100px) and (min-width:681px){
  nav button,nav a{padding:0 12px;font-size:14px}
- #frontBack:not([hidden]){font-size:0;width:40px;padding:0;gap:0}#frontBack:before{content:"←";font-size:18px}
 }
 @media(max-height:560px) and (min-width:681px){
 }
@@ -97,7 +100,7 @@ nav button[aria-current=true]:after{display:none}
  header{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
  header nav button,header nav a{flex:1!important;font-size:14px!important;padding:0;height:42px}header{justify-content:space-between}header .tools{gap:8px}header .tools>button{width:38px!important}
  body header #brand{width:98px!important;flex:none}body header #brand img{width:100%!important}
- #frontBack:not([hidden]){left:calc(var(--pad) + 98px);font-size:0;width:36px;padding:0;gap:0}#frontBack:before{content:"←";font-size:17px}
+ #frontBack:not([hidden]){left:calc(var(--pad) + 98px);font-size:0;width:36px;padding:0;gap:0}#frontBack:before{content:var(--back);width:18px;height:18px;margin:auto}
  .rescue:not(.clean) #sv{--foot:146px!important}
  #svBase{padding-bottom:52px;box-sizing:border-box}
  .single:not(.clean) #px{--base:166px!important}#pxBottom{padding-bottom:calc(52px + env(safe-area-inset-bottom))}

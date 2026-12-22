@@ -93,6 +93,8 @@ export function installAudio(){
  },true);
  let lastText=null,parts=[];
  function frame(f){
+    // Restarting a step of the walkthrough starts its line again.
+    if(f.story&&last?.step===f.story.key&&last.take!==f.story.take)restart=true;
     const primary=cue11(f);
     const fast=f.rate>1&&f.playing&&!f.modal;
     const time=performance.now();
@@ -114,9 +116,9 @@ export function installAudio(){
     }
     if(allow){
        if(!run){
-          run={key,primary,scene:f.scene,offset:0,duration:meta[1],paused:false,created:time,ready:time+(restart||!was?0:55)}
-       }else if(!f.modal&&was?.playing!==f.playing&&!change&&!run.done){
-          run.paused=!f.playing&&f.progress<.995;
+          run={key,primary,scene:f.scene,offset:0,duration:meta[1],paused:!!f.story&&!f.playing,created:time,ready:time+(restart||!was?0:55)}
+       }else if(!f.modal&&(was?.playing!==f.playing&&!change||f.story&&run.paused===f.playing)&&!run.done){
+          run.paused=!f.playing&&(!!f.story||f.progress<.995);
           if(run.paused)stop(run)
        }
        if(!run.loading&&time>=run.ready){
@@ -140,7 +142,7 @@ export function installAudio(){
     const subtitle=speaking||run?.paused?parts.find(c=>c.end>=pos/len)?.label||'':'';
     const state=!enabled?'Sound off':failed?'Audio unavailable':!levels.voice?'Factory only':drag?'Seeking':fast?'Fast playback':!meta?'Guide idle':run?.error?'Recording unavailable':run?.done?'Complete':run?.paused?'Paused':speaking?'Narrating':ctx?.state!=='running'?'Tap replay':'Loading';
     ui.draw(text,subtitle,state,len?stamp(pos)+' / '+stamp(len):'',speaking,f,guide.available(f));
-    last={scene:f.scene,playing:f.playing,progress:f.progress};restart=false
+    last={scene:f.scene,playing:f.playing,progress:f.progress,step:f.story?.key,take:f.story?.take};restart=false
  }
  return {get enabled(){return enabled},get active(){return enabled||!document.getElementById('mix11').hidden},
       toggle,adjust,replay,frame,show:ui.show,pace(dt){return dt*scale},visibility,chime(){}}

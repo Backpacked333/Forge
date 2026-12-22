@@ -4,7 +4,7 @@
 .walking :is(main,footer,#status,#drag,#floor,#px,#cell,#productionUI,#worldUI,#where),.clean #walk{display:none!important}
 .walking #sv{display:none!important}.walking.rescue #sv{display:block!important}.walking #sv>:not(#svLeaders){display:none!important}
 .walking #svLeaders,.walking #svLeaders button{pointer-events:none!important}
-.walking #float{bottom:128px;right:var(--pad)}.walking #float :is(#trace,#return){display:none}
+.walking #float{bottom:128px;right:var(--pad)}.walking #float #trace,.walking:not(.clean) #float #return{display:none}
 #walkText{position:fixed;z-index:2;left:var(--pad);bottom:142px;width:min(35vw,540px);max-height:calc(100dvh - var(--head) - 158px);overflow-y:auto;scrollbar-width:none;padding:4px 6px 4px 0}
 #walk.wide #walkText{width:min(56vw,860px)}
 #walkText.more{padding-bottom:26px;mask-image:linear-gradient(#000 calc(100% - 30px),transparent);-webkit-mask-image:linear-gradient(#000 calc(100% - 30px),transparent)}
@@ -78,9 +78,11 @@
 @media(max-height:700px) and (min-width:681px){
  #walkText{bottom:104px;max-height:calc(100dvh - var(--head) - 108px)}#walkText p{margin-top:9px;font-size:15px;line-height:1.45}#walkText dl,.walkTry{margin-top:12px}.walkNext{margin-top:14px;min-height:46px}.walkMore{margin-top:4px}#walkBar{bottom:14px}.walkWhere{margin-bottom:5px}
  #walk.wide #walkText h1{font-size:clamp(24px,4.6vh,32px)}.walkTable{margin-top:12px}.walkTable>div{padding:6px 16px}.walkTable span{font-size:14px;line-height:1.3}.walkJump button,.walkSeats>div{padding:12px}
+ .walkSeats,.walkJump{margin-top:12px}.walkSeats span{font-size:16px;margin-top:5px}#walkText .walkSeats p{font-size:14px;line-height:1.38;margin-top:5px}.walkGo{margin-top:14px}.walkGo :is(.cta,.quiet){height:42px}
+ #walk.wide #walkText{width:min(66vw,860px)}
 }
 @media(max-width:680px){
- .walking #shade,.walking:has(#walk.wide) #shade{background:linear-gradient(180deg,#050b0fb3,transparent 14%,transparent calc(var(--words) - 90px),#050b0fc4 calc(var(--words) - 6px),#050b0ff2 calc(var(--words) + 90px),#050b0f calc(var(--words) + 200px))!important}
+ .walking #shade,.walking:has(#walk.wide) #shade{background:linear-gradient(180deg,#050b0fb3,transparent 14%,transparent calc(var(--words) - 90px),#050b0fde calc(var(--words) - 6px),#050b0ff2 calc(var(--words) + 90px),#050b0f calc(var(--words) + 200px))!important}
  .walking :is(#pins,#svLeaders){mask-image:linear-gradient(#000 calc(var(--words) - 34px),transparent calc(var(--words) - 12px));-webkit-mask-image:linear-gradient(#000 calc(var(--words) - 34px),transparent calc(var(--words) - 12px))}
  #walkText,#walk.wide #walkText,.cover #walkText{left:var(--pad);right:var(--pad);width:auto;top:auto;transform:none;bottom:calc(148px + env(safe-area-inset-bottom));max-height:54dvh}
  #walkText h1{font-size:clamp(24px,7vw,32px)}.cover #walkText h1{font-size:clamp(42px,13vw,60px)}

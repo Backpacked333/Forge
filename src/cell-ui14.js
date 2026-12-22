@@ -54,6 +54,7 @@ export function cellUI({world,reset,fade,chime,part,choosePart}){
    loading=false
   }
   if(S.model){if(S.stage==='order'&&fitted!==S.model)fit();plan()}
+  if(awaiting&&S.run){const v=awaiting;awaiting='';watch(v,true)}
   return S
  }
  // Suggest the largest round number of parts that is ready before 08:00.
@@ -204,12 +205,18 @@ export function cellUI({world,reset,fade,chime,part,choosePart}){
  function key(k){if(k===' ')toggle();if(k==='ArrowRight')seek(S.t+15);if(k==='ArrowLeft')seek(S.t-15);if(k==='r')reset()}
  // For the guided walkthrough: get a part ready ahead of time, then look in on a
  // night that is already under way, with every mill cutting.
- let awaiting='';
- const prepare=async()=>{if(S.model||loading)return;await enter();if(awaiting){const v=awaiting;awaiting='';if(S.run)watch(v,true)}};
+ let awaiting='',kept=null;
+ const prepare=()=>{if(!S.model&&!loading)enter()};
  function watch(view,fresh){
   if(!S.run){awaiting=view;return prepare()}
+  kept??={stops,change,switches,before,S:Object.fromEntries(['stage','t','playing','pace','view','tab','ask','focus','news'].map(k=>[k,S[k]]))};
   if(fresh||S.stage!=='run'){S.stage='run';before=null;stops=[];change=null;switches=[];S.ask=false;S.pace='watch';plan();S.t=(S.run.tasks.find(k=>k.start>180)||{start:0}).start;S.focus=undefined}
   S.view=view;S.playing=true;dirty=true;reset()
  }
- return {S,enter,tick,paint,key,act,watch,prepare}
+ // Hand the cell back as it was, with any night someone had set up themselves.
+ function leave(){
+  awaiting='';if(!kept)return;
+  ({stops,change,switches,before}=kept);Object.assign(S,kept.S);kept=null;plan()
+ }
+ return {S,enter,tick,paint,key,act,watch,prepare,leave}
 }

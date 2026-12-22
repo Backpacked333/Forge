@@ -93,7 +93,7 @@ export const options=[
   first:{who:'Job shops with more requests than programmers',why:'They lose work because quotes take days. They could start without installing anything on the machine.'},
   later:{who:'Manufacturers with hundreds of machines',why:'They need every site to make a part the same way, and to show why each decision was made.',adds:'one standard plan for every site, and a log of who approved each change.'},
   build:[['Reader','Turns a 3D file into sizes and limits','software'],['Planner','Chooses sides, order, tools and grip','machining'],['Pricer','Turns the plan into a price and a date','software'],['Translator','Writes for each brand of machine','software']],
-  good:'Little money needed first. Many shops means many kinds of part.',risk:'We never see the cut. If shops don’t send results back, the system stops learning.',
+  good:'Little money needed first. Many shops means many kinds of part.',risk:'We never see the cut. Unless the shop tells us, we never learn whether the part came out right.',
   proves:'A machinist will trust a plan they didn’t make.',open:'Whether it can run with nobody there.',
   test:'Plan 100 real parts from five shops. Count how many a machinist approves without a change.',pass:'80 of 100 approved unchanged',next:'The planner goes into a cell of our own, where it can see its results.'},
  {key:'cell',name:'Cells',line:'Sell the machine that makes.',image:'day',shot:'grip',go:'Run the night',
