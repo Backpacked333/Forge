@@ -472,7 +472,8 @@ export function buildArm(makePart){
     const u=((t%34)+34)%34;
     let i=1;while(i<waypoints.length-1&&waypoints[i][0]<u)i++;
     const a=waypoints[i-1],b=waypoints[i],f=(u-a[0])/(b[0]-a[0]),w=f*f*f*(10+f*(6*f-15));
-    const value=j=>a[j]+(b[j]-a[j])*w;
+    // A caller can steer the wrist: [reach, height, yaw, axial roll, tilt, spin].
+    const value=j=>s?.pose?s.pose[j-1]:a[j]+(b[j]-a[j])*w;
     const x=value(1),y=value(2)-H;
     const beta=-Math.acos(THREE.MathUtils.clamp((x*x+y*y-A*A-B*B)/(2*A*B),-1,1));
     const alpha=Math.atan2(y,x)-Math.atan2(B*Math.sin(beta),A+B*Math.cos(beta));
@@ -485,5 +486,5 @@ export function buildArm(makePart){
     for(const refresh of looms)refresh();
   }
   update(0);
-  return {root,update,focus(){return tool.localToWorld(new THREE.Vector3(0,-.173,0))}};
+  return {root,update,tool,focus(){return tool.localToWorld(new THREE.Vector3(0,-.173,0))}};
 }

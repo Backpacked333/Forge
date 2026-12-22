@@ -20,7 +20,8 @@ export function subject12(f){
  return [f.mode,...(f.mode==='production'?[s.mode,s.selected,s.focus,s.tracking,s.own,s.tracking&&s.trace,s.compare,s.offline,s.qty]:
    f.mode==='explore'?[s.lens,s.focus?.id,s.product,s.issue,s.lots>1]:
    f.mode==='cad'?[s.phase,s.job?.id,s.job?.metal,s.job?.offline]:
-   f.mode==='order'?[s.shot?.key]:[f.chapter,x.outage])].join()
+   f.mode==='order'?[s.shot?.key]:
+   f.mode==='cell'?[s.scene,s.news,s.news&&s.run?.finish,s.correcting,s.run?.options.limit,s.scene==='order'&&s.run?.options.mills]:[f.chapter,x.outage])].join()
 }
 const GAP=750;
 export function createGuide12(){

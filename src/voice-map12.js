@@ -443,5 +443,20 @@ export const recordings={
  s_ship:["s_ship-11edcf51.mp3",17.03,[0.198,0.454,0.741,0.89,1]],
  s_campus:["s_campus-192c203e.mp3",16.89,[0.14,0.445,0.606,0.821,1]],
  s_network:["s_network-b68f5da8.mp3",16.52,[0.135,0.302,0.498,0.667,0.865,1]],
- s_learn:["s_learn-fdf66a34.mp3",19.16,[0.169,0.32,0.436,0.536,0.676,1]]
+ s_learn:["s_learn-fdf66a34.mp3",19.16,[0.169,0.32,0.436,0.536,0.676,1]],
+ cell_order:["cell_order-f8840bc0.mp3",8.1,[0.154,0.473,0.801,1]],
+ cell_people:["cell_people-35506f8e.mp3",11.45,[0.172,0.377,0.695,1]],
+ cell_limit:["cell_limit-c5a9c339.mp3",8.92,[0.326,0.602,1]],
+ cell_share:["cell_share-712c8ed3.mp3",6.62,[0.309,1]],
+ cell_night:["cell_night-9403206f.mp3",7.68,[0.238,0.659,1]],
+ cell_trip:["cell_trip-7205f916.mp3",9.58,[0.186,0.642,1]],
+ cell_cut:["cell_cut-15bfc476.mp3",7.21,[0.345,0.818,1]],
+ cell_gauge:["cell_gauge-36637f14.mp3",8.28,[0.396,0.657,1]],
+ cell_drift:["cell_drift-f258b220.mp3",11.03,[0.261,0.484,0.638,1]],
+ cell_off:["cell_off-99f5262b.mp3",8.24,[0.23,0.557,1]],
+ cell_stop:["cell_stop-e169c535.mp3",8.79,[0.136,0.538,0.763,1]],
+ cell_recut:["cell_recut-d4373f8a.mp3",8.96,[0.286,0.641,1]],
+ cell_remake:["cell_remake-00f8830f.mp3",11.37,[0.36,0.636,1]],
+ cell_tool:["cell_tool-c8a2d13d.mp3",7.58,[0.4,0.768,1]],
+ cell_done:["cell_done-6dc34d2b.mp3",10.09,[0.431,0.695,1]]
 };

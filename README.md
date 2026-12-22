@@ -16,6 +16,7 @@ The ZIP includes a built copy, so the preview works before installing packages. 
 | --- | --- |
 | [Story](http://127.0.0.1:5173/) | Choose **Play with sound** for the full seven minutes. **How it works** explains any scene and the link beside it opens the live controls. |
 | [Order walkthrough](http://127.0.0.1:5173/#order) | Choose **Full order** to follow the RX-5 or **Trace the fault** to start at inspection. |
+| [Overnight cell](http://127.0.0.1:5173/#cell) | Place an order at 17:00, start the night, then break a cutter or change the design while it runs. |
 | [Factory floor](http://127.0.0.1:5173/#explore) | Explore the machines and transport system. |
 | [Measurement](http://127.0.0.1:5173/#measure) | Select an individual bore reading to see how the probe took it. |
 | [Capacity planning](http://127.0.0.1:5173/planning/) | Run the earlier production and supplier simulation. |
@@ -67,6 +68,7 @@ The included `.gitignore` keeps local secrets, installed packages and the prebui
 | CAD import and geometry | [cad-reader.js](src/cad-reader.js), [cad-lens.js](src/cad-lens.js), [sample files](src/assets/examples/) |
 | Order walkthrough and routing | [order7.js](src/order7.js), [solver7.js](src/solver7.js), [process7.js](src/process7.js) |
 | Floor, machines and surge demand | [works.js](src/works.js), [floor-ui.js](src/floor-ui.js), [production.js](src/production.js), [surge.js](src/surge.js) |
+| Overnight cell | [cell14.js](src/cell14.js) simulates the night, [cell-world14.js](src/cell-world14.js) draws it, [cell-ui14.js](src/cell-ui14.js) holds the controls |
 | Transfer, inspection and correction | [cycle10.js](src/cycle10.js), [handoff10.js](src/handoff10.js), [metrology10.js](src/metrology10.js), [repair10.js](src/repair10.js), [reschedule10.js](src/reschedule10.js) |
 | Shipment and dispatch | [shipment7.js](src/shipment7.js), [dispatch.js](src/dispatch.js) |
 | Narration | [guide11.js](src/guide11.js), [insight12.js](src/insight12.js), [narrator12.js](src/narrator12.js), [recordings](src/assets/voice/) |
