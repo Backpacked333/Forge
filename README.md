@@ -37,8 +37,11 @@ The first install needs access to the npm registry or a populated npm cache. Edi
 | `npm run test:quick` | Check CAD reading, the manufacturing cycle and the guide. |
 | `npm test` | Run all factory and planning test scripts. |
 | `npm run test:planning` | Run the planning tests only. |
+| `npm run test:browser` | Open the built site in Chromium, check every view and walk through the order and CAD inspection. |
 | `npm run build` | Build the production site and the standalone planning page into `dist/`. |
 | `npm start` | Serve the most recent build locally. |
+
+The browser tests use the copy in `dist/`, so build first. Install their browser once with `npx playwright install chromium`. GitHub runs every test and the build on each pull request and on pushes to `main`.
 
 ## Make it your own repository
 
@@ -65,7 +68,7 @@ The included `.gitignore` keeps local secrets, installed packages and the prebui
 | Shipment and dispatch | [shipment7.js](src/shipment7.js), [dispatch.js](src/dispatch.js) |
 | Sound and existing guide | [score11.js](src/score11.js), [guide11.js](src/guide11.js), [audio assets](src/assets/voice/) |
 | Standalone simulator | [Planning guide](planning/README.md), [planning/app.js](planning/app.js) |
-| Build, preview and tests | [src/build.mjs](src/build.mjs), [scripts/](scripts/) |
+| Build, preview and tests | [src/build.mjs](src/build.mjs), [scripts/](scripts/), [browser tests](tests/browser/), [GitHub checks](.github/workflows/checks.yml) |
 
 Read [SIMULATION.md](SIMULATION.md) for controls, modeled assumptions and limitations. The browser simulates decisions and measurements. It does not control physical equipment or certify manufactured parts.
 

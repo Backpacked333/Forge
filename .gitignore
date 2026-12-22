@@ -3,6 +3,8 @@ node_modules/
 dist/
 src/public/
 coverage/
+test-results/
+playwright-report/
 *.log
 *.tsbuildinfo
 
