@@ -2,6 +2,7 @@ import * as T from 'three';
 import {dress} from '../engine/surfaces.js';
 import {mint,amber} from '../engine/forge.js';
 import {stretches,open,runs,end,cutMinutes} from '../sim/weeks.js';
+// Two things only this place draws: the lane of hours, and the ordinary shop's machines.
 // The time itself, laid on the floor: one tile for every hour, a wider joint every
 // midnight. A tile lights up when its hour has passed: mint if somebody worked on
 // the order in it, amber if nobody did. Hours nobody is at work are a little dimmer.
@@ -33,3 +34,9 @@ export function lane(run,other=null){
  const cut=runs[run].find(s=>s.key==='cut'),wide=cutMinutes/60*U,line=new T.Mesh(new T.BoxGeometry(wide,.02,W+.9),new T.MeshBasicMaterial({color:new T.Color(0xffffff).multiplyScalar(2.2)}));line.position.set((cut.start*U)+wide/2,.012,0);line.userData.shadow=false;line.visible=false;o.add(line);
  return Object.assign(o,{at:(h,out=new T.Vector3())=>out.set(h*U,0,o.position.z),line,now(h){u.uNow.value=h;line.visible=h>cut.start+cutMinutes/60;return o},other(k){u.uMix.value=k;line.scale.x=1-.5*k;return o}})
 }
+
+// A machine that belongs to somebody else: the same machine, its light and dark parts kept, painted in plain graphite.
+const two=(M,o)=>{const m=new M({vertexColors:true,...o.set});m.onBeforeCompile=s=>{s.uniforms.uDark={value:new T.Color(o.dark)};s.uniforms.uLight={value:new T.Color(o.light)};s.fragmentShader='uniform vec3 uDark,uLight;\n'+s.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=mix(uDark,uLight,smoothstep(.004,.5,dot(vColor.rgb,vec3(.2126,.7152,.0722))));')};m.customProgramCacheKey=()=>'somebody else';return m};
+export const paint=(more={})=>two(T.MeshStandardMaterial,{dark:0x202b32,light:0x586a76,set:{roughness:.5,metalness:.12,...more}});
+const body=paint(),lit=two(T.MeshBasicMaterial,{dark:0x0d1418,light:0x8a9ba5,set:{}}),plate=new T.MeshStandardMaterial({color:0x2c3941,roughness:.5,metalness:.12}),blank=new T.MeshBasicMaterial({color:0x10191e}),pane=new T.MeshStandardMaterial({color:0x596b77,transparent:true,opacity:.1,depthWrite:false});
+export function theirs(root){root.traverse(o=>{if(!o.isMesh)return;const m=o.material,vc=!!o.geometry.attributes.color;o.material=m.transparent?pane:m.isMeshBasicMaterial?(vc&&!m.map?lit:blank):vc&&!m.map?body:plate});return root}

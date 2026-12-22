@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {push,rad,rpm,run,best,start,step,readings,trip,ring,cruise,rated,R} from '../src/sim/rotor.js';
+import {push,rad,rpm,run,best,start,step,readings,trip,ring,cruise,rated,R,quick,fitting} from '../src/sim/rotor.js';
 import {ready,sooner,lost,order,turbine} from '../src/sim/facts.js';
 const near=(a,b,tol,what)=>assert.ok(Math.abs(a-b)<=tol,`${what}: ${a} should be ${b} within ${tol}`);
 // Force at rest in a 9 m/s wind, from the brief.
@@ -15,11 +15,15 @@ assert.equal(part.joined,null);near(part.top,3,.6,'part-way hangs');near(good.s.
 // The groan is heard when flat too soon and not when following.
 {const s=start();s.want=0;let worst=0;for(let i=0;i<1500;i++){step(s,.02);worst=Math.max(worst,s.stall)}assert.ok(worst>.8)}
 {const s=start();let worst=0;for(let i=0;i<1500;i++){s.want=best(rpm(s.w));step(s,.02);worst=Math.max(worst,s.stall)}assert.ok(worst<.12,'following is quiet '+worst)}
+// Left alone, the start is shown fast: short enough to watch, and it still ends at full power. In life it takes about half a minute.
+{const s=start();let t=0;for(;t<20&&s.kW<=976;t+=1/60){const n=rpm(s.w),fast=quick(n);s.want=best(n);for(let i=0;i<18;i++)step(s,fast/60/18)}assert.ok(t>4&&t<9,'start hands off takes '+t.toFixed(1)+' s');assert.ok(s.t>25&&s.t<42,'and in life '+s.t.toFixed(0)+' s');assert.equal(quick(cruise),2);assert.ok(quick(0)>8)}
 // Two readings.
 assert.equal(readings(1).apart,0);assert.equal(readings(-1.1).blade,-1.1);near(readings(3.3).apart,trip.apart,.15,'parted by the trip point');assert.ok(readings(5).blade<1.6&&readings(-5).blade>-1.6);assert.equal(readings(5,false).apart,0);
 near(ring.tooth,2.4,1e-9,'degrees a tooth');assert.equal(ring.teeth/ring.small,ring.ratio);
 near(readings(9).tilt,8,1e-9,'the small gear tips');
 // What the wait is worth.
 near(sooner,17.05,.05,'days sooner');near(lost(ready.slow-ready.fast)/1000,204.55,.1,'MWh in that time');near(lost(24)/1000,12,1e-9,'MWh a day');assert.equal(order.qty,20);
+// The climb and the fitting are the same for both, so they change nothing about the days between them, and both fit on the 20 day line.
+assert.ok(fitting>0&&ready.slow/24+fitting<20);
 near(lost(ready.slow-ready.fast)/turbine.home,19,.2,'homes for a year');
 console.log('rotor and readings: fine');

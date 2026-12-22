@@ -69,12 +69,14 @@ export async function makeGlobe(ctx,{places,reach}){
    for(let y=y0;y<=y1;y++){const lat=(y+.5)/H*180-90,w=pad/Math.max(.12,Math.cos(lat*rad)),x0=Math.floor((lo-w+180)/360*W),x1=Math.ceil((lo+w+180)/360*W);
     for(let x=x0;x<=x1;x++){const at=y*W+(x%W+W)%W;toVec([lat,(x+.5)/W*360-180],1,v);const d=Math.acos(Math.min(1,v.dot(spots[i])))/rad/span/k;if(d<best[at]){best[at]=d;cells[at]=T.DataUtils.toHalfFloat(d)}}}});was.set(sizes);field.needsUpdate=true}
  // One piece of the map drawn again, large: `wide` degrees across, with `at` in the middle.
- let drawn='';function sharpen(at,wide=16){const key=at.map(x=>x.toFixed(1)).join()+wide;if(key===drawn)return;drawn=key;if(Math.abs(at[0])>72){U.box.value.set(0,0,0,0);return}
+ let drawn='';function sharpen(at,wide=16){if(layers.length<4)return;const key=at.map(x=>x.toFixed(1)).join()+wide;if(key===drawn)return;drawn=key;if(Math.abs(at[0])>72){U.box.value.set(0,0,0,0);return}
   const f=4096/360,w=wide/Math.cos(at[0]*rad)*f,h=wide*f,cx=(at[1]+180)*f,cy=(90-at[0])*f,k=N/w,m=N/h;pen.setTransform(1,0,0,1,0,0);pen.globalCompositeOperation='source-over';pen.fillStyle='#000';pen.fillRect(0,0,N,N);pen.lineJoin=pen.lineCap='round';
   const path=(lines,close)=>{const o=new Path2D();for(const shift of [-4096,0,4096]){const X=x=>(x+shift-cx)*k+N/2,Y=y=>(y-cy)*m+N/2;for(const l of lines){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=0;i<l.length;i+=2){a=Math.min(a,l[i]);b=Math.max(b,l[i]);c=Math.min(c,l[i+1]);d=Math.max(d,l[i+1])}if(X(b)<0||X(a)>N||Y(d)<0||Y(c)>N)continue;o.moveTo(X(l[0]),Y(l[1]));for(let i=2;i<l.length;i+=2)o.lineTo(X(l[i]),Y(l[i+1]));if(close)o.closePath()}}return o};
   const p=layers.map((l,i)=>path(l,i<2));pen.fillStyle='#f00';pen.fill(p[0],'evenodd');pen.fillStyle='#000';pen.fill(p[1],'evenodd');pen.globalCompositeOperation='lighter';p.forEach((o,i)=>{pen.lineWidth=[3,2.2,1.6,1][i]*N/2048;pen.strokeStyle=`rgb(0,${[255,150,90,44][i]},0)`;pen.stroke(o)});piece.needsUpdate=true;U.box.value.set(cx/4096,1-cy/2048,w/4096,h/2048)}
  // Is there sea under this point, with nothing but sea round it?
  const small=document.createElement('canvas');small.width=720;small.height=360;const look=small.getContext('2d',{willReadFrequently:true});look.drawImage(chart.image,0,0,720,360);const bits=look.getImageData(0,0,720,360).data,wet=(la,lo)=>bits[(Math.min(359,Math.max(0,Math.floor((90-la)*2)))*720+Math.floor(((lo+180)%360+360)%360*2))*4]<60;
  const water=([la,lo])=>[[0,0],[1.5,0],[-1.5,0],[0,1.5],[0,-1.5]].every(([a,b])=>wet(la+a,lo+b));
- return {turning,fixed,U,cover,sharpen,water,dispose(){chart.dispose();lights.dispose();field.dispose();piece.dispose()}}
+ // How sure it is that this point is dry land, from 0 to 1.
+ const land=([la,lo])=>[[0,0],[.6,0],[-.6,0],[0,.8],[0,-.8]].filter(([a,b])=>!wet(la+a,lo+b)).length/5;
+ return {turning,fixed,U,cover,sharpen,water,land,dispose(){chart.dispose();lights.dispose();field.dispose();piece.dispose()}}
 }

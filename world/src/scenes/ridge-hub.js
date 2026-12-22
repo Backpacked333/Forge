@@ -63,6 +63,14 @@ export async function makeHub(L,{first='cracked'}={}){
   const screws=[[41,29],[-41,-29],[41,-29],[-41,29]].map(([x,z])=>{const o=new T.Group();mesh(g.screw,dark,o,0,.0105,0);mesh(g.stem,steel,o,0,-.008,0);o.home=V(x/1000,.0,z/1000);o.position.copy(o.home);hold.add(o);return o});
   const body=new T.Group();hold.add(body);body.add(mount(kind),rolling.clone(true));drive.rotation.z=turned.motor;star.rotation.z=turned.sensor;return {root:s,turn,drive,star,tip,hold,body,screws,motorLed:lm,sensorLed:ls,box,out:1}
  }
+ // The hub itself, seen from inside where the camera swings from one blade to the next: a cast ball with a
+ // round opening for each blade, and ribs. The side towards the nose stays open, so the ridge is still there.
+ {const R=1.5,n=132,m=30,p=[],nn=[],ix=[],ball=(i,j)=>{const a=i/n*tau,z=-1.15+1.9*j/m,q=Math.sqrt(R*R-z*z);return [Math.cos(a)*q,Math.sin(a)*q,z]},open=([x,y])=>[0,1,2].some(k=>x*Math.cos(k*tau/3)+y*Math.sin(k*tau/3)>1.04);
+  for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const v=ball(i,j);p.push(...v);nn.push(-v[0]/R,-v[1]/R,-v[2]/R);if(i<n&&j<m&&![v,ball(i+1,j),ball(i,j+1),ball(i+1,j+1)].some(open)){const a=i*(m+1)+j,b=a+m+1;ix.push(a,a+1,b,b,a+1,b+1)}}
+  const w=new T.BufferGeometry();w.setAttribute('position',new T.Float32BufferAttribute(p,3));w.setAttribute('normal',new T.Float32BufferAttribute(nn,3));w.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(p.length/3*2),2));w.setIndex(ix);
+  const cast=surface('charcoal',{color:0x3a4952,scale:1.2,rough:.55}),o=new T.Mesh(w,cast);o.userData.shadow=false;root.add(o);
+  for(const z of [-.55,-.2,.15,.5]){const q=Math.sqrt(R*R-z*z),side=Math.acos(Math.min(1,1.06/q)),arc=tau/3-2*side;if(arc>.05)for(let k=0;k<3;k++){const rib=mesh(new T.TorusGeometry(q-.01,.022,8,24,arc),white,root,0,0,z);rib.rotation.z=k*tau/3+side;rib.userData.shadow=false}}
+  for(let k=0;k<3;k++)for(const z of [-.375,-.025,.325]){const a=(k+.5)*tau/3,q=Math.sqrt(R*R-z*z)-.012,b=mesh(g.bolt,dark,root,Math.cos(a)*q,Math.sin(a)*q,z);b.rotation.set(0,Math.PI/2,0);b.rotateOnWorldAxis(V(0,0,1),a);b.scale.setScalar(1.3)}}
  const list=[first==='cracked'?first:fresh,scanned,fresh].map((k,i)=>{const s=station(k),a=i*tau/3,o=new T.Group();o.rotation.z=a;s.root.rotation.y=-Math.PI/2;s.root.position.x=plane;o.add(s.root);root.add(o);return s}),[A,B]=list;
  const hue=(led,c,k=.9)=>led.material.color.setHex(c).multiplyScalar(k);
  return Object.assign(S,{root,list,A,B,part,mats:{fresh,scanned,broken,white,graphite,steel,bright,dark},mount,hue,cracked,

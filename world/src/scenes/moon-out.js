@@ -7,7 +7,7 @@ import {toSun,toEarth} from './moon-land.js';
 // What FORGE would have on the Moon: a rover, a small mill in a drum of dry gas,
 // an arm between them and a dish that looks at the Earth. White enamel, graphite
 // and mint, like the hall. Metres, y up.
-const V=(...a)=>new T.Vector3(...a),Up=V(0,1,0),{lerp}=T.MathUtils,std=(color,metalness,roughness,o)=>new T.MeshStandardMaterial({color,metalness,roughness,...o});
+const V=(...a)=>new T.Vector3(...a),Up=V(0,1,0),std=(color,metalness,roughness,o)=>new T.MeshStandardMaterial({color,metalness,roughness,...o});
 export const roverAt=V(1.75,0,.25),face0=Math.atan2(-.68,.73),homeAt=V(-1.95,0,-2.7),armAt=V(.62,0,-.78);
 export const jammed=.62,facing=Math.atan2(toSun.x,toSun.z)-face0; // where the panel looks: stuck, and at the Sun
 export async function makeOutside(ctx,land){
@@ -59,15 +59,18 @@ export async function makeOutside(ctx,land){
  G.traverse(o=>{if(o.isMesh&&(o.material===lit||o.material===halo||o.material.isMeshBasicMaterial))o.castShadow=false;else if(o.isMesh&&o.parent!==ray&&o.receiveShadow===false&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});for(const m of far)m.traverse(o=>{o.castShadow=false});
  // The same things drawn as light only, for the moment we admit none of them is real.
  const uK={value:0},ink=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{k:uK},vertexShader:'varying vec3 vN,vP;void main(){vec4 p=modelMatrix*vec4(position,1.);vP=p.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*p;}',fragmentShader:'varying vec3 vN,vP;uniform float k;void main(){float f=1.-abs(dot(normalize(vN),normalize(cameraPosition-vP)));gl_FragColor=vec4(vec3(.12,.95,.8)*(.015+.5*pow(f,2.4))*k,1.);}'});
+ // Close to the rover the drum would only stand behind the words. There it keeps its shadow and is not drawn.
+ const blank=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}),skins=new Map();let away=false;home.traverse(o=>{if(o.isMesh)skins.set(o,o.material)});
+ const hide=on=>{if(on===away)return;away=on;for(const [o,m] of skins)o.material=on?blank:m;lamp.intensity=on?0:9};
  let ghost=null;const solid=[rover,home,arm.root,dish];
- function fadeOut(k){uK.value=k;if(k>0&&!ghost){ghost=new T.Group();for(const o of solid){o.updateMatrixWorld(true);o.traverseVisible(m=>{if(!m.isMesh||m.isInstancedMesh||m.material===glass.material||m.material.map||!m.geometry.attributes.normal)return;const c=new T.Mesh(m.geometry,ink);c.matrixAutoUpdate=false;c.matrix.copy(m.matrixWorld);c.matrixWorldNeedsUpdate=true;c.frustumCulled=false;ghost.add(c)})}G.parent.add(ghost)}if(ghost){ghost.visible=k>0;if(k<=0){ghost.removeFromParent();ghost=null}}}
+ function fadeOut(k){uK.value=k;if(k>0&&!ghost){ghost=new T.Group();for(const o of solid){o.updateMatrixWorld(true);o.traverseVisible(m=>{if(!m.isMesh||m.isInstancedMesh||m===glass||(skins.get(m)||m.material).map||!m.geometry.attributes.normal)return;const c=new T.Mesh(m.geometry,ink);c.matrixAutoUpdate=false;c.matrix.copy(m.matrixWorld);c.matrixWorldNeedsUpdate=true;c.frustumCulled=false;ghost.add(c)})}G.parent.add(ghost)}if(ghost){ghost.visible=k>0;if(k<=0){ghost.removeFromParent();ghost=null}}}
  drive(0);
  return {G,rover,mast,post,mount,ring,home,drum,mill,arm,dish,far,ray,dot,lamp,solid,drive,fadeOut,get driven(){return gone_},
   turn(a){mast.rotation.y=toLook.rotation.y=a;post.rotation.y=a},
-  aims(on){toLight.visible=on;toLook.visible=on&&Math.abs(mast.rotation.y-facing)>.02},tip:(sun,out)=>(sun?toLight:toLook).localToWorld(out.set(0,0,1.43)),// The drum steps back when the rover is what matters: words lie over it then.
-  hush(k){halo.color.set(mint).multiplyScalar(lerp(1.7,.16,k));lamp.intensity=lerp(9,2.2,k)},
+  aims(on){toLight.visible=on;toLook.visible=on&&Math.abs(mast.rotation.y-facing)>.02},tip:(sun,out)=>(sun?toLight:toLook).localToWorld(out.set(0,0,1.43)),
+  hide,glow:k=>{lamp.intensity=away?0:9*k},
   fitted(on){seatM.color.set(on?mint:amber).multiplyScalar(on?1.4:1.15)},free(on){state.color.set(on?mint:amber).multiplyScalar(on?1.4:1.15)},
   // u: how much of the way the message has gone, from the Earth to the dish.
   message(u){dot.visible=u!==null;if(u===null)return;const d=.4+6*(1-u)/(u*u+.012);dot.position.copy(from).addScaledVector(way,Math.min(880,d));dot.scale.setScalar(.07+.0062*d)},
-  dispose(){ink.dispose()}}
+  dispose(){ink.dispose();blank.dispose()}}
 }

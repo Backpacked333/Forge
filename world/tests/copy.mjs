@@ -1,6 +1,6 @@
 // What a cell is made of, and what sets the pace of copying it.
 import assert from 'node:assert/strict';
-import {rows,whole,share,crate,why,one,cutDays,cutWeeks,crateWeeks,cellsAt,cellAt,roundOf,step,full,most,doubling,settle,gone} from '../src/sim/copy.js';
+import {rows,whole,share,crate,why,one,cutDays,cutWeeks,crateWeeks,cellsAt,cellAt,roundOf,step,full,most,doubling,settle,gone,hallsIn,sites} from '../src/sim/copy.js';
 const near=(a,b,e,t)=>assert.ok(Math.abs(a-b)<=e,`${t}: ${a} is not near ${b}`),pc=(w,k)=>Math.round(share(w,k)*100);
 assert.deepEqual([whole.kg,whole.pieces,whole.cost],[22995,3395,781]);assert.equal(crate.kg,3781);
 assert.deepEqual(['kg','pieces','cost'].map(k=>pc('A',k)),[6,31,11]);assert.deepEqual(['kg','pieces','cost'].map(k=>pc('AB',k)),[84,47,41]);assert.deepEqual(['kg','pieces','cost'].map(k=>pc('C',k)),[16,53,59]);
@@ -15,6 +15,11 @@ for(const o of [{},{crate:3},{crate:1},{crate:52,cut:.5},{crate:10,cut:9.5},{cut
  for(let i=1;i<most;i++){let was=cellAt(i,0,o);for(let w=0;w<=n;w+=.05){const c=cellAt(i,w,o);for(const k of ['cut','near','unpacked'])assert.ok(c[k]>=was[k]&&c[k]>=0&&c[k]<=1,k+' only goes up');assert.ok(!(c.unpacked>0&&c.near<1),'unpacked before the crate is there');assert.ok(!c.runs||c.cut>1-1e-9&&c.unpacked>1-1e-9,'runs only when it is whole');was=c}
   const start=roundOf(i)*s;assert.equal(cellAt(i,start-.01,o).born,false);assert.equal(cellAt(i,start+.01,o).born,true)}}
 near(doubling({A:false,B:false}),1.35,.01,'years to double, buying everything');near(doubling({B:false}),1.31,.01,'making A');near(doubling(),1.16,.01,'making A and B');
+// More halls: three doublings fill the first, three more make eight of them. Money is the slower of the two.
+{const a=hallsIn(1),b=hallsIn(8);assert.equal(a.cells,8);near(a.crates,1.5,1e-9,'one hall at the pace of crates');assert.equal(b.cells,64);near(b.crates,3,1e-9,'eight halls at the pace of crates');near(b.money,7,.1,'eight halls at the pace of money');near(hallsIn(8,{crate:8}).crates,48/52,1e-9,'faster crates')}
+// The map shows six to ten halls, far apart, each with something near it that needs a part.
+{const far=(a,b)=>Math.hypot((a[1]-b[1])*Math.cos((a[0]+b[0])/2*Math.PI/180),a[0]-b[0])*111;assert.ok(sites.length>=6&&sites.length<=10);
+ sites.forEach(([at,need,what],i)=>{sites.slice(0,i).forEach(([o])=>assert.ok(far(at,o)>3000,'halls far apart: '+at+' and '+o));if(i){assert.ok(what);const d=far(at,need);assert.ok(sites.every(([o])=>far(o,need)>=d-1e-9),what+' is nearest to its own hall')}})}
 for(const r of rows){assert.ok(why[r.key],'a reason for '+r.key);assert.ok(one[r.key],'a name for one '+r.key);assert.ok(why[r.key].replace(',','').split(' ').length<=6,'about five words: '+why[r.key])}
 near(settle(0),0,1e-9,"starts at rest");near(settle(1),1,1e-9,"ends in place");assert.ok(Math.max(...Array.from({length:50},(_,i)=>settle(i/49)))<1.05,'a small overshoot');
 for(const o of [0,.3,1]){near(gone(0,o),0,1e-9,"still in place");near(gone(1,o),1,1e-9,"all the way out")}assert.ok(gone(.4,0)>gone(.4,.5),'the first off leaves first');

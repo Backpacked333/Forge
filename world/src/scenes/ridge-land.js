@@ -7,8 +7,11 @@ import {glowMap} from '../../../src/grounds13.js';
 // map: dark ground with a fine teal line for every four metres of height. Six turbines
 // stand on it in white. One unit is one metre, and the hub of the turbine that stopped
 // is the origin, facing +z, so the camera can fly from the hills straight into it.
-// A window that is not very wide gives the words a bigger share, so the picture moves over a little more.
-export const nudge=(x=0)=>[x+.2*Math.max(0,1.78-Math.max(1.45,innerWidth/innerHeight)),0],narrow=()=>Math.max(0,Math.min(1,1.45-innerWidth/innerHeight));
+// In a middling window the words take more of the width, and a row of six turbines needs a little more room than the
+// camera gives by itself. x: how far to the right a shot stands anyway.
+export const aside=(shot,eye,x=0)=>Object.defineProperty(shot,'shift',{enumerable:true,get:()=>[x+.6*Math.max(0,Math.min(.1,eye.words-.37)),0]});
+// 0 on a wide window, 1 on a tall phone: how much further back things stand there.
+export const narrow=()=>Math.max(0,Math.min(1,1.45-innerWidth/innerHeight));
 export const rad=Math.PI/180,tau=Math.PI*2,hubUp=79.3,ahead=4.5;
 const V=(...a)=>new T.Vector3(...a),{smoothstep}=T.MathUtils,at=new URL('assets/',document.baseURI).href;
 // Models packed by models/ridge_pack.py: a zipped .glb with its bytes in planes.
@@ -44,7 +47,7 @@ export async function makeRidge(ctx,{twin=null}={}){
  const sky=new T.Mesh(new T.SphereGeometry(5200,32,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 d;void main(){float h=max(0.,normalize(d).y+.03);gl_FragColor=vec4(mix(vec3(.0022,.0052,.0082),vec3(.017,.042,.055),exp(-h*6.)),1.);}'}));sky.userData.shadow=false;sky.renderOrder=-1;sc.add(sky);
 
  // Turbines ----------------------------------------------------------------------------
- const flare=glowMap(),put=(name,to,over)=>{const o=P[name].clone(true);o.traverse(q=>{if(!q.isMesh)return;const k=q.material.name.split('.')[0];q.material=over?.[k]||shell[k]||graphite});o.position.set(0,0,0);o.quaternion.identity();to.add(o);return o};
+ const flare=Object.assign(glowMap(),{userData:{once:true}}),put=(name,to,over)=>{const o=P[name].clone(true);o.traverse(q=>{if(!q.isMesh)return;const k=q.material.name.split('.')[0];q.material=over?.[k]||shell[k]||graphite});o.position.set(0,0,0);o.quaternion.identity();to.add(o);return o};
  function mill(i,[x,z],near){
   const root=new T.Group(),head=new T.Group(),rotor=new T.Group(),blades=[],y=height(x,z);root.position.set(x,y,z);sc.add(root);root.add(head);head.position.set(0,hubUp,ahead);head.add(rotor);
   put(near?'tower':'farTower',root);const body=put(near?'nacelle':'farBody',root,{shellwhite:graphite,white:graphite});body.position.y=hubUp-1.9;const hub=[put(near?'spinner':'farHub',rotor)];if(near)hub.push(Object.assign(put('hatch',rotor),{}));if(near)hub[1].position.set(0,0,2.66);
@@ -52,13 +55,14 @@ export async function makeRidge(ctx,{twin=null}={}){
   // The light that says how it is: a bulb on the roof with a halo that stays visible from afar.
   const lamp=new T.Group(),core=new T.Mesh(new T.SphereGeometry(.42,16,12),new T.MeshBasicMaterial()),halo=new T.Sprite(new T.SpriteMaterial({map:flare,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));core.userData.shadow=halo.userData.shadow=false;lamp.position.set(0,hubUp+3.6,-1.2);lamp.add(core,halo);root.add(lamp);
   const M={i,root,head,rotor,blades,body,hub,lamp,angle:i*.77,pitch:0,speed:1,power:1,glow:1,hubAt:V(x,y+hubUp,z+ahead),set(c,k=1){M.color=c;M.glow=k;core.material.color.setHex(c).multiplyScalar(2.4*k);halo.material.color.setHex(c).multiplyScalar(k);const q=new T.Color(c);glow[i].set(q.r,q.g,q.b).multiplyScalar(k);return M},pose(){rotor.rotation.z=-M.angle;for(const b of blades)b.rotation.y=-M.pitch}};
-  M.shade=(eye)=>{const d=eye.distanceTo(lamp.getWorldPosition(n));halo.scale.setScalar(Math.max(3.4,d*.026));core.scale.setScalar(Math.max(1,d/150))};M.set(i?mint:amber);M.pose();return M}
+  M.shade=(eye)=>{const d=eye.distanceTo(lamp.getWorldPosition(n));halo.scale.setScalar(Math.max(3.4,d*.026)*(M.big||1));core.scale.setScalar(Math.max(1,d/150))};M.set(i?mint:amber);M.pose();return M}
  const list=all.map((s,i)=>mill(i,s,i===0)),hero=list[0];
  // The nose of the near one turns to glass as the camera comes up to it.
  const nose=[];for(const o of [...hero.hub,hero.body])o.traverse(q=>{if(q.isMesh){q.material=q.material.clone();q.userData.solid=true;nose.push(q)}});const plain=new Map();for(const q of nose){const a=[enamel,graphite,steel].find(s=>s.name===q.material.name);q.material.onBeforeCompile=a.onBeforeCompile;q.material.customProgramCacheKey=a.customProgramCacheKey;plain.set(q,1)}
  let shown=1;const open=k=>{if(k===shown)return;shown=k;for(const q of nose){q.visible=k>.01;q.material.transparent=k<1;q.material.opacity=k;q.castShadow=k>.6}hero.lamp.visible=k>.3};
- // The one that belongs to somebody else is plain graphite, a little paler than usual so it shows at night. Only its light keeps a colour.
- if(twin){const M=list[6],q=M.lamp.children[0],m=q.material;const g=new T.MeshStandardMaterial({color:0x586974,metalness:.12,roughness:.6});M.root.traverse(o=>{if(o.isMesh)o.material=g});q.material=m;M.set(amber,0);M.root.visible=false}
+ // The one that belongs to somebody else is graphite, much paler than indoors and with a cold edge of light, so
+ // it stands out against a night sky. Only its lamp and the ring at its foot have a colour.
+ if(twin){const M=list[6],q=M.lamp.children[0],m=q.material;const g=new T.MeshStandardMaterial({color:0x8d9ca5,metalness:.12,roughness:.55});dress(g,{wear:0,tint:0,key:'theirs',flatOwn:true,lit:'{float e=1.-abs(dot(normalize(vViewPosition),normal));totalEmissiveRadiance+=vec3(.10,.13,.15)*(.35+2.2*e*e);}'});M.root.traverse(o=>{if(o.isMesh)o.material=g});q.material=m;M.big=1.5;M.set(amber,0);M.root.visible=false}
  return {...S,sc,land,list,hero,twin:list[6],enamel,graphite,steel,open,parts:P,
   // speed is turns a minute for the five that work; the first is posed by the scene.
   update(dt,speed=13.4){const eye=ctx.eye.cam.position;for(const M of list){if(M.i>0&&M.i<6)M.angle+=dt*speed*M.speed*tau/60;M.pose();M.shade(eye)}open(smoothstep(eye.length(),5.5,13));sky.position.copy(eye)}}

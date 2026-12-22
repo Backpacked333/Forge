@@ -54,6 +54,15 @@ export function cellAt(i,week,o={}){
 export const spare=400;
 export const doubling=({A=true,B=true}={})=>Math.LN2*whole.cost*(1-(A?.25*share('A','cost'):0)-(B?.4*share('B','cost'):0))/spare;
 
+// More halls, each full with eight cells. Every doubling waits for its crates, and it also has to
+// be paid for. Years until that many halls stand, once at the pace of each. Cells keep copying
+// in every hall at the same time, which is the kindest case.
+export const hallsIn=(halls,o)=>{const n=Math.log2(most*halls);return {cells:most*halls,crates:n*step(o)/52,money:n*doubling()}};
+// Where the picture puts them: the hall, a thing near it that might stand still for want of a part,
+// and what that is. Places are [latitude, longitude], spread out so that each can be seen. All of
+// them are examples. The first hall is where the lines start.
+export const sites=[[[48,9]],[[41,-88],[37,-65],'Wind farm'],[[21,77],[13,99],'Water pump'],[[11,5],[14,-19],'Port'],[[35,109],[33,132],'Shipyard'],[[-12,-55],[-28,-62],'Farm'],[[-26,25],[-8,41],'Railway'],[[-24,121],[-5,138],'Mine']];
+
 // How a piece leaves. e runs from 0 (built) to 1 (all apart). A piece waits for its
 // turn, moves along its own way out, goes a hair too far and settles.
 export const span=.3,over=.9;

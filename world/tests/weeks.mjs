@@ -23,6 +23,8 @@ assert.ok(where(1).waits&&!where(.05,'forge').waits&&where(20,'forge').waits);as
 // The mill: 20 parts at 46 minutes, the same in both runs.
 near((forge[4].end-forge[4].start)*60/cutMinutes,parts,.05);near((worked(slow[4].end)-worked(slow[4].start))*60/cutMinutes,parts,.05);
 assert.ok(where(slow[4].start+.1).cutting&&!where(slow[4].start+1).cutting);
+// What the screen says about cutting: 46 minutes is one part, all twenty are about 15 hours, and that is all the cutting there is.
+assert.equal(Math.round(cutMinutes*parts/60),15);near(stretches('slow').filter(x=>x.on&&x.from>=slow[4].start-1e-6&&x.to<=slow[4].end+1e-6).reduce((a,x)=>a+x.to-x.from,0),cutMinutes*parts/60,.05);
 // The queue: four orders ahead after two days' wait begins, fewer every day, none when the work starts.
 assert.equal(ahead(0),4);assert.equal(ahead(slow[0].start-20),1);assert.equal(ahead(slow[0].start-.01),0);assert.equal(ahead(slow[0].start+.01),0);assert.equal(ahead(slow[1].from+.01),3);assert.equal(ahead(5,'forge'),0);
 let was=9;for(let h=slow[4].from+.01;h<slow[4].start;h+=1){assert.ok(ahead(h)<=was);was=ahead(h)}

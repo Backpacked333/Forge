@@ -7,6 +7,8 @@ near(cells(),3.7,.05,'cells a person at the start');near(cells(best),13.7,.1,'af
 const [lo,hi]=range();near(lo,.25,.02,'true rate, low end');near(hi,7.2,.05,'high end');
 // The month on show is an ordinary one, and only the dull fixes pass.
 assert.equal(count(month()),8);assert.equal(count(month(best)),2);assert.ok(count(month(['arm','air','probe']))>=7);
+// A fix makes a fault rarer, not gone, so each one has to say how it can still call.
+for(const f of list)assert.ok(f.still&&f.still.length<48,f.id+' says why it still calls');
 const ids=list.map(l=>l.id);let pass=0;for(let a=0;a<8;a++)for(let b=a+1;b<8;b++)for(let c=b+1;c<8;c++)if(count(month([ids[a],ids[b],ids[c]]))<=2)pass++;assert.equal(pass,1,'one set of three passes');
 // One place in the building takes it, and only turned round.
 let ok=[0,0],lone={x:0,z:0,n:0};for(const turned of [false,true])for(let x=0;x<=hall.x;x+=.1)for(let z=0;z<=hall.z;z+=.1)if(fits(x,z,turned).ok){ok[+turned]++;assert.ok(Math.hypot(x-spot.x,z-spot.z)<1.2,`also fits at ${x.toFixed(1)}, ${z.toFixed(1)}`)}

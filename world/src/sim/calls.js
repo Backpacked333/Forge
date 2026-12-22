@@ -1,16 +1,17 @@
 // Selling the cell comes down to one number: how many nights in thirty somebody has
 // to drive in. Eight small faults, each rare. Together they are not rare at all.
-// N is nights between two events that need a person. Our own estimates.
+// N is nights between two events that need a person. Our own estimates. A fix makes its
+// fault rarer, never impossible: `still` says why it can call all the same.
 import {cellCase} from '../../../src/vision15.js';
 export const list=[
- {id:'chip',name:'Chips under the part',n:10,fix:'Air jets blow every seat clean'},
- {id:'nest',name:'Chips round the tool',n:12,fix:'A camera looks at every tool'},
- {id:'cutter',name:'Broken cutter',n:15,fix:'A spare twin for every cutter'},
- {id:'drop',name:'Dropped part',n:40,fix:'Fingers that feel the weight they hold'},
- {id:'gate',name:'Gate switch',n:60,fix:'A switch that checks twice'},
- {id:'air',name:'Air supply',n:200,fix:'A tank that holds an hour of air'},
- {id:'probe',name:'Probe battery',n:365,fix:'A battery that warns early'},
- {id:'arm',name:'Robot arm',n:1000,fix:'A better robot arm'}];
+ {id:'chip',name:'Chips under the part',n:10,fix:'Air jets blow every seat clean',still:'a chip the air jets missed'},
+ {id:'nest',name:'Chips round the tool',n:12,fix:'A camera looks at every tool',still:'chips the camera missed'},
+ {id:'cutter',name:'Broken cutter',n:15,fix:'A spare twin for every cutter',still:'the cutter broke, and so did its twin'},
+ {id:'drop',name:'Dropped part',n:40,fix:'Fingers that feel the weight they hold',still:'it slipped, and the fingers felt it too late'},
+ {id:'gate',name:'Gate switch',n:60,fix:'A switch that checks twice',still:'both checks of the gate failed'},
+ {id:'air',name:'Air supply',n:200,fix:'A tank that holds an hour of air',still:'the air was off for over an hour'},
+ {id:'probe',name:'Probe battery',n:365,fix:'A battery that warns early',still:'the battery died without a warning'},
+ {id:'arm',name:'Robot arm',n:1000,fix:'A better robot arm',still:'the better arm stopped too'}];
 export const nights=30,rarer=10,pass=2,best=['chip','nest','cutter'];
 export const chance=(fixed=[],hard=1)=>list.map(f=>(f.id==='cutter'?hard:1)/(f.n*(fixed.includes(f.id)?rarer:1)));
 export const clean=(fixed=[],hard=1)=>chance(fixed,hard).reduce((p,c)=>p*(1-c),1);

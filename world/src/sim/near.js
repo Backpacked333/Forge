@@ -1,17 +1,18 @@
-import {slow,part} from './facts.js';
+import {part,ready} from './facts.js';
+import {spent,stretches,where} from './weeks.js';
 // Make it near: who gets a part to a stopped machine first, and why.
 // Lengths in km, times in hours, places as [latitude, longitude].
 const R=6371.0088,rad=Math.PI/180;
 export const apart=(a,b)=>{const p=(b[0]-a[0])*rad,l=(b[1]-a[1])*rad,h=Math.sin(p/2)**2+Math.cos(a[0]*rad)*Math.cos(b[0]*rad)*Math.sin(l/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(h)))};
 
-// One part of a design that is already proven: four hours for a free machine, one
-// to set up, one and a half to cut it slowly, one and a half to check and pack.
-// An assumption.
-export const make=8;
-// The ordinary shop's wait, from the same steps as every other page, in calendar hours.
-export const wait=slow.days*7/5*24;
-// Most of that wait the order lies still, between one person and the next.
-export const still=wait*slow.waiting/slow.days;
+// One part of a design that was approved before: four hours for a free machine, one to
+// set up, one and a half to cut it slowly, one and a half to check and pack. An assumption.
+export const job={queue:4,setup:1,cut:1.5,check:1.5},make=job.queue+job.setup+job.cut+job.check;
+// Where that work stands after h hours, when all of it takes `all`.
+export const stage=(h,all=make)=>{const x=h/all*make;return x<job.queue-1e-9?'queue':x<make-job.check-1e-9?'cut':x<make-1e-9?'check':'done'};
+// The ordinary shop's wait is the one from every other page, in calendar hours. For most of
+// it nobody touches the order: `parts` says when somebody does, and `now` what it waits for.
+export const wait=ready.slow,still=spent(wait).off,parts=stretches(),now=h=>{const w=where(h);return {key:w.step?.key,waits:w.waits,done:w.done}};
 // Door to door by air: 36 h to collect and send, 36 h for customs and delivery, the
 // flight at 850 km/h with a tenth more for the way round, 12 h if it changes planes.
 export const fly=d=>72+d*1.1/850+(d>2000?12:0);
@@ -53,18 +54,19 @@ export function sail(from,to,shutOff=[]){const D={},P={},Q=new Set(Object.keys(s
 export const ports={azores:[37.7,-25.7],suva:[-18.1,178.4],mauritius:[-20.2,57.5],guam:[13.4,144.7],tahiti:[-17.5,-149.6],stanley:[-51.7,-57.9],iceland:[64.1,-21.9],colombo:[6.9,79.8],...Object.fromEntries('SHA HKG SIN PSD RTM TYO LAX SEA HON PAN COL HOU NYC CPT DUR DKR LOS REC SSZ BUE VAP CLL PER MEL SYD BNE AKL BOM DXB'.split(' ').map(k=>[k,sea[k]]))},pace=27.2;
 export const port=pin=>{const list=Object.values(ports);return nearest(pin,list.length,list)};
 
-// The race. n places are open. kind is 'ship' at sea; day is the day of the year.
-export function race(pin,n=1,{kind='',day=172,from=maker,here=false}={}){
+// The race. n places are open. kind is 'ship' at sea; day is the day of the year. A fresh
+// design has no recipe yet, so ours takes as long as it does on every other page.
+export function race(pin,n=1,{kind='',day=172,from=maker,here=false,fresh=false}={}){
  const ship=kind==='ship',at=ship?port(pin):null,end=ship?at.at:pin,open=planes(pin,day),far=apart(from,pin);
  const old={wait,leg:ship?Math.max(fly(apart(from,end)),at.km/pace-wait):open?fly(far):Infinity,km:far};old.total=old.wait+old.leg;
  if(here)return {old,file:{km:0,at:pin,i:-1,make,leg:0,by:'here',total:make,ms:fileMs(far),end}};
- const near=nearest(end,n),leg=open?move(near.km):Infinity,by=near.km<=byRoad?'road':'air',total=ship?Math.max(make+leg,at.km/pace):make+leg;
- return {old,file:{...near,make,leg,by,total,ms:fileMs(far),end,sail:ship?at.km/pace:0}}
+ const near=nearest(end,n),work=fresh?ready.fast:make,leg=open?move(near.km):Infinity,by=near.km<=byRoad?'road':'air',total=ship?Math.max(work+leg,at.km/pace):work+leg;
+ return {old,file:{...near,make:work,leg,by,total,ms:fileMs(far),end,sail:ship?at.km/pace:0}}
 }
 // What part of the ordinary wait is making, not moving.
 export const making=km=>wait/(wait+fly(km));
 export const sayTime=h=>h===Infinity?'not before November':h<1.5?'1 hour':h<36?`${Math.round(h)} hours`:`${Math.round(h/24)} days`;
 // Goes at one design before a season of 90 days is over, five days to try each one.
 export const tries=(days,season=90,test=5)=>Math.floor(season/(days+test));
-// The proof that travels back: one seat, measured in the shop that cut it. An example.
-export const proof={want:part.seat,got:42.011};
+// The proof that travels back: one hole, measured in the shop that cut it. An example.
+export const proof={want:part.seat,aim:part.aim,got:42.011};

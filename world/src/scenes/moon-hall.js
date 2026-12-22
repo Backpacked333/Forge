@@ -10,7 +10,7 @@ import * as sim from '../sim/moon.js';
 // where every message is a light. Then the end of the walk: one part in the middle and
 // three lit places round it for the people who would make it real. Metres.
 const V=(...a)=>new T.Vector3(...a),{clamp}=T.MathUtils,tau=Math.PI*2;
-export const seatAt={robotics:V(-4.1,0,-.2),machining:V(0,0,-3),software:V(4.1,0,-.2)};
+export const seatAt={robotics:V(-3.45,0,.1),machining:V(0,0,-3),software:V(3.3,0,.1)};
 export async function makeHall(ctx,view){
  const [map,{parts:P}]=await Promise.all([picture('moon-earth.webp'),model('part.glb')]);
  const S=stage(ctx,{grid:1,fade:34,fog:.011,sun:2.7,env:1.25,floor:0x1c2a33}),sc=S.scene,control=new T.Group(),team=new T.Group();sc.add(control,team);
@@ -41,10 +41,14 @@ export async function makeHall(ctx,view){
   const ring=pad(1.15,1.15,{r:.575,line:.075,fill:.75});ring.position.set(0,0,1.5);g.add(ring);const beam=new T.Mesh(new T.CylinderGeometry(.56,.56,1.7,64,1,true).translate(0,.85,0),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{k:{value:1}},vertexShader:'varying float h;void main(){h=position.y/1.7;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float h;uniform float k;void main(){gl_FragColor=vec4(vec3(.1,.8,.66)*.34*pow(1.-h,1.7)*k,1.);}'}));beam.position.copy(ring.position);g.add(beam);spots[k]={g,ring,beam,k:.6};
   const a=ring.getWorldPosition(V()),b=V(0,0,2.5),d=b.clone().sub(a);d.setLength(1);const A=a.addScaledVector(d,.62).setY(.02),B=b.addScaledVector(d,-.92).setY(.02);ways[k]=track([B,A],{width:.07,rest:0x3a4c56,bright:1.6});team.add(ways[k])}
  live.arm=machine('arm');put('robotics',live.arm.root,-.55,-.75);live.cart=machine('cart');put('robotics',live.cart.root,1.25,-.5);live.mill=machine('cnc');live.mill.root.scale.setScalar(.92);put('machining',live.mill.root,0,-.7);live.desk=desk();live.desk.scale.setScalar(1.35);put('software',live.desk,0,-.7);
+ // The arm is thin and stands nearest the words, so it gets a lamp of its own.
+ const lamp=new T.SpotLight(0xf6faff,0,0,.3,.9,0);lamp.position.set(-1.2,5.5,8);lamp.target.position.set(-3.9,1.1,-.6);sc.add(lamp,lamp.target);
  team.visible=false;
  const p3=V(),hit=[knob,collar];
  return {S,scene:sc,control,team,console:con,knob,hit,earth:E,moon:Mo,spots,plinth,part:V(0,2,2.5),
   show(k){control.visible=k==='control';team.visible=k==='team'},
+  // One place at a time: what belongs to the others would only stand behind the words. The arm keeps the mill it serves.
+  only(k){plinth.visible=!k;for(const n in spots){spots[n].g.visible=!k||n===k||k==='robotics'&&n==='machining';ways[n].visible=!k||n===k}},
   // Where a point of the mill's picture (0 to 1, from the lower left) hangs in the room.
   onScreen(u,v,out=V()){return out.set((u-.5)*6.4,(v-.5)*3.6,.08).add(screen.position).multiplyScalar(.88).add(big.position)},
   at(u,out=V()){return out.lerpVectors(E,Mo,u)},
@@ -54,6 +58,7 @@ export async function makeHall(ctx,view){
   order(u,news=false){const v=u!==null;stop.material=news?bad:good;halo.material.color.set(news?amber:mint);stop.visible=halo.visible=v;line.done(v&&!news?clamp(u,0,1):0);if(!v)return;stop.position.lerpVectors(E,Mo,clamp(news?1-u:u,0,1));halo.position.copy(stop.position)},
   update(dt,t,{pressed,alone,places=0,look=null}={}){
    push+=((pressed?1:0)-push)*Math.min(1,dt*22);knob.position.y=.14-.045*push;on+=((alone?1:0)-on)*Math.min(1,dt*7);cap.emissiveIntensity=(.42+.14*Math.sin(t*3.2))*(1-on*.9);cap.color.setHex(on>.5?0x5c6a72:0xf08a2c);cap.emissive.setHex(on>.5?0x222c32:0xff7a10);autoM.color.set(0x35dfc0).multiplyScalar(.1+1.7*on);wStop.material.color.setScalar(1-.6*on);wAuto.material.color.setScalar(.55+.6*on);earth.rotation.y=t*.08;halo.lookAt(ctx.eye.cam.position);halo.rotateX(Math.PI/2);
+   lamp.intensity=team.visible?look?1.2:3.2:0;
    if(team.visible){hold.rotation.y=.55*Math.sin(t*.6);live.arm.update(t*.7,{});live.mill.update(t,{phase:(t*.04)%1,mode:'running'});live.desk.draw(t);let i=0;for(const k in spots){const s=spots[k],open=clamp(places*1.6-.25*i++,0,1),want=look?look===k?.8:.25:.85+.15*Math.sin(t*2-i);s.k+=(want-s.k)*Math.min(1,dt*4);s.ring.set(mint,Math.min(1,s.k)*open);s.beam.material.uniforms.k.value=s.k*open;ways[k].done(clamp(places*1.5-.2*i,0,1));zones[k].set(look===k?mint:0xcfdde2,look===k?.9:.35)}}
    S.tick()},
   hero:()=>p3.set(0,1.2,2.5),dispose(){}}

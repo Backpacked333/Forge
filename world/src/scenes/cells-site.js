@@ -1,6 +1,7 @@
 import * as T from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {box,cyl,combine} from '../../../src/parts.js';
-import {pad,words,amber} from '../engine/forge.js';
+import {pad,words,mint,amber} from '../engine/forge.js';
 import {hall} from '../sim/calls.js';
 // The customer's building, cut open at two metres the way a plan is drawn. All of it is
 // plain graphite, and any one thing in it can light up when our cell is in its way.
@@ -31,4 +32,11 @@ export function buildSite(){
  const tag=r=>r.why==='busy'?r.at.what:r.why==='column'?'column'+hall.columns.findIndex(([x,z])=>Math.abs(x-(r.at.x0+r.at.x1)/2)<.1&&Math.abs(z-(r.at.z0+r.at.z1)/2)<.1):r.why;
  return {root,things,tag,at:id=>{const t=things[id];return t?.at?new T.Vector3(t.at[0]+off[0],t.at[1],t.at[2]+off[1]):null},
   update(dt,hot){for(const id in things){const t=things[id];t.heat=T.MathUtils.damp(t.heat,id===hot?1:0,9,dt);for(const k in t.m)t.m[k].emissiveIntensity=t.heat*(k==='dark'?.12:.62)}exit.material.color.setHex(hot==='fire'?amber:0xffffff);dock.material.color.setHex(hot==='dock'?amber:0xffffff)}}
+}
+// The month, laid out on the floor in front of the cell in the same two rows as the panel.
+// A quiet night lights up mint, and one when somebody had to come is amber.
+export function buildNights(n=30,cols=15,front=4.95,pitch=.9){
+ const root=new T.Group(),I=(g,m)=>{const o=new T.InstancedMesh(g,m,n);o.frustumCulled=false;o.userData.shadow=false;root.add(o);return o},base=I(new RoundedBoxGeometry(.82,.07,.82,2,.03).translate(0,.035,0),new T.MeshStandardMaterial({color:0x2b3b45,roughness:.5,metalness:.3})),top=I(new RoundedBoxGeometry(.7,.05,.7,2,.02).translate(0,.075,0),new T.MeshBasicMaterial());
+ const at=(i,y=0)=>new T.Vector3((i%cols-(cols-1)/2)*pitch,y,front+Math.floor(i/cols)*pitch),rest=new T.Color(0x33454f),next=new T.Color(0x8ba3ad),quiet=new T.Color(mint).multiplyScalar(.95),call=new T.Color(amber).multiplyScalar(1.5),c=new T.Color(),M=new T.Matrix4(),k=new Float32Array(n);
+ return {root,at,update(dt,month,upto,now){for(let i=0;i<n;i++){const on=i<upto||i===now&&month?.[i];k[i]=T.MathUtils.damp(k[i],on?1:0,on?11:30,dt);c.copy(i===now?next:rest).lerp(month?.[i]?call:quiet,k[i]);base.setMatrixAt(i,M.makeTranslation(at(i)));top.setMatrixAt(i,M.makeTranslation(at(i,.2*Math.sin(Math.PI*k[i])+.04*k[i])));top.setColorAt(i,c)}for(const o of [base,top])o.instanceMatrix.needsUpdate=true;top.instanceColor.needsUpdate=true}}
 }

@@ -3,10 +3,10 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {shotOf} from '../engine/camera.js';
 import {surface} from '../engine/surfaces.js';
 import {model} from '../engine/load.js';
-import {stage,pad,words,pool,own,bulb,mint,amber} from '../engine/forge.js';
+import {stage,pad,words,pool,bulb,mint,amber} from '../engine/forge.js';
 import {machine,still} from '../engine/plant.js';
 import {canvas} from '../../../src/parts.js';
-import {lane,U} from './weeks-lane.js';
+import {lane,U,theirs,paint} from './weeks-lane.js';
 import {runs,end,where,open,dayOf,spent,ahead,counted,cutMinutes,parts,steps} from '../sim/weeks.js';
 import {say as clock} from '../sim/facts.js';
 
@@ -16,28 +16,39 @@ import {say as clock} from '../sim/facts.js';
 // nobody to wait for. Every hour comes from sim/weeks.js.
 const {clamp,lerp}=T.MathUtils,V=(...a)=>new T.Vector3(...a),ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},X=h=>h*U,END=end.slow,LAST=end.forge;
 const Z={slow:0,forge:-2.15},cutAt=runs.slow[4].start,one=cutMinutes/60,all=spent(END),night=spent(LAST,'forge'),lost=dayOf(END)-dayOf(end.faster);
-const how={2:'Two more days',1.5:'A day and a half',.5:'Half a day'},until=['someone prices it.','someone plans the cuts.','someone decides how to hold it.','someone programs the mill.','the mill is free.','someone measures it.','the van comes.'];
-const waiting=['Waiting for a price','Waiting for a plan','Waiting for a grip','Waiting for a program','Waiting for the mill','Waiting to be measured','Waiting for the van'],doing=['Being priced','Being planned','Choosing the grip','Being programmed','The mill is on it','Being measured','Into the van'];
-const hoursOf=n=>`${n} hour${n===1?'':'s'}`;
+// What is said at each stop. Three desks share a line, and the hint says which it is.
+const long={2:'Two days',1.5:'A day and a half'},wait=i=>long[runs.slow[i].waitDays],hoursOf=n=>n===.5?'half an hour':`${n} hour${n===1?'':'s'}`,work=i=>hoursOf(steps[i].work),allCut=`About ${Math.round(cutMinutes*parts/60)} hours`;
+const desk='Three more desks, three more queues.',stops=[
+ [`${wait(0)} until someone prices it.`,`Other orders came first. Pricing this one takes ${work(0)}.`],
+ [desk,`${wait(1)} in line, for ${work(1)} of planning the cuts.`],[desk,`${wait(2)} in line, for ${work(2)} of deciding how to hold it.`],[desk,`${wait(3)} in line, for ${work(3)} of programming the mill.`],
+ [`${wait(4).replace(' ',' more ')} until the mill is free.`,'It is busy with other people\'s parts.'],
+ [`${wait(5)} until someone measures it.`,`Measuring takes ${work(5)}. Then half a day until the van comes.`]];stops.push(stops[5]);
+// Hands off, time runs from stop to stop: how many seconds each piece takes, and the hour it ends at.
+const film=(from,...legs)=>{let t=0,h=from;return legs.map(([s,to])=>({t0:t,t1:t+=s,h0:h,h1:h=to}))},cutEnd=run=>runs[run][4].start+one,q=runs.slow,f=runs.forge;
+const legs={slow:film(0,[4.5,0],[2.7,q[0].start],[1.9,q[0].end],[2.1,q[1].start],[2,q[1].end],[2.4,q[2].start],[1.8,q[2].end],[2.2,q[3].start],[1.9,q[3].end],[2.7,q[4].start-3],[1.6,q[4].start],[2.4,cutEnd('slow')],[2.8,q[4].end],[2.1,q[5].start],[1.7,q[5].end],[1,q[6].start],[.9,END]),
+ race:film(0,[2.6,0],...f.slice(0,4).map(s=>[.75,s.end]),[1,cutEnd('forge')],[1.9,f[4].end],[.7,f[5].end],[2.4,f[6].start],[.8,LAST]),end:film(LAST,[3.4,LAST],[5,END])};
+const hourAt=(l,t)=>{const s=l.find(s=>t<s.t1)||l.at(-1);return lerp(s.h0,s.h1,ease((t-s.t0)/(s.t1-s.t0)))},timeAt=(l,h)=>{const s=l.find(s=>s.h1>s.h0&&h<s.h1);if(!s)return l.at(-1).t1;let a=0,b=1;for(let i=0;i<24;i++){const m=(a+b)/2;lerp(s.h0,s.h1,ease(m))<h?a=m:b=m}return lerp(s.t0,s.t1,a)};
+const waiting=['Waiting for a price','Waiting for a plan','Waiting for a grip','Waiting for a program','Waiting for the mill','Waiting to be measured','Waiting for the van'],doing=['Being priced','Being planned','Choosing the grip','Being programmed',`The other ${parts-1}, by day only`,'Being measured','Into the van'];
 
 export async function make(ctx){
- const S=stage(ctx,{grid:1,fade:46,fog:.0065,sun:2.5,env:1.15}),sc=S.scene,D=ctx.sound,part=(await model('part.glb')).parts,tall=()=>ctx.eye.cam.aspect<.9;
- S.ground.position.x=0;
+ const S=stage(ctx,{grid:1,fade:46,fog:.0065,sun:3.4,env:1.25,floor:0x15212a,from:[2.5,6,5]}),sc=S.scene,D=ctx.sound,part=(await model('part.glb')).parts,tall=()=>ctx.eye.cam.aspect<.9;
+ // A dark, dull floor, so every machine stands out from it, and a strong light from behind for their edges.
+ S.ground.position.x=0;S.ground.material.envMap=sc.environment;S.ground.material.envMapIntensity=.42;S.ground.material.roughness=1;S.rim.intensity=ctx.small?1.2:2.2;S.rim.position.set(-4,5,-6);
  // The two lanes, and the days written beside them.
  const slow=lane('slow','faster'),quick=lane('forge');quick.position.z=Z.forge;sc.add(slow,quick);
  {const names=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((n,i)=>words(n,{h:.46,color:i>4?'#4c5f68':'#8fa5ad'}));for(let d=0;d<=dayOf(END);d++){const w=names[d%7].clone();w.position.set(X(Math.max(0,d*24-8))+.12+names[d%7].userData.wide/2,.012,1.3);sc.add(w)}
   ['First week','Second week','Third week'].forEach((n,i)=>{const w=words(n,{h:1.2,color:'#8297a0'});w.position.set(X(Math.max(0,i*168-8))+.1+w.userData.wide/2,.012,2.4);sc.add(w)})}
  // The ordinary shop. Each station stands where its work happened on the lane.
- const grey=new T.MeshStandardMaterial({color:0x5b6b75,metalness:.15,roughness:.55}),dark=new T.MeshStandardMaterial({color:0x33414a,metalness:.12,roughness:.62}),geo=new RoundedBoxGeometry(.92,.34,.72,2,.03),shop=[];
+ const grey=new T.MeshStandardMaterial({color:0x5f707b,metalness:.15,roughness:.5}),dark=new T.MeshStandardMaterial({color:0x50616c,metalness:.12,roughness:.5}),black=new T.MeshStandardMaterial({color:0x1b252b,metalness:.2,roughness:.45}),geo=new RoundedBoxGeometry(.92,.34,.72,2,.03),shop=[];
  const box=(g,m,x,y,z,w,h,d)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o);return o};
- const person=(g,x,z,turn)=>{const p=machine('person',x,z,turn),m=new T.MeshStandardMaterial({color:0x647783,metalness:.12,roughness:.55,transparent:true});own(p.root,false);p.root.traverse(o=>{if(!o.isMesh)return;if(o.userData.mine.isShaderMaterial){o.material=o.userData.mine;o.scale.setScalar(0)}else o.material=m});g.add(p.root);return Object.assign(p,{m,on:0,turn,face:turn})};
- const desk=(g,x,z)=>{const d=new T.Group(),lit=new T.MeshBasicMaterial({color:0x101a20});d.position.set(x,0,z);d.rotation.y=.1;g.add(d);box(d,dark,-.95,.42,0,.08,.84,.8);box(d,dark,.95,.42,0,.08,.84,.8);box(d,dark,0,.87,0,2.1,.07,.9);box(d,dark,.25,1.42,-.18,1.2,.78,.06);const s=new T.Mesh(new T.PlaneGeometry(1.1,.68),lit);s.position.set(.25,1.42,-.145);d.add(s);return lit};
+ const person=(g,x,z,turn)=>{const p=machine('person',x,z,turn),m=paint({transparent:true});p.root.traverse(o=>{if(!o.isMesh)return;if(o.material.isShaderMaterial)o.scale.setScalar(0);else o.material=m});g.add(p.root);return Object.assign(p,{m,on:0,turn,face:turn})};
+ const desk=(g,x,z)=>{const d=new T.Group(),lit=new T.MeshBasicMaterial({color:0x101a20});d.position.set(x,0,z);d.rotation.y=.1;g.add(d);box(d,dark,-.95,.42,0,.08,.84,.8);box(d,dark,.95,.42,0,.08,.84,.8);box(d,dark,0,.87,0,2.1,.07,.9);box(d,black,.25,1.42,-.18,1.2,.78,.06);const s=new T.Mesh(new T.PlaneGeometry(1.1,.68),lit);s.position.set(.25,1.42,-.145);d.add(s);return lit};
  const mill=machine('cnc'),table=machine('inspect'),van=machine('ship');
  runs.slow.forEach((s,i)=>{
-  const g=new T.Group(),q={g,i,s,queue:[],folk:null,screen:null,x:X(s.key==='cut'?s.start+one/2:(s.start+s.end)/2)};sc.add(g);
-  if(s.key==='cut'){g.add(own(still(mill,0,-3.35),false));q.folk=person(g,2.95,-1.75,-2.4)}
-  else if(s.key==='check'){g.add(own(still(table,0,-3.35),false));q.folk=person(g,-1.2,-1.35,Math.PI)}
-  else if(s.key==='ship'){q.x=X(END)+3.1;g.add(own(still(van,0,-1.6,-.35),false))}
+  const g=new T.Group(),q={g,i,s,queue:[],folk:null,screen:null,x:X(s.key==='cut'?s.start+one/2:lerp(s.start,s.end,.7))};sc.add(g);
+  if(s.key==='cut'){g.add(theirs(mill.root));mill.root.position.z=-3.35;q.folk=person(g,2.95,-1.75,-2.4)}
+  else if(s.key==='check'){g.add(theirs(still(table,0,-3.35)));q.folk=person(g,-1.2,-1.35,Math.PI)}
+  else if(s.key==='ship'){q.x=X(END)+3.1;g.add(theirs(still(van,0,-1.6,-.35)))}
   else{q.screen=desk(g,.3,-2.75);q.folk=person(g,.25,-1.85,Math.PI-.15)}
   // Other people's orders, in front of ours.
   for(let k=0;k<ahead(s.from+1e-3);k++){const o=new T.Mesh(geo,grey);o.position.set(-1.5-k*1.12,.19,-1.5);g.add(o);q.queue.push(o)}
@@ -55,20 +66,25 @@ export async function make(ctx){
  const lamp=new T.PointLight(0xeaf6ff,0,9,1.6);sc.add(lamp);
 
  D.loop('plantR',{gain:.03,rate:.9});const millSound=D.loop('cut2',{gain:0,rate:.8});
- const st={h:0,mode:'slow',t:0,run:true,held:false,view:'near',v:0,mix:0,faster:false,said:'',half:false,lift:0,day:0,clock:0,back:0};
+ const st={h:0,mode:'slow',t:0,at:0,run:true,held:false,view:'near',mix:0,faster:false,said:'',over:false,lift:0,day:0,clock:0,back:0};
  // Where to stand. The near one goes along with the order.
- const near=shotOf([0,0,0],[0,0,0],34,{shift:[.02,0],up:.31,tall:.35}),wide={far:shotOf([119.5,16.5,18],[63,1.4,-3],29.3,{shift:[.02,.069],up:.16,tall:.4}),whole:shotOf([-25.6,31.8,31.6],[25.3,0,-7.9],40,{shift:[.02,.018],up:.16,tall:.5}),both:shotOf([-5.6,8.8,16.4],[3.2,1,-1.6],33,{shift:[innerWidth<1100&&innerWidth>innerHeight?.115:.07,0],up:.16,tall:.5})},high={far:shotOf([140,24,25.2],[66.5,1.4,-2.1],39,{up:.31,tall:.01}),whole:shotOf([-34.6,13.6,8],[22,0,-5.8],42,{up:.32,tall:.01}),both:shotOf([13.9,6.3,22.5],[1.9,.8,-3.1],29.7,{up:.29,tall:.01})},shots={near,get whole(){return (tall()?high:wide)[st.mode==='race'||st.mode==='end'?'whole':'far']},get both(){return (tall()?high:wide).both}};
+ const near=shotOf([0,0,0],[0,0,0],34,{shift:[.02,0],up:.31,tall:.35}),wide={far:shotOf([119.5,16.5,18],[63,1.4,-3],29.3,{shift:[.02,.069],up:.16,tall:.4}),whole:shotOf([-25.6,31.8,31.6],[25.3,0,-7.9],41.5,{shift:[.04,.018],up:.16,tall:.5}),both:shotOf([-5.6,8.8,16.4],[3.2,1,-1.6],33,{shift:[.07,0],up:.16,tall:.5})},high={far:shotOf([140,24,25.2],[66.5,1.4,-2.1],39,{up:.31,tall:.01}),whole:shotOf([-34.6,13.6,8],[22,0,-5.8],42,{up:.35,tall:.01}),both:shotOf([13.4,6.8,24.6],[2.7,.8,-3],30.5,{up:.29,tall:.01})},shots={near,get whole(){return (tall()?high:wide)[st.mode==='race'||st.mode==='end'?'whole':'far']},get both(){return (tall()?high:wide).both}};
  const place=()=>{const x=X(st.h),k=st.back;near.eye.set(x-4.6-1.6*k,4.5+.9*k,8.6+1.6*k);near.at.set(x+1.7-2*k,.75+.5*k,-1.2)};place();
- const tell=(k,a,b)=>{if(st.said!==k){st.said=k;ctx.say(a,b)}};
+ const tell=(k,a,b)=>{if(st.said!==k){st.said=k;ctx.say(a,b)}},told={
+  truth:()=>tell('truth',`Cut for ${cutMinutes} minutes. Ready in three weeks.`,`In those ${Math.round(END)} hours, someone worked on it for ${Math.round(all.on)}.`),
+  end(){const b=st.h>=END-.01?'The other order is ready on Friday, week 3.':st.h<runs.slow[0].start?'The other order is still waiting for a price.':'The other order goes from one queue to the next.';tell('end',`${Math.round(LAST)} hours. Same mill, same speed.`,b);if(st.hint!==b)ctx.hint(st.hint=b)}};
  const look=(v,s=2.4)=>{st.view=v;ctx.eye.go(shots[v],s);ctx.eye.limit(v==='whole'?{x:.3,y:.2,zoom:.3}:{x:.45,y:.2,zoom:.35})};
  const mode=m=>{st.mode=m;st.t=0};
  const ready=run=>{const c=clock(end[run]);return run==='forge'?`${c.day}, ${c.clock}`:`${c.day}, week ${c.week+1}`};
- function start(){Object.assign(st,{h:0,run:true,v:0,faster:false,said:'',half:false,lift:0});mode('slow');F.visible=quick.visible=again.g.visible=false;place();look('near',0)}
- function race(){if(st.mode==='race'||st.mode==='end')return;Object.assign(st,{h:0,run:true,v:0,faster:false,lift:0});mode('race');F.visible=quick.visible=again.g.visible=true;look('both',ctx.still?0:3);tell('race','Again, and nobody waits.','The software decides at once. The mill works through the night.')}
- function faster(on=!st.faster){st.faster=on;if(st.mode==='slow'){st.h=END;mode('truth')}else if(st.mode==='race')mode('end');st.h=END;if(on){st.t=0;tell('faster','A mill twice as fast saves one day.'.replace('one day',lost===1?'one day':lost+' days'),'The cutting was never the slow part.')}else st.said='';if(st.view!=='whole')look('whole')}
- // How fast the clock runs: quickly through the waiting, slowly past the work.
- function pace(){const h=st.h;if(st.mode==='race'){const f=runs.forge;return h<f[4].start?.62:h<f[4].start+one+.2?.55:h<LAST?h<17.2&&h>16.6?1:5.2:st.t<1?0:0}const w=where(h);if(w.done)return 0;const near=w.step.start-h;if(w.waits)return near<1.1&&w.i===4?.9:near<5?7:30;if(w.cutting||w.i===4&&h<w.step.start+one+1)return .5;return Math.max(.95,(w.step.end-w.step.start)/(w.i===4?3:2.2))}
- function scrub(h){st.run=false;st.v=0;st.h=clamp(h,0,END);if(st.faster)st.faster=false}
+ // Time runs along the legs of where we are. at is how far along, in seconds.
+ const seek=(m,h)=>{mode(m);st.h=h;st.at=timeAt(legs[m]||legs.slow,h)};
+ function start(){Object.assign(st,{h:0,at:0,run:true,faster:false,said:'',over:false,lift:0});mode('slow');F.visible=quick.visible=again.g.visible=false;place();look('near',0)}
+ function race(){if(two())return;Object.assign(st,{h:0,at:0,run:true,faster:false,over:false,lift:0});mode('race');F.visible=quick.visible=again.g.visible=true;look('both',ctx.still?0:3)}
+ const two=()=>st.mode==='race'||st.mode==='end';
+ function faster(on=!st.faster){st.faster=on;const m=two()?'end':'truth';mode(m);st.h=END;if(on)tell('faster',`A mill twice as fast saves ${lost===1?'one day':lost+' days'}.`,'The cutting was never the slow part.');else{if(m==='end'){st.over=true;ctx.done()}told[m]()}if(st.view!=='whole')look('whole')}
+ // Somebody moves the time by hand, so the words follow the hand.
+ function scrub(h){st.run=false;st.over=false;st.faster=false;h=clamp(h,0,END);const m=two()?(h<LAST?'race':'end'):'slow';if(m!==st.mode){seek(m,h);st.t=9}else{st.h=h;st.at=timeAt(legs[m],h)}}
+ function run(){st.run=true;if(st.h>=END-.01){st.over=false;seek(two()?'race':'slow',0);if(st.mode==='race')st.lift=9}look(two()?'both':'near',1.6)}
  const floor=new T.Plane(V(0,1,0),0),hit=V(),under=p=>p.ray.ray.intersectPlane(floor,hit)?hit:null;
 
  // Put one order where the clock says it is.
@@ -78,13 +94,13 @@ export async function make(ctx){
   o.raw.visible=h<s.start+one*.9;o.done.visible=!o.raw.visible;o.lit+=((working||w.done?1:0)-o.lit)*Math.min(1,dt*10);o.ring.set(o.lit>.5?mint:amber,1);return {w,k,working}
  }
  function pins(){
-  const l=[],h=st.h,two=st.mode==='race'||st.mode==='end';
+  const l=[],h=st.h,pair=two();
   // Nothing is pointed at while the camera is still on its way.
-  if(st.mode==='race'&&st.t<2.2)return l;
-  if(two&&h>=LAST&&!st.faster&&st.view!=='near')return [{at:V(X(LAST),.1,Z.forge),text:`FORGE: ${Math.round(LAST)} hours`,kind:'good',up:50},...(h>=END?[{at:V(X(st.view==='both'?41:250),.1,0),text:'Ordinary shop: three weeks',kind:'bad',up:st.view==='both'?112:40}]:[])];
-  if(st.view==='whole'||st.mode==='truth'||st.faster){const e=st.faster?end.faster:END;if(h>cutAt+one)l.push({at:V(X(cutAt+one/2),.1,.9),text:`${st.faster?cutMinutes/2:cutMinutes} minutes of cutting`,up:58});if(h>=END)l.push({at:V(X(e),.1,0),text:'Ready',kind:'bad',up:34});else if(!two||h<LAST)l.push({at:V(X(h),.4,0),text:'The order',up:34});return l}
+  if(st.mode==='race'&&st.t<2.4)return l;
+  if(pair&&h>=LAST&&!st.faster&&st.view!=='near')return [{at:V(X(LAST),.1,Z.forge),text:`FORGE: ${Math.round(LAST)} hours`,kind:'good',up:50},...(h>=END?[{at:V(X(st.view==='both'?41:250),.1,0),text:'Ordinary shop: three weeks',kind:'bad',up:st.view==='both'?112:40}]:[])];
+  if(st.view==='whole'||st.mode==='truth'||st.faster){const e=st.faster?end.faster:END;if(h>cutAt+one)l.push({at:V(X(cutAt+one/2),.1,.9),text:`First part: ${st.faster?cutMinutes/2:cutMinutes} minutes`,up:58});if(h>=END)l.push({at:V(X(e),.1,0),text:'Ready',kind:'bad',up:34});else if(!pair||h<LAST)l.push({at:V(X(h),.4,0),text:'The order',up:34});return l}
   if(st.mode==='race'){const w=where(h,'forge');l.push({at:again.g.position.clone().setY(.45),text:w.waits?'Waiting for the van':['Priced','Planned','Grip chosen','Programmed','In the mill','Measured','Into the van'][Math.min(w.i,6)],kind:w.waits?'bad':'good',up:44});return l}
-  const w=where(h);if(w.done)return l;const c=ours.g.position.clone();c.y=.5;l.push({at:c,text:w.waits?waiting[w.i]:!open(h)?'The shop is closed':w.cutting?'Being cut':doing[w.i],kind:w.waits||!open(h)?'bad':'good',up:52});
+  const w=where(h);if(w.done)return l;const c=ours.g.position.clone();c.y=.5;l.push({at:c,text:w.waits?waiting[w.i]:!open(h)&&!st.run?'The shop is closed':w.cutting?'Being cut':doing[w.i],kind:w.waits||!open(h)?'bad':'good',up:52});
   const n=ahead(h),q=shop[w.i];if(n&&w.waits&&q.x-c.x<8.5&&q.x-c.x>3.6)l.push({at:V(q.x-1.5-(n-1)*.56,.5,-1.5),text:`${n} other order${n>1?'s':''} first`,up:26});return l
  }
  start();
@@ -93,19 +109,19 @@ export async function make(ctx){
   hero:()=>(st.mode==='slow'?ours:again).g.position.clone().setY(.3),
   back:{how:'The hours are our assumptions for a small shop: one mill, and a queue in front of every desk. The second run uses the same mill at the same speed. It decides at once and works through the night.',hard:'People are not slow. They are busy, and each choice needs someone who has seen a thousand parts. Removing the wait means carrying that judgment in software, and knowing when it falls short.',worth:`In this example waiting takes ${Math.round(counted.share*100)}% of the working days. A mill twice as fast would save ${lost===1?'one day':lost+' days'} out of three weeks.`},
   controls:[{id:'day',type:'range',label:'Time',min:0,max:Math.ceil(END),step:1,get:()=>Math.round(st.h),set:v=>scrub(v),text:()=>`Day ${dayOf(st.h)+1}`,when:()=>!st.faster},
-   {id:'run',type:'button',label:'Let time run',run(){if(st.h>=END-.01)st.h=0;st.run=true;if(st.mode==='truth')mode('slow');if(st.mode==='end')mode('race');look(st.mode==='race'?'both':'near',1.6)},when:()=>!st.run&&!st.faster},
+   {id:'run',type:'button',label:'Let time run',text:()=>st.h>=END-.01?'Play it again':'Let time run',run,when:()=>!st.run&&!st.faster&&!st.held},
    {id:'fast',type:'button',label:'Cut twice as fast',text:()=>st.faster?'Normal cutting speed':'Cut twice as fast',run:()=>faster(),when:()=>st.mode==='truth'||st.mode==='end'},
-   {id:'race',type:'button',label:'Take out the waiting',run:race,when:()=>st.mode!=='race'&&st.mode!=='end'}],
-  views:{list:[['near','Close'],['whole','Three weeks'],['both','Side by side']],get:()=>st.view,set(v){if(v==='both'&&st.mode!=='race'&&st.mode!=='end')race();else look(v)}},
-  // A low window has room for two lines.
-  rows(){const l=G.lines();return innerWidth>innerHeight&&innerHeight<560?l.slice(1):l},
-  lines(){const h=st.h,r=st.faster?'faster':'slow',done=h>=END-.01;
-   if(st.mode==='race'||st.mode==='end'&&!st.faster){const f=spent(Math.min(h,LAST),'forge');return h<LAST?[['Cutting',h<runs.forge[4].start+one?'Not yet':`${cutMinutes} minutes`],['Waiting',hoursOf(Math.round(f.off)),f.off>.5?'bad':'good'],['Ready','Not yet']]:[['Cutting',`${cutMinutes} minutes, both`],['Waiting',`${Math.round(night.off)} hours, not ${Math.round(all.off)}`,'good'],['Ready',ready('forge'),'good']]}
-   const n=spent(st.faster?end.faster:h,r);return [['Cutting',h>cutAt+one?`${cutMinutes/(st.faster?2:1)} minutes`:'Not yet'],['Waiting',hoursOf(Math.round(n.off)),'bad'],['Ready',done?ready(r):'Not yet',done?'bad':'']]},
+   {id:'race',type:'button',label:'Take out the waiting',tone:()=>st.mode==='truth'?'main':'',run:race,when:()=>!two()}],
+  views:{list:[['near','Close'],['whole','Three weeks'],['both','Side by side']],get:()=>st.view,set(v){if(v==='both'&&!two())race();else look(v)}},
+  // Cutting is said for one part and for all of them, so nobody sets one part against the wait of twenty.
+  rows(){const h=st.h,pair=two()&&!st.faster,k=st.faster?2:1,run=st.faster?'faster':'slow',done=h>=END-.01,past=pair?runs.forge[4]:runs.slow[4],first=h>=past.start+one,every=h>=past.end-.01,min=`${cutMinutes/k} minutes`,sum=`About ${Math.round(cutMinutes*parts/60/k)} hours`,n=pair?spent(Math.min(h,LAST),'forge'):spent(st.faster?end.faster:h,run),last=pair&&h>=LAST;
+   const l=[['Cutting one part',!first?'Not yet':last?min+', both':min],[`Cutting all ${parts}`,!every?'Not yet':last?sum+', both':sum],['Waiting',last?`${Math.round(night.off)} hours, not ${Math.round(all.off)}`:hoursOf(Math.round(n.off)),last||pair&&n.off<.5?'good':n.off<.5?'':'bad'],['Ready',last?ready('forge'):!pair&&done?ready(run):'Not yet',last?'good':!pair&&done?'bad':'']];
+   // A phone or a low window has room for less.
+   if(innerWidth>760&&innerHeight>=700)return l;l.splice(0,2,['Cutting',!first?'Not yet':`${cutMinutes/k} min a part, ${Math.round(cutMinutes*parts/60/k)} h in all`]);return innerHeight<560?l.slice(0,2):l},
   pins,
-  enter(){start();tell('hello','One order, twenty parts. Every tile is one hour.','Amber means it waited. Mint means someone worked on it.')},
+  enter(){start();tell('hello','One order, twenty parts. Every tile is one hour.','Our estimate for a small shop. Amber: it waited. Mint: someone worked on it.')},
   // For a quick look at any moment.
-  jump(h,m='slow'){if(m==='race'||m==='end'){race();if(m==='end')mode('end')}else mode(m);st.h=h;st.run=false;place();ctx.eye.cut(shots[st.view])},
+  jump(h,m='slow'){if(m==='race'||m==='end')race();seek(m,h);st.t=9;st.lift=9;st.run=false;place();ctx.eye.cut(shots[st.view])},
   grab(p){const g=under(p);if(!g||g.z<-3.2||g.z>2.4)return null;st.held=true;scrub(st.h);const abs=st.view!=='near',x0=g.x,h0=st.h,px=p.px;let per=0;
    // From far away the order jumps to the hand. Close by, the floor slides past under it.
    if(!abs){const cam=ctx.eye.cam,a=V(x0,0,0).project(cam).x,b=V(x0+1,0,0).project(cam).x;per=1/((b-a)*innerWidth/2)/U}else scrub(g.x/U)
@@ -113,30 +129,32 @@ export async function make(ctx){
   hover(p){const g=under(p);return g&&g.z>-3.2&&g.z<2.4?'ew-resize':''},
   key(e){const d={ArrowUp:6,ArrowDown:-6}[e.key];if(!d)return false;scrub(st.h+d);return true},
   update(dt){
-   st.clock+=dt;st.t+=dt;const film=ctx.film,idle=ctx.idle(),m=st.mode;
+   st.clock+=dt;st.t+=dt;const film=ctx.film,idle=ctx.idle();
    // Left alone after a try, time starts to run again.
-   if(!st.run&&!st.held&&idle>7&&!st.faster&&(m==='slow'||m==='race')){st.run=true;look(m==='race'?'both':'near',2)}
-   if(st.run&&!st.held&&st.t>(m==='race'?2.6:2.6)){const v=pace();st.v+=(v-st.v)*Math.min(1,dt*(v<st.v?9:2.2));st.h=Math.min(END,st.h+st.v*dt)}
+   if(!st.run&&!st.held&&idle>7&&!st.faster&&!st.over&&st.mode!=='truth'){st.run=true;look(two()?'both':'near',2)}
+   if(st.run&&!st.held&&legs[st.mode]){st.at+=dt;st.h=Math.max(st.h,hourAt(legs[st.mode],st.at))}
+   const m=st.mode;
    if(m==='slow'){
-    const w=where(st.h);if(w.done){if(st.run){mode('truth');look('whole',ctx.still?0:4.4);tell('truth',`Cut for ${cutMinutes} minutes. Ready in three weeks.`,`Someone worked on it in ${Math.round(all.on)} of those ${Math.round(END)} hours.`)}}
-    else if(st.h>1||!st.run){const s=steps[w.i],wait=w.i?how[w.step.waitDays]:'Two days';if(w.i===4&&!w.waits)tell('cut','Now it is being cut.',`${cutMinutes} minutes. Then the other ${parts-1} parts.`);else tell('s'+w.i,`${wait} until ${until[w.i]}`,w.i===4?`${parts} parts, ${cutMinutes} minutes each.`:`The work itself: ${s.work===.5?'half an hour':hoursOf(s.work)}.`)}}
-   if(m==='truth'&&!st.held){if(st.faster){if(st.t>7&&(film||idle>9))race()}else if(st.t>11.5&&(film||idle>11)){st.h=END;faster(true)}}
-   if(m==='race'){if(st.h>=LAST&&st.run){mode('end');tell('end',`${Math.round(LAST)} hours. Same mill, same speed.`,'The other order is still waiting for a price.');ctx.stamp(`Ready in ${Math.round(LAST)} hours, not three weeks.`)}}
-   if(m==='end'&&st.run){if(st.t>3){st.h=Math.min(END,st.h+Math.min(150,(st.t-3)*60)*dt);if(st.h>=END){st.run=false;look('whole',ctx.still?0:4);ctx.hint('The other order is ready now, on Friday of the third week.');ctx.done()}}}
-   if(m==='end'&&st.faster&&idle>12&&st.t>8){st.faster=false;look('both');tell('end',`${Math.round(LAST)} hours. Same mill, same speed.`,'The other order needs three weeks.')}
+    const w=where(st.h);if(w.done||st.h>=END-.01){if(!st.held){mode('truth');st.h=END;if(st.view!=='whole')look('whole',ctx.still?0:4.4);told.truth()}}
+    else if(st.at>4.5||!st.run){if(w.i===4&&!w.waits)tell('cut','Now it is being cut.',`${cutMinutes} minutes for one part. ${allCut} for all ${parts}.`);else{const [a,b]=stops[w.i];tell(a,a,b);if(st.hint!==b)ctx.hint(st.hint=b)}}}
+   if(m==='truth'&&!st.held){if(st.faster){if(st.t>6.2&&(film||idle>9))race()}else if(st.t>11&&(film||idle>11))faster(true)}
+   if(m==='race'){if(st.h>=LAST-.01){if(!st.held){mode('end');st.at=0;told.end();ctx.stamp(`Ready in ${Math.round(LAST)} hours, not three weeks.`)}}else{const b=st.h>runs.forge[6].from+1?`The only wait left: ${Math.round(night.off)} hours for the van.`:'The software decides at once. The mill runs all night.';tell('race','Now the same order, without the queues.',b);if(st.hint!==b)ctx.hint(st.hint=b)}}
+   if(m==='end'&&!st.faster){told.end();if(st.run&&st.at>3.2&&st.view!=='whole')look('whole',ctx.still?0:5);if(st.h>=END-.01&&!st.over&&!st.held){st.run=false;st.over=true;ctx.done()}}
+   if(m==='end'&&st.faster&&idle>12&&st.t>8)faster(false);
    const day=dayOf(st.h);if(day!==st.day){st.day=day;D.tick({gain:.03})}
    // The ordinary shop.
    st.mix+=((st.faster?1:0)-st.mix)*Math.min(1,dt*2.4);const h=st.faster?end.faster:st.h,shift=(end.faster-END)*st.mix*U,on=open(st.h),A=set(ours,Math.min(h,lerp(END,end.faster,st.mix)),st.faster?'faster':'slow',dt);if(st.faster)ours.g.position.x=X(END)+shift;
-   slow.now(st.faster||st.mix>.02?END:st.h).other(st.mix);lamp.intensity+=((A.working&&!A.w.done?34:0)-lamp.intensity)*Math.min(1,dt*8);if(!A.w.done){const q=shop[A.w.i];lamp.position.set(q.x,3,-.6)}
+   slow.now(st.faster||st.mix>.02?END:st.h).other(st.mix);lamp.intensity+=((A.working&&!A.w.done?24:0)-lamp.intensity)*Math.min(1,dt*8);if(!A.w.done){const q=shop[A.w.i];lamp.position.set(q.x,3,-.6)}
    const cam=ctx.eye.cam.position;for(const q of shop){
     if(q.i>4)q.g.position.x=q.x+shift;const mine=A.w.i===q.i&&A.working,close=Math.abs(cam.x-q.x)<34;
     if(q.folk){const f=q.folk;f.on+=((on?1:0)-f.on)*Math.min(1,dt*9);f.m.opacity=f.on;f.root.visible=f.on>.02;if(f.root.visible&&close){let d=(mine&&q.s.key!=='cut'?.35:f.turn)-f.face;f.face+=d*Math.min(1,dt*7);f.root.rotation.y=f.face;f.update(st.clock+q.i*2.3,{mode:mine?'pack':'service'});f.root.traverse(o=>{if(o.name==='Parcel'||o.name==='QA terminal')o.visible=false})}}
+     if(q.i===4&&close)mill.update(st.clock,{phase:(st.clock*.12)%1,mode:on&&A.w.i===4?'running':'idle'});
     if(q.screen)q.screen.color.setHex(mine?0x9df3e2:0x9fb6c2).multiplyScalar(.06+.6*(q.folk?q.folk.on:0));
-    const n=A.w.i===q.i?ahead(st.h):A.w.i>q.i?0:q.queue.length;q.queue.forEach((o,k)=>{const s=o.scale.x+((k>=q.queue.length-n?1:.001)-o.scale.x)*Math.min(1,dt*9);o.scale.setScalar(s);o.visible=s>.02})}
+    const n=A.w.i===q.i?ahead(st.h):A.w.i>q.i?0:q.queue.length;q.queue.forEach((o,k)=>{const s=o.scale.x+((k>=q.queue.length-n?1:.001)-o.scale.x)*Math.min(1,dt*9);o.scale.setScalar(s);o.visible=s>.02&&!(quick.visible&&q.x+o.position.x<X(LAST)+1.4)})}
    millSound.set({gain:(A.w.cutting||A.k>.5)&&m==='slow'?.08:F.visible&&m==='race'&&st.h>1.5&&st.h<16.8?.06:0});
    // Ours.
    if(F.visible){const h=Math.min(st.h,LAST),B=set(again,h,'forge',dt),w=B.w;quick.now(h);st.lift+=dt;for(const [o,d] of sets)o.position.y=ctx.still?0:-4.8*(1-ease((st.lift-d-.5)/1.3));draw(clamp(h/1.5,0,1));fm.update(st.clock,{phase:clamp((h-1.5)/15.3,0,1),mode:w.i===4?'running':'idle'});arm.update(st.clock*(h<LAST?1:.4))}
-   st.back+=((A.w.i===4&&!A.w.waits||A.w.i===5&&A.w.waits&&st.h-A.w.step.from<4?1:0)-st.back)*Math.min(1,dt*1.6);place();const at=ctx.eye.now.at;S.ground.userData.uniforms.uMid.value.set(at.x,at.z);S.ground.userData.uniforms.uFade.value=st.view==='whole'?90:46;lamp.visible=true;S.tick()
+   st.back+=((A.w.i===4&&A.w.step.start-st.h<4||A.w.i===5&&A.w.waits&&st.h-A.w.step.from<4?1:0)-st.back)*Math.min(1,dt*1.6);place();const at=ctx.eye.now.at;S.ground.userData.uniforms.uMid.value.set(at.x,at.z);S.ground.userData.uniforms.uFade.value=st.view==='whole'?90:46;lamp.visible=true;S.tick()
   }};
  return G
 }

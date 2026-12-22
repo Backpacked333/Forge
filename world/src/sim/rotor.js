@@ -36,6 +36,10 @@ export function step(s,dt,V=wind){
 }
 // The angle that suits each speed: part-way at rest, then flatter as it speeds up.
 export function best(n){return n<1.5?45:n<3?mix(45,25,(n-1.5)/1.5):n<9?mix(25,0,(n-3)/6):0}
+// Left alone, the start is shown faster than life: quickest while hardly anything moves, twice real speed at the end.
+export const quick=n=>2+6.5*(1-Math.min(1,n/cruise));
+// From the part being there to the blades turning: the climb and the fitting. An assumption, and the same for both turbines.
+export const fitting=1; // days
 // Run a whole start with a rule for the blade angle. Used by the tests and by the turbine's own controller.
 export function run(rule,seconds=60,dt=.02,from=edge){const s=start(),out={joined:null,at12:null,top:0,s};s.angle=from;for(;s.t<seconds;){s.want=rule(s);step(s,dt);const n=rpm(s.w);out.top=Math.max(out.top,n);if(out.joined===null&&s.joined)out.joined=s.t;if(out.at12===null&&n>=12)out.at12=s.t}return out}
 

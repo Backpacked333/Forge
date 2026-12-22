@@ -11,6 +11,9 @@ export const tests={
  cells:kit,
  hall:[[`${Math.round(hours)} hours on rented mills`,hours*rented.rate],['Metal, cutters and planning',pieces*rented.metal],['Loading, finishing and packing by hand',pieces*rented.hands*50]]
 };
+// What each sum buys, in a few words. The factory's first test rents its mills, which is why
+// it costs less than building one cell.
+export const buys={software:`${review.plans} plans checked`,cells:'one test cell',hall:`${rented.orders} orders on rented mills`};
 export const cost=k=>tests[k].reduce((a,[,v])=>a+v,0);
 export const round=v=>Math.round(v/5000)*5000;
 export const full={cells:cellCost,hall:cellCost+yearly.prover};

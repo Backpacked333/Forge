@@ -19,6 +19,8 @@ assert.equal(flow({cells:1,provers:2}).limit,'cells');assert.equal(flow({cells:2
 assert.equal(flow({cells:4}).dark,3);near(darkYear,375000,1,'a dark cell for a year');
 // Orders seen before skip the first part, so one mill is enough again.
 assert.equal(flow({cells:2,provers:1,repeats:.5}).grows,0);assert.ok(flow({cells:2,provers:1,repeats:.5}).profit>flow({cells:2,provers:2}).profit);
+// What the two proofs are worth here: without either one the same hall loses money.
+near(flow({cells:2,provers:2}).profit/1e6,1.74,.006,'two of each, a year');assert.ok(flow({cells:2,provers:2,plan:false}).profit<0&&flow({cells:2,provers:2,alone:false}).profit<0);assert.equal(Math.round(flow({cells:2,provers:2,alone:false}).made),51);assert.equal(Math.round(passes(2,{plan:false})),25);
 // The hour-by-hour hall agrees with the steady sum.
 for(const o of [{cells:1},{cells:2},{cells:2,provers:2},{cells:1,provers:2},{cells:2,repeats:.4},{cells:2,plan:false},{cells:2,provers:2,alone:false}]){
  const s=start(400);let a;for(let h=0;h<168*8;h+=.25){if(h===168*4)a={...s};step(s,.25,o)}const want=flow(o),f={...o};

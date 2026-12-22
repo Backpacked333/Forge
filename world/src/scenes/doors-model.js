@@ -33,13 +33,17 @@ function thin(g,size){
 }
 
 // Ours, wherever only the thinking is ours: one white desk with a plan on its screen.
-export function desk(){
- const g=new T.Group(),enamel=new T.MeshStandardMaterial({color:0xe9f0f2,roughness:.32,metalness:.05}),dark=new T.MeshStandardMaterial({color:0x141f26,roughness:.45,metalness:.4}),map=canvas(640,400,()=>{}),c=map.image.getContext('2d');
+// paint(c,...): draws something else on the 640 by 400 screen, with whatever draw() is given.
+export function desk(paint){
+ const g=new T.Group(),enamel=new T.MeshStandardMaterial({color:0xe9f0f2,roughness:.32,metalness:.05}),dark=new T.MeshStandardMaterial({color:0x141f26,roughness:.45,metalness:.4}),map=canvas(640,400,()=>{}),c=map.image.getContext('2d');map.userData.once=true;
  const b=(m,x,y,z,w,h,d)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o);return o};b(enamel,0,.42,0,.6,.84,.46);b(enamel,0,.04,0,1,.08,.7);b(enamel,0,.87,.05,1.9,.07,.86);b(enamel,0,1.62,-.13,1.98,1.32,.08);b(dark,0,1.62,-.085,1.86,1.2,.02);b(bulb(mint,1.5),0,.87,.485,1.86,.02,.012);
- const s=new T.Mesh(new T.PlaneGeometry(1.8,1.125),new T.MeshBasicMaterial({map,toneMapped:false}));s.position.set(0,1.62,-.072);g.add(s);let was=-9;
+ const s=new T.Mesh(new T.PlaneGeometry(1.8,1.125),new T.MeshBasicMaterial({map,toneMapped:false}));s.position.set(0,1.62,-.072);g.add(s);g.screen=s;let was=-9;
  // The plan draws itself: the part in white, the path of the cutter in mint.
- g.draw=t=>{if(Math.abs(t-was)<.045)return;was=t;c.fillStyle='#08161c';c.fillRect(0,0,640,400);c.strokeStyle='#163b46';c.lineWidth=1;for(let i=16;i<640;i+=32){c.beginPath();c.moveTo(i,0);c.lineTo(i,400);c.moveTo(0,i);c.lineTo(640,i);c.stroke()}
+ const plan=t=>{blank(c);
   c.strokeStyle='#eef6f8';c.lineWidth=5;c.beginPath();c.roundRect(130,56,380,288,40);c.stroke();c.beginPath();c.arc(320,200,64,0,7);c.stroke();for(const [x,y] of [[182,106],[458,106],[182,294],[458,294]]){c.beginPath();c.arc(x,y,17,0,7);c.stroke()}
-  c.strokeStyle='#35dfc0';c.lineWidth=6;c.beginPath();const n=Math.floor((t*.16%1)*220);for(let i=0;i<=n;i++){const a=i/220*Math.PI*10,r=72+i/220*62,x=320+Math.cos(a)*r*1.12,y=200+Math.sin(a)*r*.86;i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();map.needsUpdate=true};
- g.draw(5);return g
+  c.strokeStyle='#35dfc0';c.lineWidth=6;c.beginPath();const n=Math.floor((t*.16%1)*220);for(let i=0;i<=n;i++){const a=i/220*Math.PI*10,r=72+i/220*62,x=320+Math.cos(a)*r*1.12,y=200+Math.sin(a)*r*.86;i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()};
+ g.draw=(t,...a)=>{if(Math.abs(t-was)<.045)return;was=t;paint?paint(c,...a):plan(t);map.needsUpdate=true};
+ if(!paint)g.draw(5);return g
 }
+// The empty screen: near-black with a fine grid.
+export const blank=c=>{c.fillStyle='#08161c';c.fillRect(0,0,640,400);c.strokeStyle='#163b46';c.lineWidth=1;for(let i=16;i<640;i+=32){c.beginPath();c.moveTo(i,0);c.lineTo(i,400);c.moveTo(0,i);c.lineTo(640,i);c.stroke()}};
