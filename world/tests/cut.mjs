@@ -16,5 +16,7 @@ assert.ok(Math.abs(wide(seat)-42)<.7,'the seat takes a 42 mm bearing');
 assert.ok(wide(bore)<wide(seat)-1,'the bearing has a shoulder to stop on');
 assert.equal(S.height(0,0)<0,true,'the bore goes right through');
 assert.ok(Math.abs(S.removed-(all-0-[...Array(S.nx*S.ny).keys()].reduce((a,k)=>a+(S.cell[k*4]-blank.bottom)*.16,0)))/all<.02,'what was counted as chips matches what is missing');
-assert.ok(run.total/60>8&&run.total/60<25,'the cutting time is believable: '+(run.total/60).toFixed(1)+' min');
-console.log('Cut: '+(S.removed/1000).toFixed(0)+' cm³ of chips in '+(run.total/60).toFixed(1)+' minutes of cutting.');
+// The estimate for a real first part is 13 minutes of cutting. The path drawn here has to be
+// shorter: it takes the groove in one pass, not eight, skips repeat finishing passes, and stops before the part is turned over.
+assert.ok(run.total/60>5&&run.total/60<13,'the path is shorter than the full 13 minutes of cutting: '+(run.total/60).toFixed(1)+' min');
+console.log('Cut: '+(S.removed/1000).toFixed(0)+' cm³ of chips in '+(run.total/60).toFixed(1)+' minutes, one side, each surface once.');
