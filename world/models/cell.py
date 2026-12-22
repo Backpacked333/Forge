@@ -19,7 +19,7 @@ LOOK = 'look' in sys.argv and __name__ == '__main__'; TMP = '/tmp/forge/night/'
 MILLS = [1.0, -2.1, -5.2]; MY = 1.55; PZ = 1.10          # where the part sits in a mill
 VISE = .115                                              # half the gap between the two vises
 RAIL = (-6.2, 5.9); CAR = .36                            # rail ends, top of the carriage
-D1, A1, L2, A3, L4, D6 = .48, .15, .72, .12, .74, .11    # the arm; the same numbers are in sim/arm.js
+D1, A1, L2, A3, L4, D6 = .48, .15, .72, .12, .74, .11    # the arm
 rnd = np.random.default_rng(11)
 def side(pts, x0, x1, m, r=.004, seg=2, name='side'): return prism(pts, x1 - x0, (x0, 0, 0), m, r, seg, (90, 0, 90), name)   # outline in (y, z)
 def face(pts, y0, y1, m, r=.003, seg=2, holes=(), name='face'):   # outline in (x, z), from y0 back to y1

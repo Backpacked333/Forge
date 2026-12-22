@@ -5,7 +5,7 @@ import {model,around} from '../engine/load.js';
 import {shotOf} from '../engine/camera.js';
 import {feel,sinks,allowed,trial,reach,demo,slow,push as force,band} from '../sim/fit.js';
 import {makeClear,shape,shade} from './read-clear.js';
-import {makeLamp} from './benchlamp.js';
+import {workLight} from './worklight.js';
 import {makeBearing} from './bearing.js';
 import {makeTicks,makeDial} from './ticks.js';
 
@@ -16,7 +16,7 @@ import {makeTicks,makeDial} from './ticks.js';
 const big=60,mm=.01,tau=Math.PI*2,clamp=T.MathUtils.clamp,lerp=T.MathUtils.lerp,V=(...a)=>new T.Vector3(...a),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,soft=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const say3=v=>v.toFixed(3);
 export async function make(ctx){
- const [bench,partFile,bear,env]=await Promise.all([model('read-bench.glb'),model('part.glb'),makeBearing(),around(ctx.rend,'read-bench.hdr'),document.fonts?.load('400 40px Plex').catch(()=>{}),document.fonts?.load('700 40px Manrope').catch(()=>{})]);
+ const [partFile,bear,env]=await Promise.all([model('part.glb'),makeBearing(),around(ctx.rend,'read-bench.hdr'),document.fonts?.load('400 40px Plex').catch(()=>{}),document.fonts?.load('700 40px Manrope').catch(()=>{})]);
  const sc=new T.Scene();sc.environment=env.env;sc.environmentIntensity=.75;sc.background=new T.Color(0x060e14);
  // The clear things and what they do to the light share these numbers.
  const block=makeClear(false),clear=makeClear(true),bu=block.uniforms,cu=clear.uniforms;for(const k of ['wall','gA','gB','lampAt','lampCol','front','top','bottom','floorAt'])cu[k]=bu[k];
@@ -28,7 +28,7 @@ export async function make(ctx){
   fragment:`{vec2 p=vSpot.xz,a=abs(fract(p*10.-.5)-.5)/fwidth(p*10.),b=abs(fract(p*2.-.5)-.5)/fwidth(p*2.);float r=length(p),fine=1.-min(min(a.x,a.y),1.),wide=1.-min(min(b.x,b.y),1.),fade=1.-smoothstep(1.2,6.5,r);
    vec3 clear=throughClear(vSpot);diffuseColor.rgb*=clear*(.25+.75*fade);gGrid=vec3(.05,.2,.21)*(fine*.18*(1.-smoothstep(1.,3.6,r))+wide*.55*fade)*clear;}`});
  const floor=new T.Mesh(new T.PlaneGeometry(40,40).rotateX(-Math.PI/2),slate);floor.position.y=-.08;floor.receiveShadow=true;sc.add(floor);
- const lamp=makeLamp(bench.parts,{small:ctx.small,power:26});sc.add(lamp.group);lamp.group.traverse(o=>{if(o.isMesh)o.visible=false});
+ const lamp=workLight({small:ctx.small,power:26});sc.add(lamp.group);
  // The job: raw block, clear block, clear part, dial, ticks and bearing move as one.
  const job=new T.Group();sc.add(job);const boxG=new T.BoxGeometry(1.16,.37,.92).translate(0,.105,0),rawG=new RoundedBoxGeometry(1.16,.37,.92,2,.0065).translate(0,.105,0);
  const note=ink(),rawU={front:bu.front,fill:{value:29},base:{value:-7.9},note:{value:note}},raw=new T.MeshStandardMaterial({color:0xd6d9db,metalness:1,roughness:.27});

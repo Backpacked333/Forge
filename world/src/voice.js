@@ -37,9 +37,36 @@ export const voice={
   "Turning. About 970 kilowatts.":["turn-1","There it goes. A few hundred grams of metal, and a whole turbine turns again."],
   "Same crew, same climb, same weather. Only the wait for the part changed.":["turn-2","The same crew, the same climb, the same weather. The only thing that changed is how long they waited for the part."],
  },
+ doors:{
+  "Three ways to start.":["doors-1","There are three ways to start. Sell the thinking, sell the machine, or sell the finished part."],
+  "The first two each prove one thing the factory needs.":["doors-2","The first two each prove one thing the factory needs. A plan people trust, and a night with nobody there. Neither is proven yet."],
+  "We haven't chosen. That is the founding team's first job.":["doors-3","We haven't chosen. That is the founding team's first job."],
+ },
+ software:{
+  "You are the machinist. Is this plan safe to cut?":["software-1","You are the machinist. Our software wrote this plan. Would you let it cut?"],
+  "The jaws squash the wall. Let go, and the bore springs oval.":["software-2","The jaws squash the thin wall. The hole is cut round, but let go, and it springs oval."],
+  "Your reason is saved. The next thin part arrives already held from inside.":["software-3","Your reason is saved, so the next thin part arrives already held from the inside. The plan learned that from you."],
+ },
+ cells:{
+  "Their building. Our cell. Where does it fit?":["cells-1","This is a customer's building, and it is already busy. Our cell needs fourteen metres by seven, power close by, and a clear way to the fire exit."],
+  "8 calls for help. None of them was the robot arm.":["cells-2","In our simulated month, somebody had to drive in eight times. Never for the robot arm. It was chips, and broken cutters. The dull things."],
+  "From 8 calls to 2.":["cells-3","By our estimate, three dull fixes turn eight calls into two. Then one person can look after thirteen cells, instead of three."],
+ },
+ hall:{
+  "100 new designs a week. Where do they wait?":["hall-1","Now the whole factory is ours. Every new design needs one slow first part, watched by a person, before the rest can be made. That is where a hundred designs wait."],
+  "A second first-part mill. Now the pile shrinks.":["hall-2","A second cell did nothing. A second mill for first parts, and the pile starts to shrink. The limit was never where the big machines are."],
+  "The first test: 50 orders, 45 on the promised day.":["hall-3","So the first test is small. Fifty orders, on rented mills, and forty-five of them out on the day we promised. It would show that our dates can be trusted. Not that the factory pays."],
+ },
  near:{
   "Now say shops like this stood all over the world.":["near-1","Now imagine a shop like this within reach of almost everyone. A proven part is really a recipe, and a recipe travels faster than a box."],
   "The plane was never the slow part.":["near-2","The plane was never the slow part. Making it was. With a proven recipe you send a file, and the part is cut near the place that needs it."],
+  "First: is there a spare on a shelf nearby?":["near-3","Ask this first. Is there a spare on a shelf nearby? If there is, buy that one. You don't need us."],
+  "So the shop has to be there already.":["near-4","No plane lands there until November. So the shop has to be there already."],
+ },
+ copy:{
+  "Amber: somebody has to be paid for it.":["copy-1","The amber pieces are the honest part. Bearings, motors, chips and glass. We would have to buy those, and they are more than half the cost."],
+  "Cutting a copy takes 11 days. Its crate takes half a year.":["copy-2","By our estimate, a cell could cut its share of a copy in eleven days. Then it waits about half a year for the parts we have to buy."],
+  "Then a hall near each place that needs one.":["copy-3","None of these halls exist. This is the idea. Work made close to the people who need it."],
  },
  moon:{
   "Nobody on Earth is fast enough. Let the mill decide.":["moon-1","The news takes more than a second to reach you, and your answer takes another to get back. By then the cut is ruined. So the mill has to decide for itself."],

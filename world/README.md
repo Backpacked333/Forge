@@ -13,7 +13,7 @@ One broken part, followed from a stopped wind turbine, through a mill that liste
 | `src/engine/` | Lens and film (`post.js`), surfaces, camera, loading, sound |
 | `src/engine/forge.js` | The FORGE stage: light, grid floor, marked places, lines that fill, ours in white and mint, theirs in graphite |
 | `src/engine/plant.js` | The machines of the original hall, one call each |
-| `models/*.py` | Blender scripts that model every object and bake its light |
+| `models/*.py` | Blender scripts that model the objects kept as files, and bake their light |
 | `src/voice.js` | What the narrator says, keyed by the line on screen. Recordings are in `assets/voice/` |
 | `credits.mjs` | Gathers `assets/CREDITS-*.md` into `/world/credits.html` |
 | `assets/` | What those scripts write: `.glb` models, `.webp` baked light, `.hdr` surroundings |
@@ -31,7 +31,7 @@ export async function make(ctx){
   focus(cam){},            // distance to what should be sharp
   back:{how,hard,worth,links:[[text,url]]},   // the "How it works" panel, 45 words each at most
   length,                  // seconds before "Play it for me" moves on, if done() was never called (95)
-  controls:[{id,type:'range',label,min,max,step,get,set,text,when},{id,type:'button',label,run,text,when}],
+  controls:[{id,type:'range',label,min,max,step,get,set,text,when},{id,type:'button',label,run,text,when,tone}],
   rows(){return [[label,value,'good'|'bad'|'']]},                      // the numbers beside the picture
   pins(){return [{at,text,kind,up}]},                                  // labels hung on things in it
   panel(){return {html,time,vars}},                                    // a plan or a chart under the numbers
@@ -43,7 +43,11 @@ export async function make(ctx){
 }
 ```
 
-In `shotOf`, `shift` moves the picture sideways and up as a share of the window. On a tall screen `up` lifts it clear of the words and `tall` says how far the camera backs away.
+`tone` on a button is `'main'` (mint, the one thing to do now), `'warn'` (amber, it shows what goes wrong) or nothing. It can be a function. While a mint button is on screen, Next steps back.
+
+`pins()` lists the most important first: a label that would cover an earlier one, the words or the edge of the window gives way.
+
+In `shotOf`, `shift` moves the picture sideways and up as a share of the window. The camera already makes room for the words on a wide window, so `shift` 0 is the middle of what is left. On a tall screen `up` lifts it clear of the words and `tall` says how far the camera backs away.
 
 `p` has `x,y` (-1 to 1), `px,py,dx,dy` in pixels and `p.ray`, a ready `Raycaster`.
 
@@ -51,7 +55,7 @@ In `shotOf`, `shift` moves the picture sideways and up as a share of the window.
 
 Two scenes hand over keys: `store.keys` is `{plan,alone}`, earned in `software` and `cells`, read by `doors` and `hall`.
 
-`rend.compileAsync(scene,camera)` builds shaders for the picture they will be drawn into, so call it for any second scene you switch to. Keep the number of lights fixed after loading and change their strength instead: a different count rebuilds every material. `surface(name,{wear,tint,bump,brush,scale})` takes those amounts as values, so many materials share one program. Give a `key` to any material with its own `vertex` or `fragment` code.
+`rend.compileAsync(scene,camera)` builds shaders for the picture they will be drawn into, so call it for any second scene you switch to. A texture drawn for one scene only gets `userData.once=true`, and is thrown away with it. Keep the number of lights fixed after loading and change their strength instead: a different count rebuilds every material. `surface(name,{wear,tint,bump,brush,scale})` takes those amounts as values, so many materials share one program. Give a `key` to any material with its own `vertex` or `fragment` code.
 
 Open `/world/?scene=hold` for one place, `?film` to have it play, and `?still` to hold every frame until a test calls `forge.step(n)`.
 
@@ -62,7 +66,7 @@ Open `/world/?scene=hold` for one place, `?film` to have it play, and `?still` t
 - Nobody touches anything: a hint at 8 seconds, and at 14 the scene does it slowly by itself.
 - Every number is worked out in `src/sim/`, linked to a source, or called an assumption.
 - Right is quieter than wrong.
-- FORGE has no face, orb or hologram. When it acts, one warm work lamp points at what it is looking at.
+- FORGE has no face, orb or hologram. When it acts, a light or a mint line goes to what it is looking at.
 - It has to look like FORGE: near-black halls, white and graphite machines, and two signal colours only. Mint is known or right, amber is trouble. No wood, paper or brass.
 - Numbers go in `rows()`, or hang on the thing they measure with `pins()`.
 - A control that does nothing at this moment is hidden with `when()`.

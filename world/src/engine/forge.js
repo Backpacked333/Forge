@@ -61,7 +61,7 @@ export function track(points,{width=.08,color=mint,rest=0x33424b,flat=true,curve
 // Words lying on the floor or standing on a machine, `h` metres tall.
 export function words(text,{h=.3,color='#dfeaee',weight=600,flat=true,glow:k=1}={}){
  const W=1024,H=128;let wide=1;const map=canvas(W,H,g=>{g.font=`${weight} 92px Manrope,Arial`;wide=Math.min(W,g.measureText(text).width+12);g.fillStyle=color;g.textBaseline='middle';g.fillText(text,6,H*.54,W-12)});
- map.repeat.x=wide/W;const m=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false});m.color.setScalar(k);const o=new T.Mesh(new T.PlaneGeometry(h*wide/H,h),m);if(flat)o.rotation.x=-Math.PI/2;o.userData.shadow=false;o.userData.wide=h*wide/H;return o
+ map.repeat.x=wide/W;map.userData.once=true;const m=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false});m.color.setScalar(k);const o=new T.Mesh(new T.PlaneGeometry(h*wide/H,h),m);if(flat)o.rotation.x=-Math.PI/2;o.userData.shadow=false;o.userData.wide=h*wide/H;return o
 }
 
 // Soft light on the floor under something that is working.

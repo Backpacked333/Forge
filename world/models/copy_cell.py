@@ -9,7 +9,7 @@ is made of, its row in src/sim/copy.js, its box, its own way out and when it lea
 import sys, json, subprocess
 sys.argv = ['copy']; import cell as C
 from kit import *
-TMP = '/tmp/claude-0/s/183803141104/scratchpad/copy/'; P = []; rnd = np.random.default_rng(3)
+TMP = '/tmp/forge/copy/'; P = []; rnd = np.random.default_rng(3)
 XP, XN, YP, YN = C.XP, C.XN, C.YP, C.YN; O0 = Vector((0, 0, 0))
 class Piece: pass
 def put(o, grp, key=None, d=None, t=None, at=O0):
@@ -335,4 +335,4 @@ for part in (0, 1): assert [ids[id(q)] for q in R if q.part == part] == list(ran
 from collections import Counter; print(Counter(t[1] for t in table))
 json.dump(dict(mats=mats, pieces=table), open(OUT + '/copy-cell.json', 'w'), separators=(',', ':'))
 export(TMP + 'cell-raw.glb', meshes)
-subprocess.run(['/tmp/claude-0/s/183803141104/scratchpad/hall/node_modules/.bin/gltfpack', '-i', TMP + 'cell-raw.glb', '-o', OUT + '/copy-cell.glb', '-cc', '-kn', '-km', '-kv', '-vpf', '-vp', '16', '-vtf', '-vn', '8', '-si', '0.45', '-se', '0.0005'])
+subprocess.run(['gltfpack', '-i', TMP + 'cell-raw.glb', '-o', OUT + '/copy-cell.glb', '-cc', '-kn', '-km', '-kv', '-vpf', '-vp', '16', '-vtf', '-vn', '8', '-si', '0.45', '-se', '0.0005'])

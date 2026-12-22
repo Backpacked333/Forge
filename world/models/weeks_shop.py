@@ -8,7 +8,7 @@ lamp. The page mixes them by the hour, so the room is right at any time of day.
 python weeks_shop.py look out.png | bake [size] | env | export"""
 from kit import *
 import importlib.util
-HERE_PH = os.environ.get('PH', '/tmp/claude-0/s/183803141104/scratchpad/weeks/ph/m/')
+HERE_PH = os.environ.get('PH', '/tmp/forge/weeks/ph/m/')
 # The window wall. src/scenes/weeks-shop.js works out the sunbeams from these.
 PITCH, HALF, SILL, SPRING, RISE, WALL, GLASS, BAYS, COLS, ROWS = 3.2, 1.2, 1.05, 3.9, .35, 5.2, 5.5, 5, 6, 7
 FACING = 165                                      # compass direction the windows look
@@ -158,7 +158,7 @@ def bench():
     for i in range(3): P += [box((.42, .5, .14), (b['x0'] + .5 + i * 1.2, y + .27, .77), 'enamel', .006), box((.4, .02, .12), (b['x0'] + .5 + i * 1.2, y + .012, .77), 'enamel', .006), box((.1, .02, .014), (b['x0'] + .5 + i * 1.2, y - .006, .79), 'steel', .004)]
     return P
 
-# Things other people made and gave away: see assets/CREDITS-weeks.md.
+# Things other people made and gave away, all from Poly Haven (CC0).
 ATLAS = {}
 def prop(name, at, turn=0, scale=1., tilt=(0, 0), keep=.5, only=None):
     before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=f'{HERE_PH}{name}/{name}.gltf'); new = [o for o in bpy.data.objects if o not in before]
@@ -250,7 +250,7 @@ def state(k):
     elif k == 'e': outside(R); [sunlight(h, G, .34) for h in SUNS[1:4]]; lamps(B); glowing(B)
 
 if __name__ == '__main__' and len(sys.argv) > 1:
-    todo = sys.argv[1]; T = '/tmp/claude-0/s/183803141104/scratchpad/weeks/'
+    todo = sys.argv[1]; T = '/tmp/forge/weeks/'
     if todo == 'export':
         L = loose(); export(T + 'loose.glb', L)
         sys.exit()

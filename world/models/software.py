@@ -8,7 +8,7 @@ from kit import *
 import json
 import weeks_shop as W
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.join(HERE, '..', '..')
-RX = os.environ.get('RX5', '/tmp/claude-0/s/183803141104/scratchpad/weeks/rx5b.json')
+RX = os.environ.get('RX5', '/tmp/forge/weeks/rx5b.json')
 SURFACE.update(enamel=((.05, .12, .1), 0, .3), putty=((.5, .52, .47), 0, .5), iron=((.12, .12, .125), .3, .6), stainless=((.6, .6, .6), 1, .3), coffee=((.04, .02, .01), 0, .2), grey=((.3, .34, .32), 0, .45), towerG=((.02, .3, .15), 0, .3))
 fresh()
 JAW = .152                                         # jaw width

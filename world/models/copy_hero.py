@@ -14,7 +14,7 @@ ARGS = sys.argv[1:]; FAST = 'fast' in ARGS; sys.argv = ['hero']; import cell as 
 from kit import *
 from copy_parts import *
 from mathutils.bvhtree import BVHTree
-TMP = '/tmp/claude-0/s/183803141104/scratchpad/copy/'; rnd = np.random.default_rng(3); P = []
+TMP = '/tmp/forge/copy/'; rnd = np.random.default_rng(3); P = []
 class Piece: pass
 def put(objs, key, d, t, skin=0, at=(0, 0, 0)):
     q = Piece(); q.objs = [o for o in (objs if isinstance(objs, (list, tuple)) else [objs]) if o]; q.key, q.d, q.t, q.skin, q.at = key, Vector(d), t, skin, Vector(at); P.append(q); return q
@@ -288,7 +288,7 @@ r3 = lambda v: [round(float(a), 3) for a in v]
 for q in P: table.append([q.key, *r3((q.lo + q.hi)/2), *r3((q.hi - q.lo)/2), *r3(q.d), round(q.t + float(rnd.uniform(0, .008)), 3)])
 from collections import Counter; print(len(P), Counter(t[0] for t in table))
 json.dump(dict(mats=mats, pieces=table), open(OUT + '/copy-hero.json', 'w'), separators=(',', ':'))
-PACK = '/tmp/claude-0/s/183803141104/scratchpad/hall/node_modules/.bin/gltfpack'
+PACK = 'gltfpack'
 for o, sis in zip(out_, ((.52, .10), (.5, .2))):      # each twice: to look at, and a light one for shadows and the floor's mirror
     raw_ = TMP + 'hero-%s-raw.glb' % o.name; export(raw_, [o])
     for si, end in zip(sis, ('', '-low')): subprocess.run([PACK, '-i', raw_, '-o', OUT + '/copy-hero-%s%s.glb' % (o.name, end), '-cc', '-kn', '-km', '-kv', '-vpf', '-vp', '16', '-vtf', '-vn', '8' if end else '10', '-si', str(si), '-se', '0.004' if end else '0.0004'] + (['-sa'] if end else []))

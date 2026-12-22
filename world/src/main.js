@@ -55,12 +55,12 @@ function drawPanel(){const p=now?.panel?.(),el=$('plan'),h=p?.html||'';if(h!==pa
 // Named controls: the same acts as the hand, for keyboards and screen readers.
 // Only the ones that do something now, three at a time. The rest wait behind "More".
 let controls=[],shown='';
-const live=()=>(now?.controls||[]).filter(c=>c.when?c.when():true),keyOf=l=>l.map(c=>c.id+(c.type==='range'?'':c.text?.()||c.label)).join('|');
+const live=()=>(now?.controls||[]).filter(c=>c.when?c.when():true),toneOf=c=>(typeof c.tone==='function'?c.tone():c.tone)||'',keyOf=l=>l.map(c=>c.id+(c.type==='range'?'':(c.text?.()||c.label)+toneOf(c))).join('|');
 function drawControls(){
  controls=live();shown=keyOf(controls);const f=$('hands'),had=f.contains(document.activeElement)&&document.activeElement.id,open=f.querySelector('details')?.open,picks=document.createElement('div'),more=document.createElement('details');f.innerHTML='';picks.className='picks';more.innerHTML='<summary>More to try</summary><div class="picks"></div>';const most=controls.filter(c=>c.type!=='range').length>4?3:4;
  for(const c of controls){const b=document.createElement(c.type==='range'?'input':'button');b.id='c-'+c.id;
   if(c.type==='range'){const l=document.createElement('label'),top=document.createElement('span'),v=document.createElement('b');b.type='range';b.min=c.min;b.max=c.max;b.step=c.step;b.value=c.get();top.textContent=c.label;top.append(v);l.append(top,b);b.oninput=()=>{touch();wake();c.set(+b.value);show(c)};f.append(l);show(c)}
-  else{b.type='button';b.textContent=c.text?.()||c.label;b.onclick=()=>{touch();wake();c.run();sync()};(picks.children.length<most?picks:more.lastChild).append(b)}}
+  else{b.type='button';b.textContent=c.text?.()||c.label;b.dataset.tone=toneOf(c);b.onclick=()=>{touch();wake();c.run();sync()};(picks.children.length<most?picks:more.lastChild).append(b)}}
  if(picks.children.length)f.append(picks);if(more.lastChild.children.length){more.open=!!open;f.append(more)}
  if(had)($(had)||f.querySelector('button,input'))?.focus({preventScroll:true})
 }
@@ -69,11 +69,17 @@ let viewsNow='';
 function drawViews(){const v=now?.views,h=v?v.list.map(([k,n])=>`<button type="button" data-view="${k}" aria-pressed="${k===v.get()}">${esc(n)}</button>`).join(''):'';if(h!==viewsNow)$('views').innerHTML=viewsNow=h;$('views').hidden=!h}
 $('views').onclick=e=>{const b=e.target.closest('[data-view]');if(b){touch();wake();now.views.set(b.dataset.view);drawViews()}};
 // Labels that hang on things in the picture, each with a line down to what it names.
-const pins=$('pins'),pin3=new T.Vector3();
+// The first in the list matters most: a later one that would cover it, the words or the view switch stays away.
+const pins=$('pins'),pin3=new T.Vector3(),area={wide:true,left:0,floor:0,views:null};
+function measure(){const w=innerWidth>760,m=document.querySelector('main').getBoundingClientRect(),v=$('views');area.wide=w;area.left=w?m.right:0;area.floor=w?innerHeight*.86:Math.min(m.top-6,innerHeight*.62);area.views=v.hidden?null:v.getBoundingClientRect();eye.words=w?m.right/innerWidth:0}
+addEventListener('resize',measure);
 function drawPins(){
- const l=(cardOpen&&innerWidth<=900?null:now?.pins?.())||[];while(pins.children.length>l.length)pins.lastChild.remove();while(pins.children.length<l.length)pins.append(document.createElement('span'));
- l.forEach((q,i)=>{const e=pins.children[i];pin3.copy(q.at).project(eye.cam);const x=(pin3.x+1)*innerWidth/2,y=(1-pin3.y)*innerHeight/2,hide=q.off||pin3.z>1||x<(innerWidth>760?innerWidth*.36:30)||x>innerWidth-40||y-(q.up??30)<(innerWidth>760?128:100)||y>innerHeight*(innerWidth>760?.86:.6);
-  if(e.dataset.t!==q.text+q.kind){e.dataset.t=q.text+q.kind;e.innerHTML='<b>'+esc(q.text)+'</b>';e.className=q.kind||''}e.style.setProperty('--up',(q.up??30)+'px');e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;e.style.opacity=hide?0:1})
+ const l=(cardOpen&&innerWidth<=900?null:now?.pins?.())||[],head=area.wide?72:58,put=area.views?[[area.views.left,area.views.top,area.views.right,area.views.bottom]]:[];while(pins.children.length>l.length)pins.lastChild.remove();while(pins.children.length<l.length)pins.append(document.createElement('span'));
+ l.forEach((q,i)=>{const e=pins.children[i],up=q.up??30;pin3.copy(q.at).project(eye.cam);const x=(pin3.x+1)*innerWidth/2,y=(1-pin3.y)*innerHeight/2;
+  if(e.dataset.t!==q.text+q.kind){e.dataset.t=q.text+q.kind;e.innerHTML='<b>'+esc(q.text)+'</b>';e.className=q.kind||'';e.wide=e.firstChild.offsetWidth/2;e.tall=e.firstChild.offsetHeight}
+  // The label may lean to stay in the window, but never so far that its line comes loose.
+  const cx=Math.max(area.left+10+e.wide,Math.min(innerWidth-8-e.wide,x)),lean=cx-x,m=e.gone?8:0,box=[cx-e.wide-3-m,y-up-e.tall-2-m,cx+e.wide+3+m,y-up+2+m],hide=q.off||pin3.z>1||x<area.left+4||x>innerWidth-12||Math.abs(lean)>e.wide-8||box[1]<head||y>area.floor||put.some(o=>box[0]<o[2]&&box[2]>o[0]&&box[1]<o[3]&&box[3]>o[1]);
+  e.gone=hide;if(!hide)put.push(box);e.style.setProperty('--up',up+'px');e.style.setProperty('--lean',lean.toFixed(1)+'px');e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;e.style.opacity=hide?0:1})
 }
 function show(c){const b=$('c-'+c.id);if(!b)return;const t=String(c.text?.()??b.value);b.setAttribute('aria-valuetext',t);b.style.setProperty('--at',(b.value-b.min)/(b.max-b.min)*100+'%');const v=b.parentElement.querySelector('b');if(v.textContent!==t)v.textContent=t}
 const sync=()=>{if(keyOf(live())!==shown)drawControls();for(const c of controls)if(c.type==='range'){const b=$('c-'+c.id);if(!b)continue;const v=c.get();if(document.activeElement!==b&&+b.value!==v)b.value=v;show(c)}};
@@ -89,7 +95,7 @@ async function ready(id){
  return made.get(id)
 }
 const after=(id=here?.id)=>{const d=scenes.find(s=>s.id===id);if(d?.door)return 'doors';const k=main.findIndex(s=>s.id===id);return main[Math.min(main.length-1,k+1)].id},before=(id=here?.id)=>{const d=scenes.find(s=>s.id===id);if(d?.door)return 'doors';return main[Math.max(0,main.findIndex(s=>s.id===id)-1)].id};
-function free(s){s.sound.end();s.scene.traverse(o=>{o.geometry?.dispose();for(const m of [o.material].flat())m?.lightMap?.dispose()});s.dispose?.()}
+function free(s){s.sound.end();s.scene.traverse(o=>{o.geometry?.dispose();if(o.isInstancedMesh)o.dispose();o.shadow?.dispose?.();for(const m of [o.material].flat()){m?.lightMap?.dispose();if(m?.map?.userData.once)m.map.dispose()}});s.dispose?.()}
 async function drop(keep){for(const [id,p] of made)if(!keep.includes(id)){made.delete(id);const s=await p.catch(()=>null);if(s&&s!==now)free(s)}}
 async function go(id){
  if(busy||id===here?.id||!order.includes(id))return;busy=true;const d=scenes.find(s=>s.id===id);
@@ -98,7 +104,7 @@ async function go(id){
   if(now){if(now.leave&&!still)await now.leave(id);aim();post.keep=true;draw(1/60);hush(.25);now.sound.end();now.exit?.();made.delete(here.id);turn=still?0:0}
   const from=here,left=now;now=next;here=d;done=0;quiet=0;arrived=performance.now();document.body.classList.remove('done','loading','moving');document.body.dataset.scene=id;cardOpen=false;document.body.classList.remove('card');eye.push=0;
   eye.limit(next.limits||{});if(next.shots[next.start])eye.cut(next.shots[next.start]);room.boxed.value=0;room.grime.value??=null;say('');next.enter?.({from:from?.id});aim();
-  drawControls();drawCard();drawRows();drawPanel();drawViews();drawRule();try{history.replaceState(null,'','#'+id)}catch{}
+  drawControls();drawCard();drawRows();drawPanel();drawViews();drawRule();measure();try{history.replaceState(null,'','#'+id)}catch{}
   document.title=d.name+' · FORGE World';
   if(!q.has('still'))setTimeout(()=>{if(left&&left!==now)free(left);if(here?.id!==id)return;const a=after(id);drop([id,a,before(id)]);if(a!==id)ready(a).catch(()=>{})},1800)
  }catch(e){console.error(e);document.body.classList.remove('loading','moving');hint('That scene did not load. Try again.')}finally{busy=false}
@@ -120,7 +126,7 @@ let pull=0,lock=0;
 canvas.addEventListener('wheel',e=>{e.preventDefault();touch();const d=e.deltaY*(e.deltaMode?30:1);if(now?.wheel?.(d,false))return;if(performance.now()<lock)return;pull+=d;if(Math.abs(pull)>260){const f=pull>0;pull=0;lock=performance.now()+1300;go(f?after():before())}},{passive:false});
 // Say when there is more below than fits.
 function fits(){const d=$('desk'),over=d.scrollHeight-d.clientHeight>3,end=d.scrollTop+d.clientHeight>=d.scrollHeight-3;d.classList.toggle('more',over&&!end);d.classList.toggle('end',over&&end)}
-setInterval(()=>{pull*=.6;if(now){drawRows();drawPanel();drawViews();sync();fits()}},120);
+setInterval(()=>{pull*=.6;if(now){drawRows();drawPanel();drawViews();sync();fits();measure()}},120);
 addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;touch();if(e.key==='Tab')document.body.classList.add('keys');if(/^(INPUT|BUTTON|A|SUMMARY)$/.test(document.activeElement?.tagName)&&/^(Arrow|Enter| )/.test(e.key))return;
  if(now?.key?.(e)){e.preventDefault();sync();return}
  if(e.key==='ArrowRight'||e.key==='PageDown')go(after());else if(e.key==='ArrowLeft'||e.key==='PageUp')go(before());else if(e.key==='c')$('turnCard').click();else if(e.key==='m')$('sound').click();else if(e.key==='Escape'&&cardOpen)$('turnCard').click()});
@@ -153,7 +159,7 @@ function draw(dt){
 function frame(dt){time+=dt;quiet+=dt;if(turn<1)turn=Math.min(1,turn+dt/1.5);now.update?.(dt,time);eye.update(dt,innerWidth/innerHeight);draw(dt)}
 // Slow machines get fewer pixels, then a simpler lens. Never fewer things.
 function pace(raw){ms+=(raw-ms)*.06;if(++seen<50||busy||document.hidden)return;if(ms>27){if(++slowFor>45){slowFor=0;seen=20;if(scale>.62)scale*=.84,fit();else if(fine)fine=false}}else slowFor=0}
-window.forge={go,store,eye,scenes,get s(){return now},get id(){return here?.id},step:(n,dt=1/30)=>{for(let i=0;i<n;i++){time+=dt;quiet+=dt;turn=Math.min(1,turn+dt/1.5);now.update?.(dt,time);eye.update(dt,innerWidth/innerHeight)}draw(dt);drawRows();drawPanel();drawViews();sync()},touch,get busy(){return busy},ready:false,sound,rend};
+window.forge={go,store,eye,scenes,get s(){return now},get id(){return here?.id},step:(n,dt=1/30)=>{for(let i=0;i<n;i++){time+=dt;quiet+=dt;turn=Math.min(1,turn+dt/1.5);now.update?.(dt,time);eye.update(dt,innerWidth/innerHeight)}drawRows();drawPanel();drawViews();sync();measure();draw(dt)},touch,get busy(){return busy},ready:false,sound,rend};
 const first=q.get('scene')||location.hash.slice(1);await go(order.includes(first)?first:order[0]);
 if(q.get('shot'))eye.cut(now.shots[q.get('shot')]);if(q.get('t'))now.jump?.(+q.get('t'));
 if(!q.has('still')){rend.setAnimationLoop(t=>{const raw=t-last,dt=Math.min(.05,Math.max(0,raw/1000));last=t;if(now){frame(dt);pace(raw)}})}else frame(1/60);
