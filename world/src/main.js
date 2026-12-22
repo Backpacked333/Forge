@@ -2,12 +2,15 @@ import * as T from 'three';
 import {makePost} from './engine/post.js';
 import {makeCamera} from './engine/camera.js';
 import {picture,progress} from './engine/load.js';
-import {channel,wake,mute,state as sound} from './engine/sound.js';
+import {channel,wake,mute,speak,hush,state as sound} from './engine/sound.js';
 import {room} from './engine/surfaces.js';
 import {scenes} from './scenes/list.js';
-import {perHour} from './sim/facts.js';
+import {spoken} from './voice.js';
 // The journey: one canvas, one camera, one scene at a time, one line of words.
 const $=id=>document.getElementById(id),canvas=$('world'),q=new URLSearchParams(location.search),still=matchMedia('(prefers-reduced-motion:reduce)').matches,small=Math.min(innerWidth,innerHeight)<620;
+const stop=text=>{$('veil').innerHTML=`<p>${text}</p><a href="../#vision">Read the plan instead</a>`;document.body.classList.add('stopped')};
+if(!document.createElement('canvas').getContext('webgl2')){stop('This walk needs 3D graphics, and this browser has them switched off.');throw Error('No WebGL 2')}
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop('The graphics card dropped out. Picking up again.');setTimeout(()=>location.reload(),1500)});
 const rend=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',stencil:false});
 rend.toneMapping=T.AgXToneMapping;rend.shadowMap.enabled=true;rend.shadowMap.type=T.PCFShadowMap;
 rend.info.autoReset=false;
@@ -15,13 +18,13 @@ const post=makePost(rend),eye=makeCamera(),born=performance.now();
 let scale=1,fine=true;const fit=()=>{const d=Math.min(devicePixelRatio,small?1.8:1.6,Math.sqrt(3.6e6/innerWidth/innerHeight))*scale;rend.setSize(Math.round(innerWidth*d),Math.round(innerHeight*d),false)};fit();addEventListener('resize',fit);
 
 // Things the visitor decided, kept from scene to scene.
-const store={stamps:{},opened:{},door:null};
+const store={stamps:{},opened:{},heard:{},door:null};
 const made=new Map(),order=scenes.map(s=>s.id),main=scenes.filter(s=>!s.door);
 let now=null,here=null,turn=1,time=0,touched=performance.now(),busy=false,wait=null,done=false;
 const hub=new T.Vector2(.5,.5),v3=new T.Vector3();
 
 // Words --------------------------------------------------------------------
-function say(text,hint=''){const p=$('line');if(p.dataset.t===text)return void ($('hint').textContent=hint);p.dataset.t=text;p.classList.remove('in');void p.offsetWidth;p.textContent=text;p.classList.add('in');$('hint').textContent=hint}
+function say(text,hint=''){const p=$('line');if(p.dataset.t===text)return void ($('hint').textContent=hint);p.dataset.t=text;p.classList.remove('in');void p.offsetWidth;p.textContent=text;p.classList.add('in');$('hint').textContent=hint;const v=here&&spoken(here.id,text);if(v&&!store.heard[v[0]]){store.heard[v[0]]=[here.id,v[1]];speak(v[0])}}
 const hint=t=>{$('hint').textContent=t};
 function stamp(text,id=here?.id){const fresh=store.stamps[id]!==text;store.stamps[id]=text;drawCard(fresh);if(fresh&&now?.sound)now.sound.hit([[64,.16,1],[140,.08,.5]],{gain:.4,snap:.5})}
 function finish(){if(done)return;done=true;document.body.classList.add('done')}
@@ -30,10 +33,10 @@ function finish(){if(done)return;done=true;document.body.classList.add('done')}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let cardOpen=false;
 function drawCard(fresh){
- const rows=scenes.filter(s=>store.stamps[s.id]).map(s=>[s,store.stamps[s.id]]),b=now?.back;
+ const rows=scenes.filter(s=>store.stamps[s.id]).map(s=>[s,store.stamps[s.id]]),b=now?.back,heard=Object.values(store.heard).filter(h=>h[0]===here?.id).map(h=>h[1]);
  $('turnCard').innerHTML=`<b>BM-110</b><span>Bearing mount. Make 20.</span>${rows.slice(-2).map(([s,t],i,a)=>`<em class="${fresh&&i===a.length-1?'new':''}">${esc(t)}</em>`).join('')||'<em class="empty">Nothing stamped yet</em>'}`;
  $('turnCard').setAttribute('aria-label',(cardOpen?'Close':'Open')+' the job card');$('turnCard').setAttribute('aria-expanded',cardOpen);
- $('card').querySelector('.face').innerHTML=cardOpen?`${b?`<h2>${esc(here.name)}</h2>${[['How it works',b.how],["What's hard",b.hard],["What it's worth",b.worth]].map(([h,t])=>`<h3>${h}</h3><p>${esc(t)}</p>`).join('')}${(b.links||[]).map(([t,u])=>`<a href="${esc(u)}"${/^http/.test(u)?' target="_blank" rel="noopener"':''}>${esc(t)}</a>`).join('')}`:''}${rows.length?`<h3>Stamped so far</h3><ol>${rows.map(([s,t])=>`<li><b>${esc(s.name)}</b> ${esc(t)}</li>`).join('')}</ol>`:''}`:''
+ $('card').querySelector('.face').innerHTML=cardOpen?`${b?`<h2>${esc(here.name)}</h2>${[['How it works',b.how],["What's hard",b.hard],["What it's worth",b.worth]].map(([h,t])=>`<h3>${h}</h3><p>${esc(t)}</p>`).join('')}${(b.links||[]).map(([t,u])=>`<a href="${esc(u)}"${/^http/.test(u)?' target="_blank" rel="noopener"':''}>${esc(t)}</a>`).join('')}`:''}${heard.length?`<h3>What you heard here</h3>${heard.map(t=>`<p>${esc(t)}</p>`).join('')}`:''}${rows.length?`<h3>Stamped so far</h3><ol>${rows.map(([s,t])=>`<li><b>${esc(s.name)}</b> ${esc(t)}</li>`).join('')}</ol>`:''}`:''
 }
 $('turnCard').onclick=()=>{cardOpen=!cardOpen;if(cardOpen&&here)store.opened[here.id]=1;document.body.classList.toggle('card',cardOpen);eye.push=cardOpen&&innerWidth>900?.13:0;drawCard()};
 
@@ -62,7 +65,7 @@ async function go(id){
  if(busy||id===here?.id||!order.includes(id))return;busy=true;touch();const d=scenes.find(s=>s.id===id);
  try{
   document.body.classList.add('moving');const slow=setTimeout(()=>document.body.classList.add('loading'),350),next=await ready(id);clearTimeout(slow);
-  if(now){if(now.leave&&!still)await now.leave(id);aim();post.keep=true;draw(1/60);now.sound.end();now.exit?.();made.delete(here.id);turn=still?0:0}
+  if(now){if(now.leave&&!still)await now.leave(id);aim();post.keep=true;draw(1/60);hush(.25);now.sound.end();now.exit?.();made.delete(here.id);turn=still?0:0}
   const from=here;now=next;here=d;done=false;document.body.classList.remove('done','loading','moving');document.body.dataset.scene=id;cardOpen=false;document.body.classList.remove('card');eye.push=0;
   eye.limit(next.limits||{});if(next.shots[next.start])eye.cut(next.shots[next.start]);room.boxed.value=0;room.grime.value??=null;say('');next.enter?.({from:from?.id});aim();
   drawControls();drawCard();drawRule();try{history.replaceState(null,'','#'+id)}catch{}

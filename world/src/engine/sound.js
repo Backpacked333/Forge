@@ -2,21 +2,29 @@
 // where the sound has to follow the hand. Each scene gets its own channel, which
 // fades when the visitor leaves it.
 const at=new URL('assets/sound/',document.baseURI).href,files=new Map();
-let ctx=null,out=null,on=true,noise=null;const waiting=[],listeners=new Set();
+let ctx=null,out=null,scene=null,on=true,noise=null;const waiting=[],listeners=new Set();
 export const state={get on(){return on},get live(){return ctx?.state==='running'}};
 export function wake(){
  if(!on)return;
  if(!ctx){const C=globalThis.AudioContext||globalThis.webkitAudioContext;if(!C)return;ctx=new C({latencyHint:'interactive'});
-  out=ctx.createGain();out.gain.value=0;const lid=ctx.createDynamicsCompressor();lid.threshold.value=-12;lid.ratio.value=5;lid.attack.value=.004;out.connect(lid).connect(ctx.destination);
+  out=ctx.createGain();out.gain.value=0;const lid=ctx.createDynamicsCompressor();lid.threshold.value=-12;lid.ratio.value=5;lid.attack.value=.004;out.connect(lid).connect(ctx.destination);scene=ctx.createGain();scene.connect(out);
   noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);const d=noise.getChannelData(0);let s=1;for(let i=0;i<d.length;i++){s=(s*16807)%2147483647;d[i]=s/1073741823.5-1}}
  ctx.resume?.();out.gain.setTargetAtTime(.9,ctx.currentTime,.15);while(waiting.length)waiting.shift()()
 }
 export function mute(v){on=!v;if(!ctx){if(on)wake();return}if(on)wake();else out.gain.setTargetAtTime(0,ctx.currentTime,.06);for(const f of listeners)f(on)}
 export const heard=f=>listeners.add(f);
 const file=name=>{if(!files.has(name))files.set(name,fetch(at+name+'.mp3').then(r=>{if(!r.ok)throw Error(name);return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).catch(()=>null));return files.get(name)};
+// One narrator, one sentence at a time. The room drops back while he speaks.
+let talk=null,turnOf=0;
+export function hush(t=.12){turnOf++;if(!talk)return;const {n,g}=talk;talk=null;g.gain.setTargetAtTime(0,ctx.currentTime,t);n.onended=null;n.stop(ctx.currentTime+t*6);scene.gain.setTargetAtTime(1,ctx.currentTime,.5)}
+export async function speak(name){
+ hush();const mine=turnOf;if(!ctx)return void waiting.push(()=>{if(mine===turnOf)speak(name)});
+ const b=await fetch(new URL('assets/voice/'+name+'.mp3',document.baseURI)).then(r=>{if(!r.ok)throw Error(name);return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).catch(()=>null);if(!b||mine!==turnOf)return;
+ const n=ctx.createBufferSource(),g=ctx.createGain();n.buffer=b;g.gain.value=1;n.connect(g).connect(out);n.start();talk={n,g};scene.gain.setTargetAtTime(.42,ctx.currentTime,.2);n.onended=()=>{if(talk?.n===n){talk=null;scene.gain.setTargetAtTime(1,ctx.currentTime,.6)}}
+}
 // Everything a scene can do with sound. Calls made before the first press wait.
 export function channel(){
- let bus=null,dead=false;const live=new Set(),when=f=>{if(dead)return;if(ctx)f();else waiting.push(()=>dead||f())},mine=()=>{if(!bus){bus=ctx.createGain();bus.connect(out)}return bus};
+ let bus=null,dead=false;const live=new Set(),when=f=>{if(dead)return;if(ctx)f();else waiting.push(()=>dead||f())},mine=()=>{if(!bus){bus=ctx.createGain();bus.connect(scene)}return bus};
  const S={
   get ctx(){return ctx},get bus(){return ctx?mine():null},get noise(){return noise},when,
   // One recording, once.
