@@ -12,6 +12,8 @@ One broken part, followed from a stopped wind turbine, through a mill that liste
 | `src/sim/` | The arithmetic, with no drawing code. Tests run these files on their own |
 | `src/engine/` | Lens and film (`post.js`), surfaces, camera, loading, sound |
 | `models/*.py` | Blender scripts that model every object and bake its light |
+| `src/voice.js` | What the narrator says, keyed by the line on screen. Recordings are in `assets/voice/` |
+| `credits.mjs` | Gathers `assets/CREDITS-*.md` into `/world/credits.html` |
 | `assets/` | What those scripts write: `.glb` models, `.webp` baked light, `.hdr` surroundings |
 
 `node world/build.mjs` writes `dist/world/`. `--dev` skips minifying. `ONLY=cut,hold` builds just those scenes. `WORLD_OUT=/some/dir` writes elsewhere.
@@ -26,6 +28,7 @@ export async function make(ctx){
   hero(){},                // world position of the part: the next place opens from there
   focus(cam){},            // distance to what should be sharp
   back:{how,hard,worth,links:[[text,url]]},   // the back of the job card, 45 words each at most
+  length,                  // seconds before "Play it for me" moves on, if done() was never called (95)
   controls:[{id,type:'range',label,min,max,step,get,set,text},{id,type:'button',label,run}],
   enter({from}){}, update(dt,time){}, exit(){}, dispose(){}, async leave(to){},       // leave may play a closing move of up to 2 s
   grab(p){return {move(p){},up(p){}}},   // the hand took hold of something, or null to swing the camera
@@ -36,7 +39,13 @@ export async function make(ctx){
 
 `p` has `x,y` (-1 to 1), `px,py,dx,dy` in pixels and `p.ray`, a ready `Raycaster`.
 
-`ctx` gives: `say(line,hint)`, `hint(text)`, `stamp(text)` (one line on the job card), `done()` (the act is finished), `next()`, `go(id)`, `idle()` seconds since anyone touched anything, `store` (kept between scenes), `eye` (the camera: `cut`, `go(shot,seconds)`, `limit`), `sound` (`play`, `loop`, `hiss`, `note`, `hit`, `ring`, `thud`, `tick`), `room` (shared shader values), `rend`, `small` (phone), `still` (reduced motion).
+`ctx` gives: `say(line,hint)`, `hint(text)`, `stamp(text)` (one line on the job card), `done()` (the act is finished), `next()`, `go(id)`, `idle()` seconds since anyone touched anything (counted in frames, so a slow load is not boredom), `film` (true while it plays by itself), `store` (kept between scenes), `eye` (the camera: `cut`, `go(shot,seconds)`, `limit`), `sound` (`play`, `loop`, `hiss`, `note`, `hit`, `ring`, `thud`, `tick`), `room` (shared shader values), `rend`, `small` (phone), `still` (reduced motion).
+
+Two scenes hand over keys: `store.keys` is `{plan,alone}`, earned in `software` and `cells`, read by `doors` and `hall`.
+
+`rend.compileAsync(scene,camera)` builds shaders for the picture they will be drawn into, so call it for any second scene you switch to. Keep the number of lights fixed after loading and change their strength instead: a different count rebuilds every material. `surface(name,{wear,tint,bump,brush,scale})` takes those amounts as values, so many materials share one program. Give a `key` to any material with its own `vertex` or `fragment` code.
+
+Open `/world/?scene=hold` for one place, `?film` to have it play, and `?still` to hold every frame until a test calls `forge.step(n)`.
 
 ## House rules
 

@@ -2,6 +2,30 @@
 
 See [README.md](README.md) for local setup. Run npm commands from the project root. Source paths in this guide are relative to `src/`.
 
+## 3D world
+
+`/world/` follows one part, the BM-110 bearing mount, through fifteen places. Each place asks for one act of the hand and shows what happens when it goes wrong. Leave it alone and it does the act by itself. **Play it for me** walks the whole way. Every act also works from the keyboard. The turbine order, the company behind it and every future scene are imagined, and the last place says that none of it exists yet.
+
+The sums are in `../world/src/sim/`, one file a place, and `../world/tests/` checks them. The business figures come from the same file as the Vision and Phase 1 pages.
+
+| Place | The act | What is worked out | What is assumed or simplified |
+| --- | --- | --- | --- |
+| It stopped | Turn the blade and watch two sensors disagree | The gears and both sensors | The turbine is a plausible older 2 MW machine, not a real one |
+| Three weeks | Push the block through a shop | Each step's work and wait, and where the sun falls each hour | Work hours and queues, as on the Vision page |
+| Read it | Set how tight the bearing sits | Squeeze, push and play in a 42 mm seat | Spin time is tuned by feel. The gap is drawn about 60 times too big |
+| Hold it | Choose the bite and the squeeze | Slide, tip, hit and spring for 400 grips | Friction uses the worst likely value |
+| Cut it | Find the quiet speed by ear | Metal removed along a real tool path, and chatter from tooth timing and stiffness | Stiffness values are typical, not measured |
+| Check it | Fall into a mistake of 0.016 mm and find its cause | What each touch would read under each cause | Ridge height is drawn about ten times too tall. Wear per part is assumed |
+| The night | Try to stop the cell | The overnight cell simulator with faults added, and every joint of the robot arm | Fault times are chosen by you |
+| Turning again | Turn the blades into the wind | Rotor speed and power from a blade table | The start plays at twice real speed |
+| Where to start | Look behind three doors | The cheapest honest test of each way to start | Every test cost is an assumption, listed line by line |
+| Sell the thinking | Judge a plan as the machinist | Spring-back of a squeezed ring, and how sure 80 good plans in 100 can make you | How much the floor of the part resists is a guess |
+| Sell the machine | Engineer three faults away | Calls for help over thirty nights | How often each fault happens is our estimate |
+| Sell the part | Run our own hall | Weeks of orders through mills, people and cells | Prices, rents and wages, as on the Phase 1 page |
+| Make it near | Put a stopped machine anywhere | Distance and hours from up to 100 shops | The shops are imagined. Four hours' wait for a free machine |
+| A factory that makes factories | Pull a cell apart and ask who could make each piece | Weight, cost and cutting time of 1,311 bought and made pieces | Every row is an estimate, plus or minus a quarter |
+| Where nothing can be delivered | Stop a mill on the Moon from Earth | Message delay, how far the cutter runs on, and what the cold does to a seat | The mill in a sealed drum is an idea, not a design |
+
 ## Vision
 
 The page opens on the argument for FORGE: why parts are slow, what a complete loop looks like, what follows, and who is needed to build it. It is written for potential cofounders first and investors second. The words and the arithmetic are in `vision15.js`. Nothing on it claims work already done. The photos are concept images and the page says so.
