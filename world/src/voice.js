@@ -1,7 +1,52 @@
 // What the narrator says, by scene and by the line on screen when it is said.
 // The key is the line itself, so a line that changes loses its voice instead of
-// getting the wrong one; tests/voice.mjs lists any that no longer match.
+// getting the wrong one; tests/voice.mjs lists any that no longer match. Numbers
+// in a line may differ from visit to visit, so they are not compared.
 // Each entry is [recording in assets/voice, the words].
 export const voice={
+ ridge:{
+  "A wind turbine has stopped.":["ridge-1","This wind turbine is healthy, and it has stopped. The reason is a piece of metal the size of your hand. You are looking through it."],
+  "One cracked mount. Lift it out.":["ridge-2","One cracked mount, so one sensor can no longer be trusted. The blades are also the brakes, and the turbine will not run on a guess."],
+  "Six old turbines, three blades each, two spares. Make 20.":["ridge-3","Six old turbines, eighteen blades, two spares. Twenty parts. Far too few for a big factory to stop for. That is the problem we want to solve."],
+ },
+ weeks:{
+  "Cut for 46 minutes. Ready in three weeks.":["weeks-1","Forty-six minutes of cutting, and three weeks to get it. Almost all of that is waiting for somebody to price it, plan it, hold it and measure it."],
+  "31 hours. Same mill, same speed.":["weeks-2","Nothing here cut any faster. All we took away was the waiting."],
+ },
+ read:{
+  "42 millimetres. But how tight?":["read-1","The drawing says forty-two millimetres. No machine cuts exactly forty-two. So before anything is cut, the software asks the one question that matters. How tight should it be?"],
+  "Any size in this ring works: 0.025 mm to spend.":["read-2","So there are twenty-five thousandths of a millimetre to spend. Gripping it, cutting it and heat will each use some up. Watch where it goes."],
+ },
+ hold:{
+  "Here are 400 ways to hold it.":["hold-1","Here are four hundred ways to grip the same block. The same cut is about to push on all of them at once."],
+  "61 are left standing.":["hold-2","Most of them failed. They slid, tipped over, hit the jaw, or sprang out of shape. The software keeps the grip with the most room to spare."],
+ },
+ cut:{
+  "Now the seat. Listen to it.":["cut-1","That scream is the cutter shaking against the metal. A good machinist fixes it by ear, after years of practice. Turn the speed, and try to find the quiet."],
+  "FORGE listened three times, on metal it was removing anyway.":["cut-2","It heard its own cut, worked out a better speed, and tried again. That is the skill we want to give every machine."],
+ },
+ check:{
+  "The seat should be 42.012. The probe says 41.980.":["check-1","The seat came out three hundredths of a millimetre too small. To see a mistake that size, we have to fall a long way down."],
+  "Outside 54.032, too big. Inside too small. The cutter is smaller than it says.":["check-2","Too big on the outside, too small on the inside. Only one thing explains both. The cutter has worn, and it is smaller than the machine believes."],
+ },
+ night:{
+  "Everyone has gone home.":["night-1","Everyone has gone home. From here on, anything that goes wrong has to be noticed, and put right, by the machine itself. Try to stop it."],
+  "Three things still need a person.":["night-2","It won't fix everything. A machine that knows when to stop and call somebody is worth more than one that guesses."],
+ },
+ turn:{
+  "Turning. About 970 kilowatts.":["turn-1","There it goes. A few hundred grams of metal, and a whole turbine turns again."],
+  "Same crew, same climb, same weather. Only the wait for the part changed.":["turn-2","The same crew, the same climb, the same weather. The only thing that changed is how long they waited for the part."],
+ },
+ near:{
+  "Now say shops like this stood all over the world.":["near-1","Now imagine a shop like this within reach of almost everyone. A proven part is really a recipe, and a recipe travels faster than a box."],
+  "The plane was never the slow part.":["near-2","The plane was never the slow part. Making it was. With a proven recipe you send a file, and the part is cut near the place that needs it."],
+ },
+ moon:{
+  "Nobody on Earth is fast enough. Let the mill decide.":["moon-1","The news takes more than a second to reach you, and your answer takes another to get back. By then the cut is ruined. So the mill has to decide for itself."],
+  "Same loop. Different machine. Nobody had to be fast.":["moon-2","The same loop that made the turbine part. Feel it, measure it, put it right, carry on. It works even where nobody can go."],
+  "None of this exists yet.":["moon-3","None of this exists yet. We think it can be built, and we think it starts small. One mount that nobody can get, and three people who want to make it."],
+ }
 };
-export const spoken=(id,line)=>voice[id]?.[line];
+export const shape=line=>line.replace(/\d+(?:[.,]\d+)*/g,'#');
+const known=Object.fromEntries(Object.entries(voice).map(([id,lines])=>[id,new Map(Object.entries(lines).map(([line,v])=>[shape(line),v]))]));
+export const spoken=(id,line)=>known[id]?.get(shape(line));

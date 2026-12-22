@@ -15,7 +15,7 @@ export function mute(v){on=!v;if(!ctx){if(on)wake();return}if(on)wake();else out
 export const heard=f=>listeners.add(f);
 const file=name=>{if(!files.has(name))files.set(name,fetch(at+name+'.mp3').then(r=>{if(!r.ok)throw Error(name);return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).catch(()=>null));return files.get(name)};
 // One narrator, one sentence at a time. The room drops back while he speaks.
-let talk=null,turnOf=0;
+let talk=null,turnOf=0;export const talking=()=>!!talk;
 export function hush(t=.12){turnOf++;if(!talk)return;const {n,g}=talk;talk=null;g.gain.setTargetAtTime(0,ctx.currentTime,t);n.onended=null;n.stop(ctx.currentTime+t*6);scene.gain.setTargetAtTime(1,ctx.currentTime,.5)}
 export async function speak(name){
  hush();const mine=turnOf;if(!ctx)return void waiting.push(()=>{if(mine===turnOf)speak(name)});

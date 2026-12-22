@@ -2,7 +2,7 @@ import * as T from 'three';
 import {makePost} from './engine/post.js';
 import {makeCamera} from './engine/camera.js';
 import {picture,progress} from './engine/load.js';
-import {channel,wake,mute,speak,hush,state as sound} from './engine/sound.js';
+import {channel,wake,mute,speak,hush,state as sound,talking} from './engine/sound.js';
 import {room} from './engine/surfaces.js';
 import {scenes} from './scenes/list.js';
 import {spoken} from './voice.js';
@@ -106,7 +106,7 @@ $('sound').onclick=()=>{mute(sound.on);const b=$('sound');b.textContent=sound.on
 // Hands off: every scene acts itself out and the walk goes on, doors and all.
 function play(v){film=v;const b=$('film');b.textContent=v?'Stop playing':'Play it for me';b.setAttribute('aria-pressed',v);if(v){wake();quiet=Math.max(quiet,3)}}
 $('film').onclick=()=>{const v=!film;film=false;play(v)};
-setInterval(()=>{if(!film||!here||busy||document.hidden||cardOpen)return;const t=performance.now(),k=order.indexOf(here.id);if(done&&t-done>7500||t-arrived>(now.length||95)*1000){if(k<order.length-1)go(order[k+1]);else play(false)}},500);
+setInterval(()=>{if(!film||!here||busy||document.hidden||cardOpen)return;const t=performance.now(),k=order.indexOf(here.id);if(done&&t-done>7500&&!talking()||t-arrived>(now.length||95)*1000){if(k<order.length-1)go(order[k+1]);else play(false)}},500);
 if(q.has('film'))play(true);
 
 // The rule along the bottom, and the full list -------------------------------
