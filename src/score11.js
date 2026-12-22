@@ -14,10 +14,11 @@ function velocity(p,...spans){
  return v
 }
 const turn=Math.PI*2;
+export const MAX_VOICES=11;
 const floor={C1:[-7.95,-6.4],C2:[-2.65,-6.4],C3:[2.65,-6.4],C4:[7.95,-6.4],Q1:[-6.85,0],L1:[0,0],Q2:[6.85,0],A1:[-6.85,6.4],A2:[0,6.4],T1:[6.85,6.4]};
 const hallPoint=station=>floor[station]?V(floor[station][0],1.58,floor[station][1]):undefined;
 const bayPoint=(b,h=4)=>V((h%3-1)*42+b.x,1.2,(Math.floor(h/3)-1)*34+b.z);
-const stationKind={cnc:'spindle',laser:'laser',metal:'laser',polymer:'pump',finish:'wash',assembly:'motor',inspect:'rail',ship:'belt',stock:'rail'};
+const stationKind={cnc:'spindle',laser:'laser',metal:'laser',polymer:'printer',finish:'wash',assembly:'motor',inspect:'rail',ship:'belt',stock:'rail'};
 const bots=bays.filter(b=>['ship','stock','inspect'].includes(b.kind));
 const wave=(t,h=1)=>.5+.5*Math.sin(t*turn*h);
 // bench.js route of three datum, four bore and three secondary touches.
@@ -37,7 +38,7 @@ export function score11(frame={}){
  if(!playing)return score;
  // Stable layer names allow long mechanical loops to survive moving shots.
  function voice(kind,level,speed,load,pan=0,point,id=kind){
-   if(level<.002||voices.length>=5)return;
+   if(level<.002||voices.length>=MAX_VOICES)return;
    voices.push({kind,id,level:clamp(level),speed:clamp(speed),load:clamp(load),pan:Math.max(-1,Math.min(1,pan)),point})
  }
  function cue(kind,at,level=.32,pan=0,pitch=1,point,id=kind+'@'+at){
@@ -116,9 +117,9 @@ export function score11(frame={}){
    if(j.camera==='bench')live.sort((a,b)=>+(b.station==='T1')-+(a.station==='T1'));
    const focus=live.find(a=>a.lot===j.lot);
    if(focus&&j.camera!=='bench')live.unshift(...live.splice(live.indexOf(focus),1));
-   for(const a of live.slice(0,3)){
+   for(const a of live.slice(0,7)){
       const pos=hallPoint(a.station),kind={C:'spindle',Q:'rail',L:'laser',A:'gear',T:'motor'}[a.station[0]];
-      if(kind)voice(kind,a===focus?.37:.21,.45+.2*wave(t+a.lot,.18),.49,(pos?.x??0)/10,pos,'rx'+a.station)
+      if(kind)voice(kind,a===focus?.37:.17,.45+.2*wave(t+a.lot,.18),.49,(pos?.x??0)/10,pos,'rx'+a.station)
    }
    const truck=(t*1.938+33)%88-44;
    voice('truck',.32*Math.exp(-Math.abs(truck)*.071),.59,.49,truck/22,V(truck,.6,11.25),'logistics');
@@ -260,7 +261,8 @@ export function score11(frame={}){
  // 0..1 shot. Production runs on the campus clock and may visit the same
  // station several times; identify the active reservation separately.
  function station(kind,u,where,op){
-   const time=(a)=>op?clamp((op.start+a*(op.end-op.start)-(j.tracking?j.plan?.lots?.[j.trace]?.start||0:0))/Math.max(1,j.tracking?(j.plan?.lots?.[j.trace]?.end||1)-(j.plan?.lots?.[j.trace]?.start||0):j.plan?.end||1)):a;
+   const followed=j.own&&j.plan?.part||j.plan?.lots?.[j.trace];
+   const time=(a)=>op?clamp((op.start+a*(op.end-op.start)-(j.tracking?followed?.start||0:0))/Math.max(1,j.tracking?(followed?.end||1)-(followed?.start||0):j.plan?.end||1)):a;
    const hit=(sound,a,level,pan=0,tune=1)=>cue(sound,time(a),level,pan,tune,where);
    const at=wave(u,4);
    if(kind==='cnc'){
@@ -307,7 +309,7 @@ export function score11(frame={}){
       for(let i=0;i<3;i++){
         const f=(clock*(.982+i*.029)+i*.387)%1,cross=velocity(f,.82,1);
         const pos=where.clone().add(V((i-1)*1.445,-.38,.56));
-        voice('rail',.12+.16*cross,.19+.28*wave(f,2)+.31*cross,.3,.55*(i-1),pos,'crossbar'+i)
+        voice(i===1?'printer':'rail',.12+.16*cross,.19+.28*wave(f,2)+.31*cross,.3,.55*(i-1),pos,'crossbar'+i)
       }
       press(.48,.33,where)
    }else if(kind==='laser'||kind==='metal'||kind==='polymer'){
@@ -373,13 +375,13 @@ export function score11(frame={}){
       }
    }
    if(j.plan?.closed&&j.t>=j.plan.downFrom&&j.t<j.plan.downUntil&&!focus)cue('alarm',null,.23,.3,1,bayPoint(j.plan.closed),'trip-'+j.plan.closed.id);
-   // Three different operational bays audible in the floor and aisle views.
-   const chosen=new Set();
-   for(let i=0;i<status.length&&chosen.size<(focus?2:4);i++){
+   // Every running bay is heard from where it stands, two of a kind at most.
+   const chosen=[];
+   for(let i=0;i<status.length&&chosen.length<(focus?6:8);i++){
       const b=bays[i],r=status[i];
-      if(!b||!r||r.mode!=='running'||b===focus||chosen.has(b.kind))continue;
-      chosen.add(b.kind);
-      const level=focus?.093:k==='campus'?.135:.204;
+      if(!b||!r||r.mode!=='running'||b===focus||chosen.filter(c=>c===b.kind).length>1)continue;
+      chosen.push(b.kind);
+      const level=focus?.075:k==='campus'?.11:.15;
       voice(stationKind[b.kind],level,.27+.48*wave(r.phase,2),.49,b.x/18,bayPoint(b),'hall-'+b.id)
    }
  }
@@ -402,13 +404,16 @@ export function score11(frame={}){
       voice('rail',.28,.84,.53,-.81+j.releaseAge*.68,undefined,'surge');
       if(j.releaseAge<.52)cue('chirp',null,.32,.1,1,undefined,'submission')
    }
+   // From above, one machine speaks for each hall. Inside a hall, up to eight
+   // stations do. Neighbors differ in kind so the ear can tell them apart.
    const seen=new Set(),n=j.focus<0?0:j.focus*18,end=j.focus<0?sample.length:n+18;
-   for(let i=n;i<end&&seen.size<(op?2:4);i++){
-      const run=sample[i];if(!run||run===op)continue;
-      const h=Math.floor(i/18),b=bays[i%18],key=j.focus<0?h%3:b.kind;
+   for(let i=n;i<end&&seen.size<(op?6:9);i++){
+      const h=Math.floor(i/18),at=j.focus<0?h*18+(i%18+h*5)%18:i;
+      const run=sample[at];if(!run||run===op)continue;
+      const b=bays[at%18],key=j.focus<0?h:at;
       if(seen.has(key)||j.offline===h)continue;
       seen.add(key);
-      voice(stationKind[b.kind],op?.11:.21,.38+.27*wave((j.clock||0)+i,.26),.57,b.x/18,bayPoint(b,h),'wing'+key)
+      voice(stationKind[b.kind],op?.075:.15,.38+.27*wave((j.clock||0)+at,.26),.57,b.x/18,bayPoint(b,h),'wing'+key)
    }
  }
  function tour(){
@@ -453,7 +458,8 @@ export function score11(frame={}){
       if(p>=.61&&p<.804){
          const b=bots.find(b=>b.kind==='ship');robot(b,p*36,bayPoint(b))
       }
-      voice('spindle',.17,.65,.56,-.59);press(.63,.39)
+      for(const i of [1,3,4,9,13,15,17]){const b=bays[i];voice(stationKind[b.kind],.12,.4+.3*wave(t+i,.21),.5,b.x/18,bayPoint(b),'bay-'+b.id)}
+      press(.63,.39)
    }else if(k==='home'||k==='learn'){
       const x=((t*.47+4)%33)-16;
       voice('truck',.22,.47,.43,x/16,V(x,.58,0));

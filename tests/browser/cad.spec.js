@@ -42,6 +42,7 @@ for (const [choice, verdict] of [['Part defect', 'Quarantine'], ['Gauge error', 
 test('a CAD part takes its slots on the production floor', async ({page}) => {
   await openLab(page);
   await tab(page, 'Capacity').click();
+  await expect(page.locator('#pxSide h2')).toContainText('wins the slot');
   const cell = (await page.locator('#pxSide h2').textContent()).slice(0, 3);
   await page.getByRole('button', {name: 'Follow it on the production floor'}).click();
   await expect(page.locator('header nav [aria-current=true]')).toHaveText('Production');

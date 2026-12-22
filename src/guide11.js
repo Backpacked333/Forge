@@ -4,7 +4,8 @@ import {campusCue,campusScripts} from './campusvoice11.js';
 import {detailScripts} from './detailvoice11.js';
 import {depthScripts} from './depthvoice11.js';
 import {pageScripts} from './pagevoice11.js';
-export const scripts={...orderScripts,...campusScripts,...cadScripts,...detailScripts,...depthScripts,...pageScripts};
+import {insightScripts} from './insight12.js';
+export const scripts={...orderScripts,...campusScripts,...cadScripts,...detailScripts,...depthScripts,...pageScripts,...insightScripts};
 export function continuation11(f,primary){
  if(!primary||f.job?.follow)return '';
  const next='why_'+primary.slice(primary.indexOf('_')+1);
@@ -80,6 +81,11 @@ export function available11(f){
     duration=(s.shot.end-s.shot.start)/s.shot.rate
  }else if(mode==='production'){
     duration=batchTimes[s.step]||0;
+    // The wide view between guided visits lasts until the next appointment.
+    if(s.mode==='production'&&s.auto&&s.score&&!s.shot){
+       const to=[...s.score.cuts,...s.score.extra||[],{start:s.plan.end}].map(c=>c.start).filter(m=>m>s.minute);
+       return to.length?(Math.min(...to)-s.minute)/(s.minute<s.score.first?s.score.first/7:s.score.speed):0
+    }
     if(s.mode==='production'&&s.shot?.pace>0&&Number.isFinite(s.shot?.end))return Math.max(0,(s.shot.end-s.minute)/s.shot.pace)
  }else if(f.chapter==='plant')end=next(p,[.22,.42,.61,.804]);
  if(f.chapter==='gate'&&f.state.bad)end=next(p,[.795]);
@@ -96,7 +102,8 @@ export function nextCue11(f){
  const cue=orderCue({...f,job:{...j,shot:next,p:0,focus:'',camera:'',mode:next.key==='outage'?'wait':j.mode}});
  return cue
 }
-export function segments11(text){
+// ends holds the measured finish of each phrase, as a fraction of the clip.
+export function segments11(text,ends){
  const words=text.split(/\s+/),out=[];let start=0;
  while(start<words.length){
     let n=Math.min(start+10,words.length);
@@ -110,5 +117,5 @@ export function segments11(text){
  }
  let sum=0;
  const chunks=out.map(label=>{const w=label.match(/[aeiouy]+/gi)?.length||1;sum+=w+label.length*.135+(/[.?!]$/.test(label)?2:0);return {label,end:sum}});
- return chunks.map(c=>({...c,end:c.end/sum}))
+ return chunks.map((c,i)=>({...c,end:ends?.length===chunks.length?ends[i]:c.end/sum}))
 }

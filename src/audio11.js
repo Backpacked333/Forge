@@ -1,11 +1,12 @@
-import {createFloorAudio} from './factory-audio11.js';
-import {cue11,continuation11,available11,nextCue11,scripts,segments11} from './guide11.js';
-import {recordings} from './voice-map11.js';
+import {createFloorAudio} from './factory-audio12.js';
+import {cue11,available11,nextCue11,scripts,segments11} from './guide11.js';
+import {createGuide12} from './narrator12.js';
+import {recordings} from './voice-map12.js';
 import {controls11} from './sound-controls11.js';
 const stamp=t=>Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0');
 const volume=(node,to,ctx,time=.021)=>node.gain.setTargetAtTime(to,ctx.currentTime,time);
 export function installAudio(){
- const ui=controls11({toggle,replay,adjust}),levels=ui.settings;
+ const ui=controls11({toggle,replay,adjust,more}),levels=ui.settings,guide=createGuide12();
  let enabled=false,ctx,master,voice,floor,run,last,scrub=0,scale=1,restart=false,failed=false;
  const cache=new Map();
  function start(){
@@ -17,7 +18,7 @@ export function installAudio(){
        limit.attack.value=.003;limit.release.value=.15;limit.connect(out);
        master=ctx.createGain();master.gain.value=0;master.connect(limit);
        voice=ctx.createGain();voice.gain.value=levels.voice*.011;voice.connect(master);
-       floor=createFloorAudio(ctx,master)
+       floor=createFloorAudio(ctx,master);floor.headphones(levels.headphones)
     }
     if(!document.hidden)ctx.resume().catch(()=>{failed=true});
     volume(master,1,ctx);failed=false
@@ -71,8 +72,13 @@ export function installAudio(){
     ui.restore();adjust();restart=true;
     if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{failed=true})
  }
+ function more(){
+    if(!enabled)toggle();
+    ui.restore();adjust();guide.more()
+ }
  function adjust(){
     if(voice)volume(voice,levels.voice*.011,ctx);
+    floor?.headphones(levels.headphones);
     if(!levels.voice){stop(run);run=null;scale=1}
  }
  function visibility(){
@@ -87,27 +93,22 @@ export function installAudio(){
  },true);
  let lastText=null,parts=[];
  function frame(f){
-    const primary=cue11(f),follow=continuation11(f,primary);
+    const primary=cue11(f);
     const fast=f.rate>1&&f.playing&&!f.modal;
     const time=performance.now();
     const was=last,change=was?.scene!==f.scene;
     // An automatic wrap on a repeating camera is not a user seek.
     const looping=f.mode==='explore'&&!f.job.follow;
     const seek=!change&&!looping&&(was.progress>f.progress+.003||f.progress-was.progress>.14);
-    let key=primary;
-    if(follow&&!restart&&!seek&&run?.primary===primary&&run.scene===f.scene){
-       if(run.key===follow)key=follow;
-       else if(run.done&&!run.paused){
-          run.completedAt??=time;
-          if(time-run.completedAt>850)key=follow
-       }
-    }
+    const left=available11(f)/(f.rate||1);
+    const speaks=enabled&&levels.voice&&!fast;
+    const key=speaks?guide.next(f,{time,restart,done:!run||!!(run.done||run.error),left,length:k=>recordings[k]?.[1]||8}):primary;
     const text=scripts[key]||'',meta=recordings[key];
     const drag=time<scrub;
     const audible=enabled&&ctx&&!failed&&!document.hidden;
     const allow=audible&&!drag&&!fast&&levels.voice&&meta;
     scale=1;
-    if(text!==lastText){lastText=text;parts=text?segments11(text):[]}
+    if(text!==lastText){lastText=text;parts=text?segments11(text,meta?.[2]):[]}
     if(!allow||restart||seek||key!==run?.key){
        stop(run);run=null
     }
@@ -124,13 +125,11 @@ export function installAudio(){
              if(current!==run)return;
              if(!buffer){current.error=true;return}
              current.buffer=buffer;current.duration=buffer.duration;
-             const next=key===primary&&follow||nextCue11(f);
-             if(next&&next!==key&&recordings[next])load(next);
+             for(const next of new Set([nextCue11(f),guide.ahead(f)]))if(next&&next!==key&&recordings[next])load(next);
           })
        }
        if(run.buffer&&!run.done&&!run.paused&&!run.source&&ctx.state==='running')play(run);
        if(!run.done&&!run.error&&f.playing&&!run.paused&&!f.modal&&ctx.state==='running'&&(run.source||time-run.created<1600)){
-          const left=available11(f)/(f.rate||1);
           const needs=run.duration-position(run)+.18;
           if(Number.isFinite(left)&&left>0)scale=Math.min(1,Math.max(.09,left/needs))
        }
@@ -140,7 +139,7 @@ export function installAudio(){
     const pos=run?position(run):0,len=run?.duration||meta?.[1]||0;
     const subtitle=speaking||run?.paused?parts.find(c=>c.end>=pos/len)?.label||'':'';
     const state=!enabled?'Sound off':failed?'Audio unavailable':!levels.voice?'Factory only':drag?'Seeking':fast?'Fast playback':!meta?'Guide idle':run?.error?'Recording unavailable':run?.done?'Complete':run?.paused?'Paused':speaking?'Narrating':ctx?.state!=='running'?'Tap replay':'Loading';
-    ui.draw(text,subtitle,state,len?stamp(pos)+' / '+stamp(len):'',speaking,f);
+    ui.draw(text,subtitle,state,len?stamp(pos)+' / '+stamp(len):'',speaking,f,guide.available(f));
     last={scene:f.scene,playing:f.playing,progress:f.progress};restart=false
  }
  return {get enabled(){return enabled},get active(){return enabled||!document.getElementById('mix11').hidden},

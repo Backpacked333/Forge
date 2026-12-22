@@ -66,7 +66,9 @@ The included `.gitignore` keeps local secrets, installed packages and the prebui
 | Floor, machines and surge demand | [works.js](src/works.js), [floor-ui.js](src/floor-ui.js), [production.js](src/production.js), [surge.js](src/surge.js) |
 | Transfer, inspection and correction | [cycle10.js](src/cycle10.js), [handoff10.js](src/handoff10.js), [metrology10.js](src/metrology10.js), [repair10.js](src/repair10.js), [reschedule10.js](src/reschedule10.js) |
 | Shipment and dispatch | [shipment7.js](src/shipment7.js), [dispatch.js](src/dispatch.js) |
-| Sound and existing guide | [score11.js](src/score11.js), [guide11.js](src/guide11.js), [audio assets](src/assets/voice/) |
+| Narration | [guide11.js](src/guide11.js), [insight12.js](src/insight12.js), [narrator12.js](src/narrator12.js), [recordings](src/assets/voice/) |
+| Factory sound | [score11.js](src/score11.js), [sounds12.js](src/sounds12.js), [factory-audio12.js](src/factory-audio12.js), [recordings](src/assets/sound/) |
+| CAD part on the Production floor | [own-part12.js](src/own-part12.js) |
 | Standalone simulator | [Planning guide](planning/README.md), [planning/app.js](planning/app.js) |
 | Build, preview and tests | [src/build.mjs](src/build.mjs), [scripts/](scripts/), [browser tests](tests/browser/), [GitHub checks](.github/workflows/checks.yml) |
 
@@ -78,6 +80,7 @@ The project includes all generated examples and model weights. No Python setup i
 
 - `node make-samples.mjs` creates the STL fixtures.
 - `python3 housing7.py` rebuilds the RX-5 geometry with NumPy and `cadquery-ocp==7.7.2`.
+- Narration was recorded with ElevenLabs. To change a line, edit its script, record it again and update its entry in `src/voice-map12.js`. `node test-guide11.mjs` checks every file against its script length.
 - `python3 train-form.py` rebuilds the synthetic shape classifier with NumPy and scikit-learn.
 
 ## Deploy a copy

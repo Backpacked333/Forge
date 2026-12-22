@@ -47,17 +47,32 @@ The demo displays the submitted mesh at a normalized scale. Process geometry is 
 
 ## Scope
 
-This is a browser-based concept simulation. It provides no manufacturing commands or engineering certification. All times, capacities, inspection examples and trial measurements are illustrative. The experience uses WebGL 2 and local static assets. Use Listen or M to start or mute sound. The arrow next to it opens a transcript and separate faders for the factory and AI guide. V replays the current clip and C toggles captions.
+This is a browser-based concept simulation. It provides no manufacturing commands or engineering certification. All times, capacities, inspection examples and trial measurements are illustrative. The experience uses WebGL 2 and local static assets. Use Listen or M to start or mute sound. The arrow next to it opens a transcript and separate faders for the factory and AI guide. V replays the current clip, D tells you more and C toggles captions.
 
 ## Narration and spatial audio
 
-The voice is pre-rendered locally with the Kokoro-82M neural speech model from authored, scenario-specific scripts. A resolver chooses clips from the active view, material, machine, fault, or inspection result. The player fetches only local static recordings, with a small decoded cache and prefetch for the next order shot. The narrator cannot interpret arbitrary questions or generate speech about new dimensions. No uploaded models are transmitted for narration. Phrase timings for captions are approximate.
+The guide has 421 recorded lines, about 66 minutes in one synthetic voice. They were generated once with ElevenLabs from scripts written for this simulator, and they ship as static files. The page never calls a speech service, needs no key and sends nothing out.
 
-Animation pacing allows the narration to finish during normal playback. At speeds above 1× the voice stops and the factory keeps playing. Pausing a running scene pauses its line. Navigating manually or selecting Replay can narrate a still view. The score follows simulated movements and events. Web Audio generates mechanical sources in stereo, with distance filtering and camera projection where positions are available. Audio is illustrative and does not use real recordings of the modeled machines.
+[guide11.js](src/guide11.js) picks the main line for the active view, material, machine, fault or inspection result. [insight12.js](src/insight12.js) lists deeper lines that are true in that same state. [narrator12.js](src/narrator12.js) decides what comes next:
+
+- A change of subject cuts to the new subject.
+- While you stay on an open view, the guide continues through every deeper line it has not told you yet, then stops.
+- In a guided shot, a deeper line plays only when enough of the shot is left for it.
+- Press D, or Tell me more in the audio panel, to skip to the next line.
+
+The guide cannot answer questions, and it does not speak dimensions or names from an uploaded file. Captions follow the measured end of each phrase in the recording.
+
+Animation pacing allows the main line to finish during normal playback. At speeds above 1× the voice stops and the factory keeps playing. Pausing a running scene pauses its line. Navigating manually or selecting Replay can narrate a still view.
+
+Factory sounds combine 45 short recordings of real machines, tools and rooms with a quieter modeled layer that follows load. [score11.js](src/score11.js) decides what is running. [factory-audio12.js](src/factory-audio12.js) places up to 11 machines around the listener by their position in the view, with distance filtering and separate room responses for a hall and a lab. Different room recordings play on the left and right. The factory drops around speech while the guide talks. Headphones: 3D sound in the audio panel adds front, back and height cues. The recordings are illustrative. They are not the specific machines shown.
+
+## From CAD lab to Production
+
+After the CAD lab schedules a part, Follow it on the production floor opens Production with that part among the bulk order. It keeps the hall, stations and times the CAD lab reserved, and the bulk order is planned around it. The part uses its imported mesh, enlarged for visibility, with an amber marker. A part that fails inspection stops at the inspection hold.
 
 ## Asset credits
 
-FORGE brand assets provided by the project owner. Three.js is MIT licensed. Manrope and IBM Plex Mono are provided under the SIL Open Font License. See assets/credits.txt for license texts. Geography uses Natural Earth public domain data. Night lights use NASA Earth Observatory Black Marble 2016.
+FORGE brand assets provided by the project owner. Three.js is MIT licensed. Manrope and IBM Plex Mono are provided under the SIL Open Font License. Factory recordings are Creative Commons Zero clips from the FSD50K dataset, credited by author. See assets/credits.txt for license texts and the list of recordings. Geography uses Natural Earth public domain data. Night lights use NASA Earth Observatory Black Marble 2016.
 
 ## Version 4 | Factory floor
 
