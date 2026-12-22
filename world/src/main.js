@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {makePost} from './engine/post.js';
 import {makeCamera} from './engine/camera.js';
-import {picture,progress} from './engine/load.js';
+import {picture} from './engine/load.js';
 import {channel,wake,mute,speak,hush,state as sound,talking} from './engine/sound.js';
 import {room} from './engine/surfaces.js';
 import {neutral} from './engine/brand.js';
@@ -15,7 +15,7 @@ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop('The grap
 const rend=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',stencil:false});
 rend.toneMapping=T.ACESFilmicToneMapping;rend.shadowMap.enabled=true;rend.shadowMap.type=T.PCFShadowMap;
 rend.info.autoReset=false;
-const post=makePost(rend),eye=makeCamera(),born=performance.now();
+const post=makePost(rend),eye=makeCamera();
 // Programs are built for the picture they will be drawn into. Without this three
 // builds a second set for the bare canvas that nothing ever uses.
 const build=rend.compileAsync.bind(rend);rend.compileAsync=(...a)=>{const was=rend.getRenderTarget();rend.setRenderTarget(post.target);try{return build(...a)}finally{rend.setRenderTarget(was)}};
@@ -56,14 +56,21 @@ function drawPanel(){const p=now?.panel?.(),el=$('plan'),h=p?.html||'';if(h!==pa
 // Only the ones that do something now, three at a time. The rest wait behind "More".
 let controls=[],shown='';
 const live=()=>(now?.controls||[]).filter(c=>c.when?c.when():true),toneOf=c=>(typeof c.tone==='function'?c.tone():c.tone)||'',keyOf=l=>l.map(c=>c.id+(c.type==='range'?'':(c.text?.()||c.label)+toneOf(c))).join('|');
+// What is already on screen stays the same element: a slider under a finger must not be swapped for a new one.
+const inHand=c=>c.type==='range'&&c.id===dragged,now1=id=>controls.find(c=>c.id===id),fill=(box,want)=>{for(const n of [...box.children])if(!want.includes(n))n.remove();want.forEach((n,i)=>{if(box.children[i]!==n)box.insertBefore(n,box.children[i]||null)})};
+let dragged='',owner='';
 function drawControls(){
- controls=live();shown=keyOf(controls);const f=$('hands'),had=f.contains(document.activeElement)&&document.activeElement.id,open=f.querySelector('details')?.open,picks=document.createElement('div'),more=document.createElement('details');f.innerHTML='';picks.className='picks';more.innerHTML='<summary>More to try</summary><div class="picks"></div>';const most=controls.filter(c=>c.type!=='range').length>4?3:4;
- for(const c of controls){const b=document.createElement(c.type==='range'?'input':'button');b.id='c-'+c.id;
-  if(c.type==='range'){const l=document.createElement('label'),top=document.createElement('span'),v=document.createElement('b');b.type='range';b.min=c.min;b.max=c.max;b.step=c.step;b.value=c.get();top.textContent=c.label;top.append(v);l.append(top,b);b.oninput=()=>{touch();wake();c.set(+b.value);show(c)};f.append(l);show(c)}
-  else{b.type='button';b.textContent=c.text?.()||c.label;b.dataset.tone=toneOf(c);b.onclick=()=>{touch();wake();c.run();sync()};(picks.children.length<most?picks:more.lastChild).append(b)}}
- if(picks.children.length)f.append(picks);if(more.lastChild.children.length){more.open=!!open;f.append(more)}
- if(had)($(had)||f.querySelector('button,input'))?.focus({preventScroll:true})
+ const f=$('hands'),had=f.contains(document.activeElement)&&document.activeElement.id;if(owner!==here?.id){f.innerHTML='<div class="picks"></div><details><summary>More to try</summary><div class="picks"></div></details>';owner=here?.id;dragged=''}
+ const old=controls.find(inHand);controls=live();if(old&&!now1(old.id))controls.unshift(old);shown=keyOf(live());
+ const [picks,more]=[...f.children].slice(-2),sliders=[],buttons=[];
+ for(const c of controls){let b=$('c-'+c.id);
+  if(c.type==='range'){if(!b){const l=document.createElement('label'),top=document.createElement('span');b=document.createElement('input');b.id='c-'+c.id;b.type='range';top.append('',document.createElement('b'));l.append(top,b);b.oninput=()=>{touch();wake();b.used=performance.now();const d=now1(c.id);if(d){d.set(+b.value);show(d)}};b.onpointerdown=()=>{dragged=c.id}}
+   for(const k of ['min','max','step'])if(b[k]!==String(c[k]))b[k]=c[k];const l=b.parentElement,t=l.firstChild.firstChild;if(t.data!==c.label)t.data=c.label;if(b.dataset.on!=='1'){b.dataset.on='1';b.value=c.get()}sliders.push(l)}
+  else{if(!b){b=document.createElement('button');b.id='c-'+c.id;b.type='button';b.onclick=()=>{touch();wake();now1(c.id)?.run();sync()}}const t=c.text?.()||c.label;if(b.textContent!==t)b.textContent=t;b.dataset.tone=toneOf(c);buttons.push(b)}}
+ const most=controls.filter(c=>c.type!=='range').length>4?3:4;fill(f,[...sliders,picks,more]);fill(picks,buttons.slice(0,most));fill(more.lastChild,buttons.slice(most));picks.hidden=!buttons.length;more.hidden=buttons.length<=most;f.hidden=!controls.length;for(const c of controls)if(c.type==='range')show(c);
+ if(had&&!f.contains(document.activeElement))($(had)||f.querySelector('button,input'))?.focus({preventScroll:true})
 }
+for(const k of ['pointerup','pointercancel'])addEventListener(k,()=>{if(dragged){dragged='';sync()}});
 // Where to stand, when a scene has more than one good place.
 let viewsNow='';
 function drawViews(){const v=now?.views,h=v?v.list.map(([k,n])=>`<button type="button" data-view="${k}" aria-pressed="${k===v.get()}">${esc(n)}</button>`).join(''):'';if(h!==viewsNow)$('views').innerHTML=viewsNow=h;$('views').hidden=!h}
@@ -72,7 +79,7 @@ $('views').onclick=e=>{const b=e.target.closest('[data-view]');if(b){touch();wak
 // The first in the list matters most: a later one that would cover it, the words or the view switch stays away.
 const pins=$('pins'),pin3=new T.Vector3(),area={wide:true,left:0,floor:0,views:null};
 function measure(){const w=innerWidth>760,m=document.querySelector('main').getBoundingClientRect(),v=$('views');area.wide=w;area.left=w?m.right:0;area.floor=w?innerHeight*.86:Math.min(m.top-6,innerHeight*.62);area.views=v.hidden?null:v.getBoundingClientRect();eye.words=w?m.right/innerWidth:0}
-addEventListener('resize',measure);
+const remeasure=()=>{for(const e of pins.children)e.dataset.t='';measure()};addEventListener('resize',remeasure);document.fonts?.ready.then(remeasure);
 function drawPins(){
  const l=(cardOpen&&innerWidth<=900?null:now?.pins?.())||[],head=area.wide?72:58,put=area.views?[[area.views.left,area.views.top,area.views.right,area.views.bottom]]:[];while(pins.children.length>l.length)pins.lastChild.remove();while(pins.children.length<l.length)pins.append(document.createElement('span'));
  l.forEach((q,i)=>{const e=pins.children[i],up=q.up??30;pin3.copy(q.at).project(eye.cam);const x=(pin3.x+1)*innerWidth/2,y=(1-pin3.y)*innerHeight/2;
@@ -82,7 +89,7 @@ function drawPins(){
   e.gone=hide;if(!hide)put.push(box);e.style.setProperty('--up',up+'px');e.style.setProperty('--lean',lean.toFixed(1)+'px');e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;e.style.opacity=hide?0:1})
 }
 function show(c){const b=$('c-'+c.id);if(!b)return;const t=String(c.text?.()??b.value);b.setAttribute('aria-valuetext',t);b.style.setProperty('--at',(b.value-b.min)/(b.max-b.min)*100+'%');const v=b.parentElement.querySelector('b');if(v.textContent!==t)v.textContent=t}
-const sync=()=>{if(keyOf(live())!==shown)drawControls();for(const c of controls)if(c.type==='range'){const b=$('c-'+c.id);if(!b)continue;const v=c.get();if(document.activeElement!==b&&+b.value!==v)b.value=v;show(c)}};
+const sync=()=>{if(keyOf(live())!==shown)drawControls();for(const c of controls)if(c.type==='range'){const b=$('c-'+c.id);if(!b)continue;const v=c.get();if(!inHand(c)&&+b.value!==v&&!(performance.now()-b.used<900))b.value=v;show(c)}};
 $('hands').onsubmit=e=>e.preventDefault();
 
 // Moving between scenes ------------------------------------------------------
@@ -101,7 +108,7 @@ async function go(id){
  if(busy||id===here?.id||!order.includes(id))return;busy=true;const d=scenes.find(s=>s.id===id);
  try{
   document.body.classList.add('moving');const slow=setTimeout(()=>document.body.classList.add('loading'),350),next=await ready(id);clearTimeout(slow);
-  if(now){if(now.leave&&!still)await now.leave(id);aim();post.keep=true;draw(1/60);hush(.25);now.sound.end();now.exit?.();made.delete(here.id);turn=still?0:0}
+  if(now){if(now.leave&&!still)await now.leave(id);aim();post.keep=true;draw(1/60);hush(.25);now.sound.end();now.exit?.();made.delete(here.id);turn=0}
   const from=here,left=now;now=next;here=d;done=0;quiet=0;arrived=performance.now();document.body.classList.remove('done','loading','moving');document.body.dataset.scene=id;cardOpen=false;document.body.classList.remove('card');eye.push=0;
   eye.limit(next.limits||{});if(next.shots[next.start])eye.cut(next.shots[next.start]);room.boxed.value=0;room.grime.value??=null;say('');next.enter?.({from:from?.id});aim();
   drawControls();drawCard();drawRows();drawPanel();drawViews();drawRule();measure();try{history.replaceState(null,'','#'+id)}catch{}
@@ -114,7 +121,7 @@ function aim(){const p=now?.hero?.();if(p){v3.copy(p).project(eye.cam);hub.set(v
 
 // Hands ----------------------------------------------------------------------
 const ray=new T.Raycaster(),at=(e,p={})=>{p.x=e.clientX/innerWidth*2-1;p.y=1-e.clientY/innerHeight*2;p.px=e.clientX;p.py=e.clientY;ray.setFromCamera(p,eye.cam);p.ray=ray;return p};
-let held=null,pinch=0;const fingers=new Map();
+let held=null;const fingers=new Map();
 canvas.addEventListener('pointerdown',e=>{touch();fingers.set(e.pointerId,e);if(fingers.size>1){held=null;return}canvas.setPointerCapture(e.pointerId);const p=at(e);p.sx=p.px;p.sy=p.py;p.t=performance.now();
  const g=now?.grab?.(p);held={p,g,far:0};if(!g)eye.hand.held=true});
 canvas.addEventListener('pointermove',e=>{const old=fingers.get(e.pointerId);if(old&&fingers.size===2){const [a,b]=[...fingers.values()],d0=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);fingers.set(e.pointerId,e);const [c,d]=[...fingers.values()],d1=Math.hypot(c.clientX-d.clientX,c.clientY-d.clientY);if(!now?.wheel?.((d0-d1)*3,true))eye.zoom((d0-d1)*.003);return}
