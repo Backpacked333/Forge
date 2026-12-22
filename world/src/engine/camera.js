@@ -27,8 +27,8 @@ export function makeCamera(){
    const tall=clamp((1.45-aspect)/1,0,1);sph.radius*=(1+zoom)*(1+tall*(shot.tall??.75));
    cam.position.setFromSpherical(sph).add(now.at);cam.fov=now.fov*(1+tall*.18);cam.aspect=aspect;cam.near=shot.near??Math.max(.01,sph.radius*.02);cam.far=shot.far??sph.radius*60;
    cam.lookAt(now.at);
-   // Leave room for the words: shift the picture instead of turning the lens.
-   push=damp(push,C.push,5,dt);const sx=-push+(tall?0:(shot.shift?.[0]??.0)),sy=tall?-.12*tall+(shot.shift?.[1]??0):(shot.shift?.[1]??0);cam.setViewOffset(1000*aspect,1000,-sx*1000*aspect,sy*1000,1000*aspect,1000);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+   // Leave room for the words on the left: shift the picture instead of turning the lens.
+   push=damp(push,C.push,5,dt);const sx=-push+(tall?0:.105+(shot.shift?.[0]??.0)),sy=(shot.shift?.[1]??0)+tall*((shot.up??0)-.12);cam.setViewOffset(1000*aspect,1000,-sx*1000*aspect,sy*1000,1000*aspect,1000);cam.updateProjectionMatrix();cam.updateMatrixWorld();
    now.focus=damp(now.focus||sph.radius,shot.focus?.()??sph.radius,5,dt)
   }};
  return C

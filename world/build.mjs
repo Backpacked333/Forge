@@ -8,7 +8,7 @@ import {scenes} from './src/scenes/list.js';
 // Each scene becomes its own file and is fetched when the visitor gets near it.
 const here=fileURLToPath(new URL('./',import.meta.url)),out=process.env.WORLD_OUT||join(here,'../dist/world');
 rmSync(out,{recursive:true,force:true});mkdirSync(out,{recursive:true});cpSync(join(here,'assets'),join(out,'assets'),{recursive:true});
-for(const f of ['manrope.woff2','plex.woff2'])copyFileSync(join(here,'../src/assets',f),join(out,'assets',f));
+for(const f of ['manrope.woff2','plex.woff2','forge.webp'])copyFileSync(join(here,'../src/assets',f),join(out,'assets',f));
 cpSync(join(here,'../src/assets/sound'),join(out,'assets/sound'),{recursive:true});
 for(const f of readdirSync(here))if(f.endsWith('.html')||f.endsWith('.css'))copyFileSync(join(here,f),join(out,f));
 writeFileSync(join(out,'credits.html'),creditsPage(here,scenes));

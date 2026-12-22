@@ -65,7 +65,7 @@ export function makeDeep({small=false}={}){
      +.5*smoothstep(.34,.4,up1)*(1.-smoothstep(.46,.56,up1))*step(0.,R.y)+.1+.24*smoothstep(-.9,-.62,R.y)*(1.-smoothstep(-.6,-.3,R.y))*smoothstep(-.7,0.,R.x)*(1.-smoothstep(.1,.7,R.x));
     totalEmissiveRadiance+=diffuseColor.rgb*vec3(.86,.94,1.)*gl*box*(1.-.96*lit*on);
     float grit=.1+.95*gl;totalEmissiveRadiance+=warm*lit*(on*1.15+face*.3)*(.35+.65*grit);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.,.36,.08),lit*on*.95);
-    float line=abs(s-top);totalEmissiveRadiance+=vec3(1.,.8,.5)*lit*(1.-smoothstep(.0000035,.0000035+px,line))*1.5*step(from,1.)*step(-px,from);
+    float line=abs(s-top);totalEmissiveRadiance+=vec3(.12,1.,.78)*lit*(1.-smoothstep(.0000035,.0000035+px,line))*1.5*step(from,1.)*step(-px,from);
     // Twenty five marks for the size that is allowed, at their true size: half a thousandth each on this side.
     if(rule>.001&&s>0.){float o=s*.70711,k=(o-.0001)/.000005,i=floor(k+.5),five=step(abs(mod(i,5.)),.1),e=abs(k-i)*.000005*1.41421,l=-.00066,r=mix(-.00057,-.00050,five);
      float ink=(1.-smoothstep(.0000011,.0000011+px,e))*step(-.5,i)*step(i,25.5)*step(l,u)*step(u,r);

@@ -4,7 +4,7 @@ import * as T from 'three';
 // the scene before, so one place can turn into the next.
 const head='varying vec2 v;',vertexShader='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const depthRead='uniform sampler2D dep;uniform vec2 clip;float z(vec2 q){return clip.x*clip.y/(clip.y-texture2D(dep,q).r*(clip.y-clip.x));}\nfloat noise(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}';
-export const look0={exposure:1,bloom:.05,occlusion:1,vignette:.32,grain:1,contrast:1.06,saturation:1.08,shadows:[.97,1,1.05],lights:[1.02,1,.975],fog:0,fogColor:[0,0,0],aperture:.02,maxBlur:.012};
+export const look0={exposure:1,bloom:.05,occlusion:1,vignette:.32,grain:.4,contrast:1.085,saturation:1.05,shadows:[.93,1,1.08],lights:[1,1,1],fog:0,fogColor:[0,0,0],aperture:.02,maxBlur:.012};
 
 export function makePost(rend){
  const half={type:T.HalfFloatType,depthBuffer:false},levels=6,cap=rend.capabilities.maxSamples;

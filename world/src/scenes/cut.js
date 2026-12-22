@@ -27,18 +27,18 @@ export async function make(ctx){
  const wall=new T.Mesh(wallG,wallM);wall.receiveShadow=true;wall.frustumCulled=false;seat.add(wall);
  // The rim works as a chart. Each line is the cutter's own ring, 50 times too big.
  const rimM=new T.MeshStandardMaterial({color:0xc6c9cb,metalness:1,roughness:.3});
- dress(rimM,{wear:.2,tint:.04,scale:2,key:'rim',uniforms:uni,flatOwn:true,fragmentHead:'uniform highp sampler2D rec;uniform float head;'+pick,
+ dress(rimM,{wear:.2,tint:.04,scale:2,key:'rim',uniforms:uni,flatOwn:true,fragmentHead:'uniform highp sampler2D rec;uniform float head;vec3 gInk=vec3(0.);'+pick,lit:'totalEmissiveRadiance+=gInk*1.5;',
   fragment:`{float a=atan(-vOwn.z,vOwn.x);if(a<0.)a+=6.283185;float r=length(vOwn.xz)*100.;vec4 c=recAt(a,0.);
     normal=ripple(normal,(r-21.)/.42,.00004,roughnessFactor,faceDirection);
     if(c.w>.5){float h=min(2.,c.x*.034),y=24.-h*cos(6.283185*c.y),s=h*6.283185*recAt(a,1.).w,e=abs(r-y)/sqrt(1.+s*s),px=fwidth(r)*.7,ink=1.-smoothstep(.12-px,.12+px,e);
      float tk=abs(fract(c.z+.5)-.5)*11.6;ink=max(ink,(1.-smoothstep(.13-px,.13+px,tk))*step(25.7,r)*step(r,26.9));
-     float age=fract((head-a)/6.283185);ink*=1.-.75*smoothstep(.55,1.,age);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.96,.95,.9),ink);roughnessFactor=mix(roughnessFactor,.7,ink);metalnessFactor=mix(metalnessFactor,0.,ink);}}`});
+     float age=fract((head-a)/6.283185);ink*=1.-.75*smoothstep(.55,1.,age);float loud=smoothstep(1.,14.,c.x);diffuseColor.rgb*=1.-ink;gInk=mix(vec3(.02,.9,.66),vec3(1.3,.36,.05),loud)*ink;}}`});
  const rim=new T.Mesh(new T.RingGeometry(.2125,.2695,220,1).rotateX(-Math.PI/2),rimM);rim.position.y=.1206;rim.receiveShadow=true;seat.add(rim);
  // The speed ring on the spindle nose, with the scale engraved on it.
- const dialT=(()=>{const c=document.createElement('canvas');c.width=4096;c.height=256;const g=c.getContext('2d');g.fillStyle='#15171a';g.fillRect(0,0,4096,256);g.fillStyle=g.strokeStyle='#f2efe6';g.textAlign='center';g.font='600 104px Manrope,Arial';for(let v=least;v<=most;v+=250){const x=(v-least)/(most-least)*3700+198,big=v%1000===0;g.fillRect(x-(big?5:3),0,big?10:5,big?78:44);if(big)g.fillText(v/1000,x,188)}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t})();
+ const dialT=(()=>{const c=document.createElement('canvas');c.width=4096;c.height=256;const g=c.getContext('2d');g.fillStyle='#15171a';g.fillRect(0,0,4096,256);g.fillStyle=g.strokeStyle='#dff7f1';g.textAlign='center';g.font='600 104px Manrope,Arial';for(let v=least;v<=most;v+=250){const x=(v-least)/(most-least)*3700+198,big=v%1000===0;g.fillRect(x-(big?5:3),0,big?10:5,big?78:44);if(big)g.fillText(v/1000,x,188)}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t})();
  const dial=new T.Group();M.head.add(dial);const dialM=new T.MeshStandardMaterial({map:dialT,metalness:.2,roughness:.42});dress(dialM,{wear:.25,scale:6,key:'dial'});
  const collar=new T.Mesh(new T.CylinderGeometry(.33,.33,.17,96,1,true),dialM);collar.castShadow=true;dial.add(collar);
- const mark=new T.Mesh(new T.ConeGeometry(.022,.05,3),new T.MeshStandardMaterial({color:0xd6452b,roughness:.4}));mark.rotation.z=Math.PI;M.head.add(mark);
+ const mark=new T.Mesh(new T.ConeGeometry(.022,.05,3),new T.MeshStandardMaterial({color:0,emissive:0x35dfc0,emissiveIntensity:1.6}));mark.rotation.z=Math.PI;M.head.add(mark);
  for(const y of [-.09,.09]){const o=new T.Mesh(new T.TorusGeometry(.33,.012,10,96).rotateX(Math.PI/2),M.holder.material||wallM);o.position.y=y;o.castShadow=true;dial.add(o)}
 
  const st={part:'clear',rpm:10500,want:10500,theta:1.2,wave:0,tooth:0,last:-1,hold:0,turned:false,auto:0,tries:[],ear:0,slow:0,seen:{}};let H=hear(st.rpm);
@@ -60,9 +60,10 @@ export async function make(ctx){
   const r=15,x=Math.cos(st.theta)*r,y=Math.sin(st.theta)*r,j=Math.min(1.1,H.shake*.011);M.tip=[x+(Math.random()-.5)*j,y+(Math.random()-.5)*j,16.05];
   st.owed=(st.owed||0)+dt*(st.slow?6:ctx.small?34:80);while(st.owed>1){st.owed--;M.throwChip([x,y,17+Math.random()*9],Math.sin(st.theta),-Math.cos(st.theta),6)}
  }
- const shots={
-  wide:shotOf([2.6,2.1,4.4],[0,.3,0],34,{shift:[.07,.02],tall:.05}),low:shotOf([-1.15,.62,1.45],[.05,.14,0],32,{shift:[.05,0]}),
-  seat:shotOf([.34,1.06,1.06],[0,.3,0],38,{shift:[.04,-.05],tall:.35}),end:shotOf([-.72,.86,1.72],[0,.1,0],29,{shift:[.06,-.03]})};
+ // On a tall screen the words sit under the picture, so the part moves up and the camera stays inside the mill.
+ const up=.19,shots={
+  wide:shotOf([2.6,2.1,4.4],[0,.3,0],34,{shift:[.07,.02],up,tall:-.12}),low:shotOf([-1.15,.62,1.45],[.05,.14,0],32,{shift:[.05,0],up,tall:.2}),
+  seat:shotOf([.34,1.06,1.06],[0,.3,0],38,{shift:[.04,-.09],up:.28,tall:.35}),end:shotOf([-.72,.86,1.72],[0,.1,0],29,{shift:[.06,-.03],up,tall:.4})};
  const show=v=>{seat.visible=v;dial.visible=mark.visible=v;if(v){C.scale.set(12,12.6,12)}};show(false);
  function begin(){
   // Everything but the last ring of metal in the seat, and the fine work after it.
@@ -89,7 +90,8 @@ export async function make(ctx){
   back:{how:'The cutter bends and rings like a tuning fork. If the ring is out of step with the teeth, each tooth cuts a thicker and a thinner chip, and that shakes it more. The cell hears the note, works out the speed that fits, and tries again.',
    hard:'The note changes with every cutter, holder and length sticking out, and a thin wall rings too. Quiet isn’t enough either. One quiet speed here pushes the wall 0.025 mm out of place. Sound, size and time have to agree.',
    worth:'Shops often slow everything down to be safe. Starting at the right speed gives a better wall in less time, and the cell keeps what it heard for the next job with that cutter.'},
-  controls:[{id:'speed',type:'range',label:'Spindle speed, turns a minute',min:least,max:most,step,get:()=>st.want,set:v=>{if(st.part!=='seat')begin();speed(v,true)},text:()=>`${st.want}, ${H.shake>1.5?'screaming':'quiet'}`},
+  rows(){if(st.part!=='seat')return [['Block',st.part==='end'?'Half cut away':'Clearing'],['Seat','Not cut yet']];const loud=H.shake>1.5;return [['Cutter',loud?'Screaming':'Quiet',loud?'bad':'good'],['Rings between teeth',H.rings.toFixed(2),Math.abs(H.rings-Math.round(H.rings))<.06?'good':''],['Wall pushed out by',`${(Math.abs(H.wall)/1000).toFixed(3)} mm`,Math.abs(H.wall)>25?'bad':'']]},
+  controls:[{id:'speed',type:'range',label:'Spindle speed, turns a minute',min:least,max:most,step,get:()=>st.want,set:v=>{if(st.part!=='seat')begin();speed(v,true)},text:()=>st.want.toLocaleString('en-US')},
    {id:'forge',type:'button',label:'Let FORGE listen',run(){if(st.part!=='seat')begin();forge()}},{id:'finish',type:'button',label:'Finish the part',run:finish}],
   enter(){M.enter();M.restart();R.speed=ctx.still?200:34;R.playing=true;R.wave=0;st.part='clear';ctx.say('Big cutters clear most of the metal first.','Sped up. The path is a real one, worked out from the part.');if(!ctx.still)ctx.eye.go(shots.low,9)},
   jump(t){if(t<0){begin();return}M.jump(t)},begin,finish,forge,speed,

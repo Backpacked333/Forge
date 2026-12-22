@@ -43,15 +43,34 @@ test('turning the dial by hand takes the cutter from screaming to quiet', async 
   await page.evaluate(() => { window.forge.s.begin(); window.forge.eye.cut(window.forge.s.shots.seat); });
   await step(page, 100);
   const want = () => page.evaluate(() => window.forge.s.st.want), before = await want();
-  const box = page.viewportSize(), y = box.height * .08;
-  await page.mouse.move(box.width * .52, y);
+  const box = page.viewportSize(), x = box.width * .69, y = box.height * .17;
+  await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(box.width * .52 + 80, y, {steps: 5});
+  await page.mouse.move(x + 80, y, {steps: 5});
   await page.mouse.up();
   expect(await want()).toBeGreaterThan(before);
   await page.locator('#c-speed').evaluate(e => { e.value = 11900; e.dispatchEvent(new Event('input', {bubbles: true})); });
   await step(page, 90);
-  await expect(page.locator('#turnCard')).toContainText('Cut quietly');
+  await expect(page.locator('#rows')).toContainText('Quiet');
+  await page.locator('#turnCard').click();
+  await expect(page.locator('#card .face')).toContainText('Cut quietly');
+});
+
+test('breaking a cutter at night moves the finish time and shows which mill stopped', async ({page}) => {
+  await open(page, 'night');
+  await page.evaluate(() => window.forge.eye.cut?.(window.forge.s.shots.cell));
+  await expect(page.locator('#rows')).toContainText('05:53');
+  // A mill has to be cutting before its cutter can break.
+  const words = async () => await page.locator('#line').textContent() + ' ' + await page.locator('#hint').textContent();
+  for (let i = 0; i < 12 && !/breaks a cutter/.test(await words()); i++) {
+    await page.getByRole('button', {name: 'Break a cutter'}).click();
+    await step(page, 30);
+  }
+  // It stops itself first, then the plan moves its work to the other mills.
+  for (let i = 0; i < 12 && !/not 05:53/.test(await words()); i++) await step(page, 30);
+  await expect(page.locator('#hint')).toContainText('not 05:53');
+  await expect(page.locator('#rows')).not.toContainText('05:53');
+  await expect(page.locator('#rows')).toContainText('of 50');
 });
 
 test('Next and Back walk the scenes in order', async ({page}) => {
@@ -64,7 +83,7 @@ test('Next and Back walk the scenes in order', async ({page}) => {
 
 test('the landing page leads into the world, and the world leads back', async ({page}) => {
   await page.goto('/');
-  await expect(page.getByRole('link', {name: 'Enter the 3D world'})).toHaveAttribute('href', 'world/');
+  await expect(page.getByRole('link', {name: 'Start the walkthrough'})).toHaveAttribute('href', 'world/');
   await expect(page.locator('#worldTab')).toHaveAttribute('href', 'world/');
   await page.goto('/world/?still&scene=cut');
   await expect(page.locator('.brand')).toHaveAttribute('href', '../');

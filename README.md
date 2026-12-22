@@ -2,7 +2,7 @@
 
 The vision for FORGE, a factory that takes in a design and sends out a finished part with nobody in the building. It is research and ideation, shown as things you can work with your hands.
 
-- **The 3D world** follows one small aluminium part. A wind turbine has stopped because a mount cracked. You find the fault, read the drawing, grip the block, quiet the cutter, measure the seat, try to break the night shift and turn the blades again. Then you stand in front of three ways to start the business, and see what it could become.
+- **The walkthrough** (`/world/`) follows one small aluminium part, in the same dark hall and with the same machines as the simulators. A wind turbine has stopped because a mount cracked. You find the fault, read the file, grip the block, quiet the cutter, measure the seat, try to break the night shift and turn the blades again. Then you stand in front of three ways to start the business, and see what it could become.
 - **The Vision and Phase 1 pages** make the same argument in words and sums: the goal, the problem, the seven decisions between a file and a box, and three ways to start.
 - **The simulators** are the working models behind it: an order walkthrough, an overnight cell, a factory floor, CAD inspection and capacity planning.
 
@@ -18,7 +18,7 @@ The ZIP includes a built copy, so the preview works before installing packages. 
 
 | Open | Try this |
 | --- | --- |
-| [3D world](http://127.0.0.1:5173/world/) | Take the walk with your hands on it. Or choose **Play it for me** and watch. |
+| [Walkthrough](http://127.0.0.1:5173/world/) | Take the walk with your hands on it. Or choose **Play it for me** and watch. |
 | [Vision](http://127.0.0.1:5173/) | Hand a step to software and watch the waiting move. Then follow one part through all seven steps. |
 | [Phase 1](http://127.0.0.1:5173/#phase1) | Try each option, then switch from first customers to ultimate customers. |
 | [Order walkthrough](http://127.0.0.1:5173/#order) | Choose **Full order** to follow the RX-5 or **Trace the fault** to start at inspection. |
@@ -68,7 +68,7 @@ The included `.gitignore` keeps local secrets, installed packages and the prebui
 
 | Area | Start here |
 | --- | --- |
-| 3D world | [world/README.md](world/README.md) explains how a scene is made. [main.js](world/src/main.js) is the journey, [scenes/](world/src/scenes/) holds one file for each place, [sim/](world/src/sim/) the sums behind them, [models/](world/models/) the scripts that build every object |
+| Walkthrough | [world/README.md](world/README.md) explains how a scene is made. [main.js](world/src/main.js) is the journey, [scenes/](world/src/scenes/) holds one file for each place, [sim/](world/src/sim/) the sums behind them, [models/](world/models/) the scripts that build every object |
 | Navigation, layout and 3D rendering | [app.js](src/app.js), [index.html](src/index.html), [style.css](src/style.css), [render.js](src/render.js) |
 | Vision and Phase 1 | [vision15.js](src/vision15.js) holds the words, sources and sums. [vision-ui15.js](src/vision-ui15.js) and [phase15.js](src/phase15.js) draw the pages, [vision15.css](src/vision15.css) styles them, and the pictures are in [assets/vision](src/assets/vision/). |
 | Shared look | [shell13.css](src/shell13.css) for every mode's type, buttons and player, [look13.js](src/look13.js) for shadow and lens, [look15.js](src/look15.js) for the light inside the halls, [grounds13.js](src/grounds13.js) for the campus outside the halls |

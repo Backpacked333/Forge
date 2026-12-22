@@ -5,19 +5,19 @@ import * as T from 'three';
 // over each object in its own space, so nothing looks freshly rendered.
 // [colour, metal, roughness, {wear, tint, bump, brush, scale}]
 const list={
- paint:[0xc4c9c9,0,.36,{wear:.22,tint:.025,scale:3}],dark:[0x15181a,0,.5,{wear:.35,tint:.25,bump:.12,scale:4}],charcoal:[0x2b3033,0,.46,{wear:.4,tint:.1,scale:2}],
- teal:[0x0a8f78,0,.38,{wear:.25,tint:.1,scale:4}],steel:[0x9a9ea2,1,.34,{wear:.35,tint:.07,brush:.4,scale:3}],bright:[0xc6c9cc,1,.16,{wear:.3,tint:.08,scale:6}],
+ paint:[0xe3eaed,0,.3,{wear:.22,tint:.025,scale:3}],dark:[0x10171b,0,.46,{wear:.35,tint:.25,bump:.12,scale:4}],charcoal:[0x1d272d,0,.42,{wear:.4,tint:.1,scale:2}],
+ teal:[0x0ccdb2,0,.3,{wear:.25,tint:.1,scale:4}],steel:[0x9a9ea2,1,.34,{wear:.35,tint:.07,brush:.4,scale:3}],bright:[0xc6c9cc,1,.16,{wear:.3,tint:.08,scale:6}],
  ground:[0x9fa3a7,1,.4,{wear:.4,tint:.12,brush:.35,scale:7}],oxide:[0x17181a,.75,.4,{wear:.4,tint:.3,scale:9}],alu:[0xcfd2d4,1,.34,{wear:.4,tint:.1,brush:.5,scale:6}],
- cast:[0x55595c,.4,.62,{wear:.4,tint:.35,bump:.6,scale:9}],rubber:[0x0c0d0e,0,.78,{wear:.3,tint:.3,bump:.1,scale:8}],carbide:[0x4b4d52,1,.2,{wear:.2,scale:20}],
- gold:[0xc89a45,1,.24,{scale:20}],brass:[0xc79a52,1,.27,{wear:.4,tint:.2,scale:10}],copper:[0xc9774d,1,.3,{wear:.4,tint:.2,scale:10}],
+ cast:[0x4a555b,.4,.6,{wear:.4,tint:.35,bump:.6,scale:9}],rubber:[0x0c0d0e,0,.78,{wear:.3,tint:.3,bump:.1,scale:8}],carbide:[0x4b4d52,1,.2,{wear:.2,scale:20}],
+ gold:[0xb9c4c9,1,.24,{scale:20}],brass:[0xaeb8bd,1,.27,{wear:.4,tint:.2,scale:10}],copper:[0xa7b2b8,1,.3,{wear:.4,tint:.2,scale:10}],
  ruby:[0xb0081c,0,.05,{coat:1}],ceramic:[0xece9e0,0,.2,{}],lens:[0x24100f,0,.08,{coat:1}],swarf:[0xd6d9db,1,.24,{two:1}],machined:[0xc9ccce,1,.24,{marks:1,wear:.25,tint:.05,scale:9}],
- fracture:[0x9a9c9d,.85,.62,{bump:.9,scale:30}],concrete:[0x77746e,0,.78,{wear:.4,tint:.5,bump:.4,scale:.6}],wall:[0xa7a59d,0,.88,{tint:.3,bump:.3,scale:.8}],
- card:[0xa67a4a,0,.86,{tint:.2,bump:.2,scale:4}],yellow:[0xd8931a,0,.45,{wear:.4,tint:.25,scale:4}],red:[0xa11a12,0,.4,{wear:.3,tint:.2,scale:5}],blue:[0x173f80,0,.42,{wear:.3,tint:.2,scale:4}],
- white:[0xe2e2de,0,.5,{tint:.08,scale:3}],plastic:[0x1b1e20,0,.42,{wear:.3,scale:8}],wood:[0x7a5233,0,.66,{tint:.4,brush:.8,scale:2}],fabric:[0x27313d,0,.95,{tint:.3,bump:.8,scale:14}],skin:[0xb07c5c,0,.55,{tint:.1,scale:6}],
- lamp:[0xffffff,0,1,{glow:9}],lampLow:[0xffffff,0,1,{glow:1.6}],day:[0xffffff,0,1,{glow:1.5,glowColor:0xffa865}],screen:[0x050607,0,.12,{coat:1}],
- arm:[0xd18a12,0,.4,{wear:.3,tint:.16,scale:4}],granite:[0x101113,0,.15,{wear:.25,tint:.5,scale:12}],
+ fracture:[0x9a9c9d,.85,.62,{bump:.9,scale:30}],concrete:[0x2c373d,0,.62,{wear:.4,tint:.5,bump:.4,scale:.6}],wall:[0x1f2b31,0,.8,{tint:.3,bump:.3,scale:.8}],
+ card:[0x26343b,0,.6,{tint:.2,bump:.2,scale:4}],yellow:[0xe0a13c,0,.45,{wear:.4,tint:.25,scale:4}],red:[0xa11a12,0,.4,{wear:.3,tint:.2,scale:5}],blue:[0x173f80,0,.42,{wear:.3,tint:.2,scale:4}],
+ white:[0xe6ecee,0,.42,{tint:.08,scale:3}],plastic:[0x1b1e20,0,.42,{wear:.3,scale:8}],wood:[0x1c262b,0,.45,{tint:.4,brush:.8,scale:2}],fabric:[0x1a2329,0,.9,{tint:.3,bump:.8,scale:14}],skin:[0xb07c5c,0,.55,{tint:.1,scale:6}],
+ lamp:[0xffffff,0,1,{glow:9,glowColor:0xeaf7ff}],lampLow:[0xffffff,0,1,{glow:1.6}],day:[0xffffff,0,1,{glow:1.5,glowColor:0xa9cfe6}],screen:[0x050607,0,.12,{coat:1}],
+ arm:[0xe3eaed,0,.32,{wear:.3,tint:.16,scale:4}],granite:[0x10171b,0,.18,{wear:.25,tint:.5,scale:12}],
  // The turbine and its village.
- shellwhite:[0xcbcece,0,0.38,{wear:.35,tint:.10,scale:.35}],boxgreen:[0x526c5f,0,0.45,{wear:.4,tint:.2,scale:2}],tiles:[0x7c5242,0,0.85,{tint:.6,bump:.3,scale:.5}],plaster:[0xbcb3a4,0,0.9,{tint:.35,scale:.3}],stone:[0x958e84,0,0.92,{tint:.6,bump:.5,scale:.4}],timber:[0x5d4d40,0,0.85,{tint:.5,brush:.8,scale:.5}],brick:[0x8b5f4d,0,0.9,{tint:.6,scale:.5}],pane:[0x191d1f,0,0.07,{}],ironpaint:[0xadb1af,0,0.46,{wear:.22,tint:.3,bump:.16,scale:1.1}],gearsteel:[0x9e9b97,1,0.33,{wear:.55,tint:.25,brush:.4,scale:4}],motorgrey:[0x737c81,0,0.42,{wear:.4,tint:.2,scale:4}],plate:[0xadafb1,1,0.4,{wear:.5,tint:.3,bump:.4,scale:6}],paintwhite:[0xe1e1dd,0,0.5,{wear:.3,tint:.2,scale:9}],pot:[0xad813f,0,0.12,{coat:1}],alarm:[0xa01d16,0,0.18,{coat:1}],grease:[0x4d3c1f,0,0.16,{coat:1,scale:20}],glassfibre:[0xa2a08e,0,0.62,{wear:.4,tint:.35,bump:.7,brush:.5,scale:2.5}]
+ shellwhite:[0xcbcece,0,0.38,{wear:.35,tint:.10,scale:.35}],boxgreen:[0x27353b,0,.45,{wear:.4,tint:.2,scale:2}],tiles:[0x2c3a41,0,.85,{tint:.6,bump:.3,scale:.5}],plaster:[0x8d999f,0,.9,{tint:.35,scale:.3}],stone:[0x5b676d,0,.9,{tint:.6,bump:.5,scale:.4}],timber:[0x2b373d,0,.8,{tint:.5,brush:.8,scale:.5}],brick:[0x3a474d,0,.9,{tint:.6,scale:.5}],pane:[0x191d1f,0,0.07,{}],ironpaint:[0xadb1af,0,0.46,{wear:.22,tint:.3,bump:.16,scale:1.1}],gearsteel:[0x9e9b97,1,0.33,{wear:.55,tint:.25,brush:.4,scale:4}],motorgrey:[0x737c81,0,0.42,{wear:.4,tint:.2,scale:4}],plate:[0xadafb1,1,0.4,{wear:.5,tint:.3,bump:.4,scale:6}],paintwhite:[0xe1e1dd,0,0.5,{wear:.3,tint:.2,scale:9}],pot:[0x5d6b71,0,.2,{coat:1}],alarm:[0xa01d16,0,0.18,{coat:1}],grease:[0x4d3c1f,0,0.16,{coat:1,scale:20}],glassfibre:[0x8f9ca1,0,.6,{wear:.4,tint:.35,bump:.7,brush:.5,scale:2.5}]
 };
 
 // Shared by every material: only one place is drawn at a time.
@@ -34,7 +34,7 @@ const readEnv=/* glsl */`
  }
  vec3 getIBLIrradiance(const in vec3 normal){
   #ifdef ENVMAP_TYPE_CUBE_UV
-   vec3 n=inverseTransformDirection(normal,viewMatrix);return PI*textureCubeUV(envMap,envMapRotation*n,1.).rgb*envMapIntensity;
+   vec3 n=inverseTransformDirection(normal,viewMatrix);return PI*cool(textureCubeUV(envMap,envMapRotation*n,1.).rgb)*envMapIntensity;
   #else
    return vec3(0.);
   #endif
@@ -42,13 +42,14 @@ const readEnv=/* glsl */`
  vec3 getIBLRadiance(const in vec3 viewDir,const in vec3 normal,const in float roughness){
   #ifdef ENVMAP_TYPE_CUBE_UV
    vec3 r=reflect(-viewDir,normal);r=normalize(mix(r,normal,roughness*roughness));r=inverseTransformDirection(r,viewMatrix);
-   return textureCubeUV(envMap,envMapRotation*fitRoom(r),roughness).rgb*envMapIntensity;
+   return cool(textureCubeUV(envMap,envMapRotation*fitRoom(r),roughness).rgb)*envMapIntensity;
   #else
    return vec3(0.);
   #endif
  }
 #endif`;
 const helpers=/* glsl */`
+vec3 cool(vec3 c){return dot(c,vec3(.2126,.7152,.0722))*vec3(.93,1.,1.07);}
 uniform sampler2D grime;uniform vec3 boxLo,boxHi,probe;uniform float boxed,lightTop,wet;
 ${vary}
 vec3 gWeight;vec3 gAt;
@@ -114,8 +115,10 @@ export function dress(m,o={}){
     ${bump||brush?`{float h=(g1.r*uWear.z+g1.b*uWear.w*.35)*(.0088/uGrain.x);normal=bend(normal,vec2(dFdx(h),dFdy(h)),faceDirection);}`:''}
     ${o.marks?marks:''}${o.fragment||''}`)
    .replace('#include <lights_fragment_maps>',lightChunk);
+  // Light a drawing gives off, added after the surface is known.
+  if(o.lit)s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_fragment>',o.lit+'\n#include <lights_physical_fragment>');
  };
- const key=JSON.stringify([!!(bump||brush),!!o.marks,!!o.world,!!o.flatOwn,o.key||'',o.vertexHead,o.vertex,o.fragmentHead,o.fragment]);m.customProgramCacheKey=()=>key;
+ const key=JSON.stringify([!!(bump||brush),!!o.marks,!!o.world,!!o.flatOwn,o.key||'',o.vertexHead,o.vertex,o.fragmentHead,o.fragment,o.lit]);m.customProgramCacheKey=()=>key;
  return m
 }
 // Baked light replaces the diffuse half of the surroundings. Where little light
@@ -123,7 +126,7 @@ export function dress(m,o={}){
 const lightChunk=/* glsl */`
 #if defined(RE_IndirectDiffuse)
  #ifdef USE_LIGHTMAP
-  vec3 baked=texture2D(lightMap,vLightMapUv).rgb;baked*=baked*lightTop*lightMapIntensity;irradiance+=baked;
+  vec3 baked=texture2D(lightMap,vLightMapUv).rgb;baked*=baked*lightTop*lightMapIntensity;baked=cool(baked);irradiance+=baked;
   float lit=clamp(dot(baked,vec3(.5)),0.,1.);
  #else
   float lit=1.;

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {dress,dressAll,surface,room} from '../engine/surfaces.js';
-import {model,light as baked,around,picture} from '../engine/load.js';
+import {dress,room} from '../engine/surfaces.js';
+import {model,around} from '../engine/load.js';
 import {shotOf} from '../engine/camera.js';
 import {feel,sinks,allowed,trial,reach,demo,slow,push as force,band} from '../sim/fit.js';
 import {makeClear,shape,shade} from './read-clear.js';
@@ -16,26 +16,19 @@ import {makeTicks,makeDial} from './ticks.js';
 const big=60,mm=.01,tau=Math.PI*2,clamp=T.MathUtils.clamp,lerp=T.MathUtils.lerp,V=(...a)=>new T.Vector3(...a),ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,soft=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const say3=v=>v.toFixed(3);
 export async function make(ctx){
- const [bench,partFile,bear,lm,env,wood,woodN,tDrawers,tVice,tOil]=await Promise.all([model('read-bench.glb'),model('part.glb'),makeBearing(),baked('read-bench-light.webp'),around(ctx.rend,'read-bench.hdr'),picture('read-wood.webp'),picture('read-wood-n.webp',false),picture('read-drawers.webp'),picture('read-vice.webp'),picture('read-oilcan.webp'),document.fonts?.load('400 40px Plex').catch(()=>{}),document.fonts?.load('700 40px Manrope').catch(()=>{})]);
- const sc=new T.Scene();sc.environment=env.env;sc.environmentIntensity=.75;sc.background=new T.Color(0x040506);
+ const [bench,partFile,bear,env]=await Promise.all([model('read-bench.glb'),model('part.glb'),makeBearing(),around(ctx.rend,'read-bench.hdr'),document.fonts?.load('400 40px Plex').catch(()=>{}),document.fonts?.load('700 40px Manrope').catch(()=>{})]);
+ const sc=new T.Scene();sc.environment=env.env;sc.environmentIntensity=.75;sc.background=new T.Color(0x060e14);
  // The clear things and what they do to the light share these numbers.
  const block=makeClear(false),clear=makeClear(true),bu=block.uniforms,cu=clear.uniforms;for(const k of ['wall','gA','gB','lampAt','lampCol','front','top','bottom','floorAt'])cu[k]=bu[k];
  const shadeU={wall:bu.wall,gA:bu.gA,gB:bu.gB,lampAt:bu.lampAt,lampCol:bu.lampCol,shadeOn:{value:0},shadeTop:{value:29},shadeFloor:{value:0}};
  // The room --------------------------------------------------------------------
- const woodM=new T.MeshStandardMaterial({color:0xffffff,roughness:.5});woodM.name='benchtop';
- dress(woodM,{wear:.3,tint:.1,scale:.9,key:'benchtop',uniforms:{wood:{value:wood},woodN:{value:woodN},...shadeU},fragmentHead:'uniform sampler2D wood,woodN;'+shape+shade,
-  fragment:`{vec2 q=vSpot.xz*mat2(.9986,.0523,-.0523,.9986)*.19+.31;vec3 a=texture2D(wood,q).rgb,k=texture2D(woodN,q).rgb;diffuseColor.rgb=a*.82;vec3 t=normalize((viewMatrix*vec4(1.,0.,0.,0.)).xyz),b=normalize((viewMatrix*vec4(0.,0.,-1.,0.)).xyz);normal=normalize(normal+((k.x-.5)*t+(k.y-.5)*b)*1.5);roughnessFactor=clamp(k.z*.78+(g1.r-.5)*.22,.18,1.);diffuseColor.rgb*=throughClear(vSpot);}`});
- const mapped=(map,rough,metal)=>{const m=new T.MeshStandardMaterial({map,roughness:rough,metalness:metal});return dress(m,{wear:.3,scale:3})};
- const flat=(c,i)=>new T.MeshStandardMaterial({color:0,emissive:c,emissiveIntensity:i}),coat=(o)=>{const m=new T.MeshStandardMaterial(o);return dress(m,{wear:.35,tint:.15,brush:o.brush||0,scale:4})};
- const over={benchtop:woodM,drawers:mapped(tDrawers,.55,0),vice:mapped(tVice,.5,.45),oilcan:mapped(tOil,.36,.1),duskHigh:flat(0x4c74c8,1.05),duskLow:flat(0xd98f78,.95),peg:coat({color:0x4a3726,roughness:.85}),plaster:coat({color:0x5d605c,roughness:.92}),enamel:coat({color:0x18201f,roughness:.35}),rag:coat({color:0x3c4a59,roughness:.96}),rose:coat({color:0x5e3219,roughness:.42})};
- const rig=new T.Group(),set=bench.parts.room;rig.scale.setScalar(10);set.removeFromParent();rig.add(set);dressAll(rig,over);sc.add(rig);
- rig.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.uv1)return;const src=o.material;o.material=src.clone();o.material.onBeforeCompile=src.onBeforeCompile;o.material.customProgramCacheKey=src.customProgramCacheKey;o.material.lightMap=lm;o.material.lightMapIntensity=5});
- const lamp=makeLamp(bench.parts,{small:ctx.small,power:26});sc.add(lamp.group);
- // The old mount, on a rag, still cracked.
- const old=new T.Mesh(partFile.parts.cracked.geometry,surface('machined',{wear:.5,tint:.3}));old.scale.setScalar(10);old.position.set(-2.03,-.03,-1.76);old.rotation.set(.02,.42,-.015);old.castShadow=old.receiveShadow=true;sc.add(old);
- // The drawing. It has every size but one.
- const sheet=drawing(),paper=new T.MeshStandardMaterial({map:sheet.map,color:0xc2bfb6,roughness:.92});dress(paper,{tint:.06,scale:1.4,key:'sheet',uniforms:shadeU,flatOwn:true,fragmentHead:shape+shade,fragment:'diffuseColor.rgb*=throughClear(vSpot);'});
- const leaf=new T.Mesh(new T.PlaneGeometry(2.97,2.1,30,20).rotateX(-Math.PI/2),paper);{const p=leaf.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),e=Math.max(0,x-1.05)*Math.max(0,z-.3);p.setY(i,.004+e*.16+.0014*Math.sin(x*5+z*3))}leaf.geometry.computeVertexNormals()}leaf.position.set(-2.02,-.08,-1.0);leaf.rotation.y=.2;leaf.receiveShadow=leaf.castShadow=true;sc.add(leaf);
+ // The CAD lab's floor: one square to the centimetre, fading out into the dark.
+ const slate=new T.MeshStandardMaterial({color:0x18222a,roughness:.55,metalness:.1});slate.name='cadfloor';
+ dress(slate,{wear:.1,tint:.05,scale:.9,key:'cadfloor',flatOwn:true,uniforms:{...shadeU},fragmentHead:'vec3 gGrid=vec3(0.);'+shape+shade,lit:'totalEmissiveRadiance+=gGrid;',
+  fragment:`{vec2 p=vSpot.xz,a=abs(fract(p*10.-.5)-.5)/fwidth(p*10.),b=abs(fract(p*2.-.5)-.5)/fwidth(p*2.);float r=length(p),fine=1.-min(min(a.x,a.y),1.),wide=1.-min(min(b.x,b.y),1.),fade=1.-smoothstep(1.2,6.5,r);
+   vec3 clear=throughClear(vSpot);diffuseColor.rgb*=clear*(.25+.75*fade);gGrid=vec3(.05,.2,.21)*(fine*.18*(1.-smoothstep(1.,3.6,r))+wide*.55*fade)*clear;}`});
+ const floor=new T.Mesh(new T.PlaneGeometry(40,40).rotateX(-Math.PI/2),slate);floor.position.y=-.08;floor.receiveShadow=true;sc.add(floor);
+ const lamp=makeLamp(bench.parts,{small:ctx.small,power:26});sc.add(lamp.group);lamp.group.traverse(o=>{if(o.isMesh)o.visible=false});
  // The job: raw block, clear block, clear part, dial, ticks and bearing move as one.
  const job=new T.Group();sc.add(job);const boxG=new T.BoxGeometry(1.16,.37,.92).translate(0,.105,0),rawG=new RoundedBoxGeometry(1.16,.37,.92,2,.0065).translate(0,.105,0);
  const note=ink(),rawU={front:bu.front,fill:{value:29},base:{value:-7.9},note:{value:note}},raw=new T.MeshStandardMaterial({color:0xd6d9db,metalness:1,roughness:.27});
@@ -53,7 +46,7 @@ export async function make(ctx){
  const mount=new T.Mesh(partFile.parts.mount.geometry.clone().scale(10,10,10),clear.material);mount.receiveShadow=true;mount.visible=false;job.add(mount);
  const ticks=makeTicks({drawn:0});ticks.position.y=.28;ticks.visible=false;job.add(ticks);
  const dial=makeDial();dial.visible=false;job.add(dial);
- const mark=new T.Mesh(new T.CylinderGeometry(.012,.012,.02,3).rotateX(Math.PI/2).rotateZ(Math.PI),new T.MeshStandardMaterial({color:0xd6452b,roughness:.4}));mark.scale.set(1,1,.6);job.add(mark);mark.visible=false;
+ const mark=new T.Mesh(new T.CylinderGeometry(.012,.012,.02,3).rotateX(Math.PI/2).rotateZ(Math.PI),new T.MeshStandardMaterial({color:0x35dfc0,emissive:0x35dfc0,emissiveIntensity:.8,roughness:.4}));mark.scale.set(1,1,.6);job.add(mark);mark.visible=false;
  job.add(bear);
  // Twelve more in a tray: every size a 42 mm bearing is allowed to be.
  const trayAt=V(2.32,-.045,-.58),trayTurn=-14*Math.PI/180,slot=i=>{const x=(i%4-1.5)*.49,z=-((i/4|0)-1)*.49;return V(trayAt.x+x*Math.cos(trayTurn)+z*Math.sin(trayTurn),trayAt.y,trayAt.z-x*Math.sin(trayTurn)+z*Math.cos(trayTurn))};
@@ -74,6 +67,7 @@ export async function make(ctx){
 
  const st={part:'metal',t:0,size:41.985,shown:41.985,x:0,tilt:.1,lift:0,bear:'bench',push:0,pull:0,w:0,w0:1,a:0,o:0,wob:0,off:V(),spin:9,auto:null,seen:{},trial:null,tried:0,home:false,flicked:0,good:0,glow:new Float32Array(8),want:new Float32Array(8),dial:0,ticked:0};
  const at={bench:V(1.02,-.075,.78),pos:V(1.02,-.075,.78),from:V(),k:1,dur:1,arc:0};let F=feel(st.size);
+ const working=()=>st.part==='fit'||st.part==='done',tagOf={bolts:'4 bolt holes, 8.4 mm',pockets:'Pockets',pins:'2 holes, 5 mm',boss:'Ring, 54 mm outside',bore:'Hole, 34 mm'};
  // Sound ----------------------------------------------------------------------------
  const snd=ctx.sound,hum=snd.hiss({freq:140,q:.4}),creak=snd.note({type:'sawtooth',partials:[[1,.5],[1.51,.3],[2.02,.2]]}),groan=snd.hiss({freq:300,q:6}),whirr=snd.note({partials:[[1,.5],[2,.25],[3.01,.12]]}),air=snd.hiss({freq:1700,q:.6}),rattle=snd.hiss({freq:2400,q:2.5});
  const tap=(i)=>snd.hit([[520+i*62,.5,.4],[1040+i*124,.25,.16]],{gain:.09,snap:.15});
@@ -108,7 +102,7 @@ export async function make(ctx){
  function fly(to,seconds,arc=.5){at.from.copy(at.pos);at.to=to.clone();at.k=0;at.dur=seconds;at.arc=arc}
  function startTrial(){if(st.trial)return;st.trial={t:-.9,n:0,size:st.size,stuck:trial(st.size).stuck};st.ticked=0;ticks.visible=true;ctx.eye.go(shots.trial,2);lamp.look([-.75,2.45,-1.5],[.35,.1,-.1]);ctx.say('A 42 mm bearing may be sold in twelve sizes. Try them all.','From 41.989 to 42.000 mm.');fly(V(1.42,-.075,.74),.8,.45);st.home=false;st.bear='park'}
  function endTrial(){const T0=st.trial;st.trial=null;const ok=T0.stuck.length===0;
-  if(ok){st.part='done';ticks.draw(25);ctx.stamp(`Seat ${say3(band.low)} to ${say3(band.high)} mm.`);ctx.store.seat=T0.size;sheet.write();lamp.look([-1.15,2.1,-1.3],[0,.15,.05]);st.lit=1.6;st.away=1;
+  if(ok){st.part='done';ticks.draw(25);ctx.stamp(`Seat ${say3(band.low)} to ${say3(band.high)} mm.`);ctx.store.seat=T0.size;lamp.look([-1.15,2.1,-1.3],[0,.15,.05]);st.lit=1.6;st.away=1;
    ctx.say('Any size in this ring works: 0.025 mm to spend.','25 marks, 0.001 mm each. Everything after this spends some.');ctx.done();snd.hit([[523,1.6,.3],[784,1.4,.2],[1046,1.1,.12]],{gain:.13,snap:0});ctx.eye.go(shots.end,2.8)}
   else{ctx.say(`${T0.stuck.length===1?'The biggest one won’t':T0.stuck.length+' of the 12 won’t'} go in. The seat must be 42.000 or more.`,'Turn the steel ring clockwise a little.');ctx.eye.go(shots.fit,1.8);st.said='';ticks.draw(0)}
   fly(V(0,.42,0),1,.35);st.bear='come';st.x=0;st.tilt=.1}
@@ -119,18 +113,20 @@ export async function make(ctx){
 
  const plane=new T.Plane(V(0,1,0),0),hit=V(),spot=(p,y)=>{plane.constant=-(y+job.position.y);return p.ray.ray.intersectPlane(plane,hit)?{x:hit.x,z:hit.z,r:Math.hypot(hit.x,hit.z),a:Math.atan2(-hit.z,hit.x)}:null};
  const onBear=p=>{const s=spot(p,.28-st.x*mm+.1);return s&&s.r<.218},onDial=p=>{const s=spot(p,.24);return s&&s.r>.2&&s.r<.42};
- const reset=()=>{Object.assign(st,{part:'metal',t:0,size:41.985,shown:41.985,x:0,tilt:.1,bear:'bench',push:0,pull:0,w:0,a:0,o:0,auto:null,trial:null,home:false,flicked:0,good:0,said:'',lit:0,away:0,off_:0,after:0,down:0,visit:-1,dial:0,ramp:0});F=feel(st.size);st.glow.fill(0);st.want.fill(0);at.pos.copy(at.bench);at.k=1;bu.front.value=-60;bu.top.value=29;rawU.fill.value=29;rawU.base.value=-7.9;rawMesh.visible=true;solid.visible=mount.visible=dial.visible=mark.visible=ticks.visible=false;ticks.draw(0,true);ticks.glow=0;job.position.y=0;cu.cutAt.value=99;shadeU.shadeOn.value=0;shadeU.shadeTop.value=29;sheet.clear();seats.forEach((p,i)=>place(i,p));for(const r of rows)r.instanceMatrix.needsUpdate=true};
+ const reset=()=>{Object.assign(st,{part:'metal',t:0,size:41.985,shown:41.985,x:0,tilt:.1,bear:'bench',push:0,pull:0,w:0,a:0,o:0,auto:null,trial:null,home:false,flicked:0,good:0,said:'',lit:0,away:0,off_:0,after:0,down:0,visit:-1,dial:0,ramp:0});F=feel(st.size);st.glow.fill(0);st.want.fill(0);at.pos.copy(at.bench);at.k=1;bu.front.value=-60;bu.top.value=29;rawU.fill.value=29;rawU.base.value=-7.9;rawMesh.visible=true;solid.visible=mount.visible=dial.visible=mark.visible=ticks.visible=false;ticks.draw(0,true);ticks.glow=0;job.position.y=0;cu.cutAt.value=99;shadeU.shadeOn.value=0;shadeU.shadeTop.value=29;seats.forEach((p,i)=>place(i,p));for(const r of rows)r.instanceMatrix.needsUpdate=true};
  let done=false;
  const S={scene:sc,shots,start:'wide',limits:{x:.5,y:.28,zoom:.35},st,lamp,uniforms:bu,part:cu,ticks,dial,begin,forge,flick,setSize,startTrial,
-  look:()=>({aperture:st.part==='fit'||st.part==='done'?.02:.03,maxBlur:.012,exposure:1.05,bloom:.05,vignette:.42,shadows:[.96,1,1.06],lights:[1.03,1,.96]}),
+  look:()=>({aperture:st.part==='fit'||st.part==='done'?.02:.03,maxBlur:.012,exposure:1.05,bloom:.05,vignette:.42,shadows:[.93,1,1.08],lights:[1,1,1]}),
   hero:()=>V(0,.15+job.position.y,0),
   focus:cam=>cam.position.distanceTo(hit.set(0,.2+job.position.y,.12)),
   back:{how:'The software finds holes, walls and pockets in the 3D file and matches the 42 mm seat to a standard bearing. No machine cuts exactly 42, and the file doesn’t say how much error is allowed. So it asks one question at the start instead of guessing.',
    hard:'Some answers depend on where the part will live. At 20 below zero, aluminium closes on the steel ring by about 0.018 mm. The software has to know which of its guesses are dangerous, and ask only about those.',
    worth:'A question on the first day costs a minute. The same question found by a machinist on day six stops the job. Every answer is kept, so the next similar part starts with it.',links:[['How a bearing is sized (ISO fits, JTEKT)','https://www.jtekt.co.jp/products/bearing/en/support/bearing-knowledge/9-3000.html']]},
-  controls:[{id:'seat',type:'range',label:'Seat size in millimetres',min:reach.least,max:reach.most,step:reach.step,get:()=>st.size,set:v=>{begin();setSize(v,true)},text:()=>`${say3(st.size)} mm, ${{tight:'too tight',snug:'tight',right:'slides in by hand',loose:'too loose'}[F.kind]}`},
-   {id:'push',type:'button',label:'Push the bearing in',run(){begin();stopAuto();st.ramp=1}},{id:'flick',type:'button',label:'Flick the bearing',run(){stopAuto();flick(36)}},{id:'forge',type:'button',label:'Let FORGE try it',run:forge}],
-  enter(){room.boxed.value=1;room.boxLo.value.set(-13,-.08,-5.2);room.boxHi.value.set(13,15,14);room.probe.value.set(.2,.6,.2);reset();lamp.on=1;lamp.look([-1.5,2.3,-.25],[.05,.05,.25],true);ctx.say('A drawing gives the shape of the part.','FORGE looks inside the block for it.');if(!ctx.still)ctx.eye.go(shots.block,6.5)},
+  rows(){if(!working())return [['Shape','Read from the file'],['Shapes to cut','11'],['Question for you',st.part==='ask'||st.part==='drain'?'1':'Looking']];const word={tight:'Too tight',snug:'Tight',right:'Slides in by hand',loose:'Too loose'}[F.kind];return [['Seat',`${say3(st.size)} mm`],['Bearing',`${say3(demo)} mm`],['Fit',word,F.kind==='right'?'good':F.kind==='snug'?'':'bad'],...(F.d>0?[['Push needed',`${Math.round(force(F.d)/10)*10} N`]]:[])]},
+  pins(){const y=job.position.y;if(st.part==='look'){const v=visits[st.visit];return v?[{at:V(...v.at).setY(.29),up:44,text:tagOf[v.k],kind:'good'}]:[]}if(st.part==='ask')return [{at:V(.15,.29,-.15),up:52,text:'Ø 42 mm. How tight?',kind:'bad'}];if(st.part==='done'&&!st.trial)return [{at:V(.18,.29+y,-.18),up:56,text:`Ø ${say3(band.low)} to ${say3(band.high)}`,kind:'good'}];return []},
+  controls:[{id:'begin',type:'button',label:'Go to the question',run:begin,when:()=>!working()},{id:'seat',type:'range',label:'Seat size',when:working,min:reach.least,max:reach.most,step:reach.step,get:()=>st.size,set:v=>{begin();setSize(v,true)},text:()=>`${say3(st.size)} mm`},
+   {id:'push',type:'button',label:'Push it in',when:()=>working()&&!st.home,run(){begin();stopAuto();st.ramp=1}},{id:'flick',type:'button',label:'Flick it',when:()=>working()&&st.home,run(){stopAuto();flick(36)}},{id:'forge',type:'button',label:'Let FORGE try it',run:forge,when:()=>st.part==='fit'}],
+  enter(){room.boxed.value=1;room.boxLo.value.set(-13,-.08,-5.2);room.boxHi.value.set(13,15,14);room.probe.value.set(.2,.6,.2);reset();lamp.on=1;lamp.look([-1.5,2.3,-.25],[.05,.05,.25],true);ctx.say('A file gives the shape of the part.','FORGE looks inside the block for it.');if(!ctx.still)ctx.eye.go(shots.block,6.5)},
   jump(t){if(t<0){st.part='look';begin();st.t=9;bu.top.value=-8;for(let i=0;i<40;i++)S.update(.05,0);ctx.eye.cut(shots.fit)}else for(let i=0;i<t*30;i++)S.update(1/30,0)},
   grab(p){
    if(st.part==='done'||st.part==='fit'){
@@ -149,9 +145,9 @@ export async function make(ctx){
    st.t+=dt;const g=st.glow;for(let i=0;i<8;i++)g[i]+=(st.want[i]-g[i])*Math.min(1,dt*(st.want[i]>g[i]?5:3));bu.gA.value.set(g[0],g[1],g[2],g[3]);bu.gB.value.set(g[4],g[5],g[6],g[7]);
    if(st.part==='metal'&&st.t>1.5){if(!solid.visible){solid.visible=true;lamp.look([-2.35,.95,.15],[.5,.05,0]);snd.play('hiss1',{gain:.04,rate:.7});shadeU.shadeOn.value=.01;ctx.say('Light shows the finished part inside.','Everything round it has to be cut away.')}
     const k=clamp((st.t-2.2)/1.9,0,1);bu.front.value=lerp(-60,60,ease(k));shadeU.shadeOn.value=Math.max(.011,k);rawMesh.castShadow=k<.4;st.want[0]=.35*k;if(k>=1){rawMesh.visible=false;st.part='look';st.t=0;st.visit=-1}}
-   if(st.part==='look'){const i=Math.min(visits.length+3,Math.floor(st.t/1.05));if(i!==st.visit){st.visit=i;const v=visits[i];if(v){lamp.look(v.from,v.at);for(const k of v.to)st.want[k]=k?1:.62;tap(i);if(i===0)ctx.say('The lamp visits every shape that must be cut.','Press on one to ask about it.')}
+   if(st.part==='look'){const i=Math.min(visits.length+3,Math.floor(st.t/1.05));if(i!==st.visit){st.visit=i;const v=visits[i];if(v){lamp.look(v.from,v.at);for(const k of v.to)st.want[k]=k?1:.62;tap(i);if(i===0)ctx.say('The light visits every shape that must be cut.','Press on one to ask about it.')}
      else if(i===visits.length){lamp.look([-1.25,2.6,-.35],[0,.22,0])}else if(i===visits.length+1)lamp.look([-1.35,2.3,.45],[-.3,.12,.2]);
-     else if(i===visits.length+2){lamp.look([-1.35,2.1,-1.15],[0,.2,0]);st.part='ask';st.t=0;ctx.eye.go(shots.ask,3.2);ctx.say('42 millimetres. But how tight?','The drawing doesn’t say. FORGE doesn’t guess. It asks.');sheet.ask()}}}
+     else if(i===visits.length+2){lamp.look([-1.35,2.1,-1.15],[0,.2,0]);st.part='ask';st.t=0;ctx.eye.go(shots.ask,3.2);ctx.say('42 millimetres. But how tight?','The file doesn’t say. FORGE doesn’t guess. It asks.');}}}
    if(st.part==='ask'){st.want[7]=0;if(st.t>5.2)begin()}
    if(st.part==='drain'){const k=ctx.still?1:clamp((st.t-.25)/2.1,0,1),lev=lerp(29,-8.2,ease(k));bu.top.value=lev;cu.cutAt.value=lev;shadeU.shadeTop.value=29;solid.visible=k<1;if(k>=1){const j=clamp((st.t-2.4)/.35,0,1);job.position.y=-.0775*j*j;if(j>=1&&!st.down){st.down=1;snd.thud({gain:.16})}}
     if(st.t>1.6&&st.bear==='bench'){st.bear='come';fly(V(0,.42,0),1.3,.5)}
@@ -191,7 +187,7 @@ export async function make(ctx){
    if(st.part==='fit'&&!st.trial&&!st.auto&&(ctx.idle()>13&&st.t>13||ctx.film&&st.t>3.5)&&!(st.home&&F.kind==='right')){st.t=0;forge()}
    // The lamp, and what it gives to everything clear.
    lamp.update(dt);bu.lampAt.value.copy(lamp.light.position).sub(job.position).multiplyScalar(100);const e=lamp.light.intensity/Math.PI;bu.lampCol.value.set(lamp.light.color.r*e,lamp.light.color.g*e,lamp.light.color.b*e);shadeU.shadeFloor.value=job.position.y*100;voice()
-  },dispose(){sheet.map.dispose();note.dispose();dial.map.dispose()}};
+  },dispose(){note.dispose();dial.map.dispose()}};
  return S
 }
 const pressureOf=d=>d/28;
@@ -202,30 +198,3 @@ function ink(){const c=document.createElement('canvas');c.width=512;c.height=256
  const s=[[[92,40],[52,96],[38,160],[62,204],[104,196],[112,150],[84,124],[46,148]],[[190,48],[154,84],[146,150],[170,206],[212,188],[226,120],[214,62],[186,46]],[[326,36],[288,92],[272,160],[296,206],[338,192],[344,146],[316,124],[280,150]],[[392,74],[428,40],[420,124],[412,208]]];
  for(const q of s){g.beginPath();g.moveTo(...q[0]);for(let i=1;i<q.length-1;i++)g.quadraticCurveTo(q[i][0],q[i][1],(q[i][0]+q[i+1][0])/2,(q[i][1]+q[i+1][1])/2);g.lineTo(...q.at(-1));g.stroke()}g.lineWidth=9;g.beginPath();g.moveTo(30,236);g.quadraticCurveTo(230,222,470,232);g.stroke();
  const t=new T.CanvasTexture(c);t.anisotropy=8;return t}
-
-// A paper drawing of the part, one to one. Every size has its error written beside it,
-// except the one that matters.
-function drawing(){
- const W=2048,H=1448,k=W/297,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;let state='';
- const line=(...q)=>{g.beginPath();for(let i=0;i<q.length;i+=2)i?g.lineTo(q[i]*k,q[i+1]*k):g.moveTo(q[0]*k,q[1]*k);g.stroke()},circle=(x,y,r)=>{g.beginPath();g.arc(x*k,y*k,r*k,0,tau);g.stroke()},text=(s,x,y,h=3.4,a='center')=>{g.font=`400 ${h*k}px Plex,monospace`;g.textAlign=a;g.fillText(s,x*k,y*k)};
- const rr=(x,y,w,h,r)=>{g.beginPath();g.roundRect(x*k,y*k,w*k,h*k,r*k);g.stroke()},arrow=(x,y,a)=>{g.save();g.translate(x*k,y*k);g.rotate(a);g.beginPath();g.moveTo(0,0);g.lineTo(-2.6*k,.65*k);g.lineTo(-2.6*k,-.65*k);g.fill();g.restore()};
- const dim=(x0,y0,x1,y1,s,off=1.6)=>{line(x0,y0,x1,y1);const a=Math.atan2(y1-y0,x1-x0);arrow(x1,y1,a);arrow(x0,y0,a+Math.PI);g.save();g.translate((x0+x1)/2*k,(y0+y1)/2*k);g.rotate(Math.abs(a)>1.5?-Math.PI/2:a);g.textAlign='center';g.font=`400 ${3.3*k}px Plex,monospace`;g.fillText(s,0,-off*k);g.restore()};
- function draw(){
-  g.fillStyle='#ded8c8';g.fillRect(0,0,W,H);const s=g.createLinearGradient(0,0,W,H);s.addColorStop(0,'#ffffff18');s.addColorStop(1,'#6b553512');g.fillStyle=s;g.fillRect(0,0,W,H);
-  // Folded twice, then handled with oily fingers.
-  for(const x of [99,198]){g.fillStyle='#7d6d521c';g.fillRect(x*k-3,0,3,H);g.fillStyle='#ffffff50';g.fillRect(x*k,0,2,H)}for(const [x,y,r] of [[36,176,9],[44,170,7],[212,22,11]]){const q=g.createRadialGradient(x*k,y*k,0,x*k,y*k,r*k);q.addColorStop(0,'#5a432224');q.addColorStop(1,'#5a432200');g.fillStyle=q;g.fillRect((x-r)*k,(y-r)*k,2*r*k,2*r*k)}
-  g.strokeStyle=g.fillStyle='#23262b';g.lineWidth=.35*k;rr(8,8,281,194,.1);g.lineWidth=.42*k;
-  const X=84,Y=74;rr(X-55,Y-43,110,86,13);for(const r of [30,27,21,17])circle(X,Y,r);for(const sx of [-1,1]){for(const sy of [-1,1]){circle(X+sx*41,Y+sy*29,7.2);circle(X+sx*41,Y+sy*29,4.2)}circle(X+sx*49,Y,2.5);rr(X-23,Y+sx*36-4,46,8,4);rr(X+sx*38.6-5.9,Y-17.5,11.8,35,4.8)}
-  g.lineWidth=.16*k;g.setLineDash([5*k,1.2*k,1*k,1.2*k]);line(X-61,Y,X+61,Y);line(X,Y-49,X,Y+49);g.setLineDash([]);g.lineWidth=.2*k;
-  dim(X-55,Y+53,X+55,Y+53,'110 ± 0.1');dim(X-62,Y+43,X-62,Y-43,'86 ± 0.1');line(X-55,Y+30,X-55,Y+56);line(X+55,Y+30,X+55,Y+56);line(X-42,Y-43,X-65,Y-43);line(X-42,Y+43,X-65,Y+43);
-  // The seat: a leader out to its size, and nothing after it.
-  line(X+14.8,Y-14.9,X+40,Y-52,X+60,Y-52);arrow(X+14.8,Y-14.9,2.17);text('Ø 42',X+41,Y-54,4.6,'left');line(X+41,Y+29,X+66,Y+36);text('4 x 8.4',X+67,Y+37.2,3.1,'left');text('± 0.1',X+67,Y+41,2.7,'left');
-  // Side view.
-  const x=64,y=172,h=(a)=>y-a;g.lineWidth=.42*k;line(x-55,h(0),x+55,h(0),x+55,h(14),x+30,h(14),x+30,h(18),x+27,h(18),x+27,h(28),x-27,h(28),x-27,h(18),x-30,h(18),x-30,h(14),x-55,h(14),x-55,h(0));g.lineWidth=.22*k;g.setLineDash([2*k,1*k]);for(const q of [-21,21])line(x+q,h(16),x+q,h(28));line(x-21,h(16),x+21,h(16));for(const q of [-17,17])line(x+q,h(0),x+q,h(16));g.setLineDash([]);dim(x+63,h(0),x+63,h(28),'28 ± 0.1');
-  // Title block.
-  g.lineWidth=.3*k;rr(188,158,101,44,.1);line(188,172,289,172);line(188,187,289,187);line(240,172,240,202);text('BM-110  BEARING MOUNT',192,167.5,4.6,'left');text('Material',191,177,2.4,'left');text('Aluminium 6061',191,183.4,3.6,'left');text('Quantity',243,177,2.4,'left');text('20',243,183.4,3.6,'left');text('Scale',191,192,2.4,'left');text('1 : 1',191,198.4,3.6,'left');text('Sizes in mm',243,198.4,3.4,'left');
-  if(state){g.strokeStyle=g.fillStyle=state==='ask'?'#9b2f1f':'#1d3f8a';g.lineCap='round';if(state==='ask'){g.lineWidth=.6*k;g.beginPath();g.ellipse((X+52)*k,(Y-55.6)*k,15*k,5.4*k,-.05,.2,tau+.35);g.stroke();g.font=`600 ${7*k}px Manrope,sans-serif`;g.textAlign='left';g.fillText('?',(X+69)*k,(Y-53)*k)}
-   else{g.lineWidth=.5*k;g.font=`italic 500 ${5*k}px Manrope,sans-serif`;g.textAlign='left';g.save();g.translate((X+56)*k,(Y-53.8)*k);g.rotate(-.02);g.fillText('42.000 to 42.025',0,0);g.fillRect(0,1.6*k,41*k,.5*k);g.restore()}}
-  map.needsUpdate=true}
- draw();return {map,ask(){state='ask';draw()},write(){state='done';draw()},clear(){if(state){state='';draw()}}}
-}

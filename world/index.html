@@ -2,12 +2,16 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>FORGE World</title><meta name="description" content="Follow one broken part from a stopped wind turbine, through a factory that thinks for itself, to a place nothing can be delivered.">
 <meta name="theme-color" content="#050607"><link rel="stylesheet" href="world.css"></head>
-<body><canvas id="world" tabindex="0" aria-label="A live 3D scene. Every action is also in the list of controls."></canvas>
-<header><a href="../" class="brand">FORGE</a><button id="where" type="button" aria-expanded="false" aria-controls="map"><span></span></button><div class="tools"><button id="film" type="button" aria-pressed="false">Play it for me</button><button id="sound" type="button" aria-pressed="false">Sound off</button></div></header>
-<main><p id="line" aria-live="polite"></p><p id="hint"></p></main>
-<section id="card" aria-label="Job card"><button type="button" id="turnCard" aria-expanded="false"></button><div class="face"></div></section>
-<form id="hands" aria-label="Controls for this scene"></form>
-<footer><ol id="rule"></ol><button type="button" id="back" aria-label="Previous scene">Back</button><button type="button" id="next">Next</button></footer>
+<body><canvas id="world" tabindex="0" aria-label="A live 3D scene. Every action is also in the list of controls."></canvas><div id="shade"></div><div id="pins" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="logoAlpha" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  .9 1.5 .9 0 -.15"/></filter></defs></svg>
+<header><a href="../" class="brand" aria-label="FORGE home"><img src="assets/forge.webp" alt="FORGE"></a>
+<nav id="site" aria-label="Site"><a href="./" aria-current="page">Walkthrough</a><a href="../#vision">Vision</a><a href="../#phase1">Phase 1</a><a href="../#cell">Simulators</a></nav>
+<div class="tools"><button id="sound" type="button" aria-pressed="false">Sound off</button></div></header>
+<main><button id="where" type="button" aria-expanded="false" aria-controls="map"><span></span></button><h1 id="line" aria-live="polite"></h1><p id="hint"></p><div id="desk"><dl id="rows"></dl><div id="plan"></div><form id="hands" aria-label="Controls for this scene"></form></div>
+<div class="acts"><button type="button" id="next">Next</button><button type="button" id="turnCard" aria-expanded="false" aria-controls="card">How it works</button></div></main>
+<div id="views" role="group" aria-label="Camera" hidden></div>
+<section id="card" aria-label="How it works"><div class="face"></div></section>
 <nav id="map" aria-label="All scenes" hidden></nav>
-<div id="veil"><p>FORGE World</p><i></i></div>
+<footer><div id="player"><button type="button" id="back" aria-label="Previous step"><svg viewBox="0 0 24 24"><path d="M7 6v12M18 6l-8 6 8 6z"/></svg></button><button id="film" type="button" aria-pressed="false" aria-label="Play it for me"><svg viewBox="0 0 24 24"><path class="go" d="M8 5l11 7-11 7z"/><path class="stop" d="M8 5h3v14H8zM14 5h3v14h-3z"/></svg></button><button type="button" id="skip" aria-label="Next step"><svg viewBox="0 0 24 24"><path d="M17 6v12M6 6l8 6-8 6z"/></svg></button></div><ol id="rule"></ol></footer>
+<div id="veil"><img src="assets/forge.webp" alt="FORGE"><i></i></div>
 <script type="module" src="world.js"></script></body></html>

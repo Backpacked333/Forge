@@ -36,7 +36,7 @@ vec3 behind(vec3 e,vec3 r,float blur){
  float t=r.y<-.002?(floorAt-e.y)/r.y:1400.;t=clamp(t,0.,1400.);
  if(solid>.5&&ringAt.y>0.){vec2 a=e.xz,b=r.xz;float A=dot(b,b),B=dot(a,b),C=dot(a,a)-441.,D=B*B-A*C;if(D>0.&&C>0.){float k=(-B-sqrt(D))/A,h=e.y+r.y*k-ringAt.x;if(k>0.&&h>0.&&h<12.)t=min(t,k);}}
  vec4 c=projectionMatrix*viewMatrix*(modelMatrix*vec4((e+r*t)*.01,1.));vec2 uv=c.xy/c.w*.5+.5;
- vec3 far=textureCubeUV(envMap,envMapRotation*r,.12).rgb*envMapIntensity;if(c.w<=0.)return far;
+ vec3 far=textureCubeUV(envMap,envMapRotation*r,.12).rgb*envMapIntensity;far=dot(far,vec3(.2126,.7152,.0722))*vec3(.94,1.,1.05);if(c.w<=0.)return far;
  vec2 m=smoothstep(vec2(0.),vec2(.04),uv)*smoothstep(vec2(0.),vec2(.04),1.-uv);
  return mix(far,textureLod(transmissionSamplerMap,uv,blur).rgb,m.x*m.y);}
 const vec3 green=vec3(.0046,.0011,.0027);
@@ -54,7 +54,7 @@ vec3 insideBlock(vec3 p,vec3 d){
      float g=glowOf(which),line=1.-smoothstep(.08,.34+pix*.9,near),grain=.4+1.2*texture2D(grime,q.xz*.031+q.y*.027).r;
      // Engraved dots: a thin skin, so it looks brighter where the eye runs along it.
      float skin=min(.2/(c+.12),1.5)*grain;vec3 l=lampOn(q);
-     sum+=tr*l*g*(skin*.3+line*1.05);tr*=1.-min(.7,g*(skin*.3+line*.35));}
+     sum+=tr*l*g*vec3(.34,1.08,.88)*(skin*.3+line*1.05);tr*=1.-min(.7,g*(skin*.3+line*.35));}
     s0=s1;h=abs(s1);}}
   vec3 e=p+d*far;tr*=exp(-far*green);vec3 n=f.x==far?vec3(sign(d.x),0.,0.):f.y==far?vec3(0.,sign(d.y),0.):vec3(0.,0.,sign(d.z));
   if(n.x>.5&&front<57.9){sum+=tr*lampOn(e)*.05;break;}
@@ -75,7 +75,7 @@ vec3 insidePart(vec3 p,vec3 d){
    vec3 q=p+d*t;float rho=length(q.xz);if(rho>20.5)ring+=st*441./(rho*rho);}
   vec3 e=p+d*t;tr*=exp(-t*green);vec3 n=slope(e);mount(e);float line=1.-smoothstep(.15,.6,near),g=glowOf(which);
   // Every cut face is a little frosted, and its edges leak the most light.
-  vec3 l=lampOn(e);float w=haze*(.7+.3*texture2D(grime,e.xz*.03+e.y*.02).r);sum+=tr*l*(w*.13+line*.34)*g;tr*=1.-w*.55;
+  vec3 l=lampOn(e);float w=haze*(.7+.3*texture2D(grime,e.xz*.03+e.y*.02).r);sum+=tr*l*vec3(.5,1.05,.92)*(w*.13+line*.34)*g;tr*=1.-w*.55;
   vec3 r=refract(d,-n,1.49);
   if(dot(r,r)<.01){d=reflect(d,n);p=e+d*.05;if(seg==1)sum+=tr*l*.03;}
   else{ // Out through the wall. It may run into another wall of the same part.

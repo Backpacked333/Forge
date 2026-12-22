@@ -228,7 +228,7 @@ sc.fog=new T.FogExp2(0x0a141b,.018);
    if(q.inside){q.inside.intensity=s.kind==='down'?2:busy?7:3.6;q.inside.color.setHex(s.kind==='down'?0xff6a4c:0xf6faff)}
    q.glow.material.opacity=s.kind==='down'?.05:busy?.2:.12;q.glow.material.color.setHex(s.kind==='down'?0xff5a44:0xbfeee8)
   });
-  robot(run,t,clock);
+  robot(run,S.hand??t,clock);
   const picked=before(idx.picks,t),good=before(idx.ok,t),redone=before(idx.redo,t);
   const redoing=idx.redo.length&&t>=run.active&&redone<idx.redo.length;
   trays.blanks.count=redoing?0:picked>=idx.picks.length?0:bin-(picked%bin);trays.redo.count=redoing?bin-redone%bin:0;
@@ -244,7 +244,8 @@ sc.fog=new T.FogExp2(0x0a141b,.018);
   return snap
  }
  let camFrom=null,camNow=null,camKey='',camU=1;
- function render(S,camera,control,free,w,h,dt,clean){
+ // Everything but the camera, so the walk can film the same cell with its own.
+ function stage(S){
   const run=S.run;sc.userData.look={dark:.05,haze:0,bloom:.075,reach:.92};
   const n=run?run.options.mills:3,t=run?S.t:0,clock=S.clock||0,x1=millX(n-1);
   while(mills.length<n){const q=addMill(mills.length);mills.push(q);dress(q)}
@@ -252,6 +253,10 @@ sc.fog=new T.FogExp2(0x0a141b,.018);
   const shot=run?perform(S,run,n,t,clock,x1):idle(n,clock);
   const day=daylight(t);glass.color.copy(tint).multiplyScalar(day*1.15);sc.environmentIntensity=.92+.4*smooth(day,.5,1.7);
   sc.userData.sun.light.intensity=1.15+.9*smooth(day,.4,1.6);sc.userData.sun.light.color.copy(tint).lerp(tint2.setHex(0xe8f3ff),.72);
+  return {n,clock,x1,shot,day}
+ }
+ function render(S,camera,control,free,w,h,dt,clean){
+  const {n,clock,x1,shot}=stage(S);
   // Camera
   const phone=w<=680&&h>=w,aspect=w/h,view=S.view,sway=reduced?0:Math.sin(clock*.13);
   let dir,target,extent,dx=clean||phone?0:.135,dy=clean?0:phone?-.2:-.06,fov=34;
@@ -276,5 +281,5 @@ sc.fog=new T.FogExp2(0x0a141b,.018);
   S.arm=V(carriage.position.x,1.2,railZ);S.points=mills.slice(0,n).map((s,i)=>V(millX(i),3.28,.7)).concat([V(stationX,2.2,gaugeZ)]);
   S.snap=shot;return {sc,dist}
  }
- return {render,arm,reflect(on){floor.visible=on;normal.visible=!on}}
+ return {sc,render,stage,mills,carriage,lamps,arm,reflect(on){floor.visible=on;normal.visible=!on}}
 }

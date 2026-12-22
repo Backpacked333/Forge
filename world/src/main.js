@@ -4,6 +4,7 @@ import {makeCamera} from './engine/camera.js';
 import {picture,progress} from './engine/load.js';
 import {channel,wake,mute,speak,hush,state as sound,talking} from './engine/sound.js';
 import {room} from './engine/surfaces.js';
+import {neutral} from './engine/brand.js';
 import {scenes} from './scenes/list.js';
 import {spoken} from './voice.js';
 // The journey: one canvas, one camera, one scene at a time, one line of words.
@@ -12,7 +13,7 @@ const stop=text=>{$('veil').innerHTML=`<p>${text}</p><a href="../#vision">Read t
 if(!document.createElement('canvas').getContext('webgl2')){stop('This walk needs 3D graphics, and this browser has them switched off.');throw Error('No WebGL 2')}
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stop('The graphics card dropped out. Picking up again.');setTimeout(()=>location.reload(),1500)});
 const rend=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',stencil:false});
-rend.toneMapping=T.AgXToneMapping;rend.shadowMap.enabled=true;rend.shadowMap.type=T.PCFShadowMap;
+rend.toneMapping=T.ACESFilmicToneMapping;rend.shadowMap.enabled=true;rend.shadowMap.type=T.PCFShadowMap;
 rend.info.autoReset=false;
 const post=makePost(rend),eye=makeCamera(),born=performance.now();
 // Programs are built for the picture they will be drawn into. Without this three
@@ -34,26 +35,48 @@ const hint=t=>{$('hint').textContent=t};
 function stamp(text,id=here?.id){const fresh=store.stamps[id]!==text;store.stamps[id]=text;drawCard(fresh);if(fresh&&now?.sound)now.sound.hit([[64,.16,1],[140,.08,.5]],{gain:.4,snap:.5})}
 function finish(){if(done)return;done=performance.now();document.body.classList.add('done')}
 
-// The job card ---------------------------------------------------------------
+// The panel --------------------------------------------------------------------
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let cardOpen=false;
-function drawCard(fresh){
- const rows=scenes.filter(s=>store.stamps[s.id]).map(s=>[s,store.stamps[s.id]]),b=now?.back,heard=Object.values(store.heard).filter(h=>h[0]===here?.id).map(h=>h[1]);
- $('turnCard').innerHTML=`<b>BM-110</b><span>Bearing mount. Make 20.</span>${rows.slice(-2).map(([s,t],i,a)=>`<em class="${fresh&&i===a.length-1?'new':''}">${esc(t)}</em>`).join('')||'<em class="empty">Nothing stamped yet</em>'}`;
- $('turnCard').setAttribute('aria-label',(cardOpen?'Close':'Open')+' the job card');$('turnCard').setAttribute('aria-expanded',cardOpen);
- $('card').querySelector('.face').innerHTML=cardOpen?`${b?`<h2>${esc(here.name)}</h2>${[['How it works',b.how],["What's hard",b.hard],["What it's worth",b.worth]].map(([h,t])=>`<h3>${h}</h3><p>${esc(t)}</p>`).join('')}${(b.links||[]).map(([t,u])=>`<a href="${esc(u)}"${/^http/.test(u)?' target="_blank" rel="noopener"':''}>${esc(t)}</a>`).join('')}`:''}${heard.length?`<h3>What you heard here</h3>${heard.map(t=>`<p>${esc(t)}</p>`).join('')}`:''}${rows.length?`<h3>Stamped so far</h3><ol>${rows.map(([s,t])=>`<li><b>${esc(s.name)}</b> ${esc(t)}</li>`).join('')}</ol>`:''}`:''
+function drawCard(){
+ const done=scenes.filter(s=>store.stamps[s.id]).map(s=>[s,store.stamps[s.id]]),b=now?.back,heard=Object.values(store.heard).filter(h=>h[0]===here?.id).map(h=>h[1]);
+ $('turnCard').textContent=cardOpen?'Close':'How it works';$('turnCard').setAttribute('aria-expanded',cardOpen);
+ $('card').querySelector('.face').innerHTML=!cardOpen||!here?'':`${b?`<h2>${esc(here.name)}</h2>${[['How it works',b.how],["What's hard",b.hard],["What it's worth",b.worth]].map(([h,t])=>`<h3>${h}</h3><p>${esc(t)}</p>`).join('')}${(b.links||[]).map(([t,u])=>`<a href="${esc(u)}"${/^http/.test(u)?' target="_blank" rel="noopener"':''}>${esc(t)}</a>`).join('')}`:''}${heard.length?`<h3>What you heard here</h3>${heard.map(t=>`<p>${esc(t)}</p>`).join('')}`:''}${done.length?`<h3>This order so far</h3><ol>${done.map(([s,t])=>`<li><b>${esc(s.name)}</b> ${esc(t)}</li>`).join('')}</ol>`:''}`
 }
-$('turnCard').onclick=()=>{cardOpen=!cardOpen;if(cardOpen&&here)store.opened[here.id]=1;document.body.classList.toggle('card',cardOpen);eye.push=cardOpen&&innerWidth>900?.13:0;drawCard()};
+$('turnCard').onclick=()=>{cardOpen=!cardOpen;if(cardOpen&&here)store.opened[here.id]=1;document.body.classList.toggle('card',cardOpen);eye.push=cardOpen&&innerWidth>900?.1:0;drawCard()};
+// The numbers beside the picture, read from the scene as it runs.
+let rowsNow='';
+function drawRows(){const r=now?.rows?.()||[],t=r.map(([a,b,c=''])=>`<div><dt>${esc(a)}</dt><dd class="${c}">${esc(b)}</dd></div>`).join('');if(t!==rowsNow)$('rows').innerHTML=rowsNow=t}
+
+// What the scene draws beside the numbers: a plan, a chart. Only its variables move from frame to frame.
+let panelNow='';
+function drawPanel(){const p=now?.panel?.(),el=$('plan'),h=p?.html||'';if(h!==panelNow)el.innerHTML=panelNow=h;if(!p)return;for(const k in p.vars)el.style.setProperty(k,p.vars[k]);const c=el.querySelector('.clock');if(c&&c.textContent!==p.time)c.textContent=p.time}
 
 // Named controls: the same acts as the hand, for keyboards and screen readers.
-let controls=[];
+// Only the ones that do something now, three at a time. The rest wait behind "More".
+let controls=[],shown='';
+const live=()=>(now?.controls||[]).filter(c=>c.when?c.when():true),keyOf=l=>l.map(c=>c.id+(c.type==='range'?'':c.text?.()||c.label)).join('|');
 function drawControls(){
- controls=now?.controls||[];const f=$('hands');f.innerHTML='';
- for(const c of controls){const l=document.createElement('label'),b=document.createElement(c.type==='range'?'input':'button');b.id='c-'+c.id;
-  if(c.type==='range'){b.type='range';b.min=c.min;b.max=c.max;b.step=c.step;b.value=c.get();l.textContent=c.label;l.append(b);b.oninput=()=>{touch();c.set(+b.value);b.setAttribute('aria-valuetext',c.text?.()??b.value)};b.setAttribute('aria-valuetext',c.text?.()??b.value)}
-  else{b.type='button';b.textContent=c.label;b.onclick=()=>{touch();wake();c.run();sync()};l.append(b)}f.append(l)}
+ controls=live();shown=keyOf(controls);const f=$('hands'),had=f.contains(document.activeElement)&&document.activeElement.id,open=f.querySelector('details')?.open,picks=document.createElement('div'),more=document.createElement('details');f.innerHTML='';picks.className='picks';more.innerHTML='<summary>More to try</summary><div class="picks"></div>';const most=controls.filter(c=>c.type!=='range').length>4?3:4;
+ for(const c of controls){const b=document.createElement(c.type==='range'?'input':'button');b.id='c-'+c.id;
+  if(c.type==='range'){const l=document.createElement('label'),top=document.createElement('span'),v=document.createElement('b');b.type='range';b.min=c.min;b.max=c.max;b.step=c.step;b.value=c.get();top.textContent=c.label;top.append(v);l.append(top,b);b.oninput=()=>{touch();wake();c.set(+b.value);show(c)};f.append(l);show(c)}
+  else{b.type='button';b.textContent=c.text?.()||c.label;b.onclick=()=>{touch();wake();c.run();sync()};(picks.children.length<most?picks:more.lastChild).append(b)}}
+ if(picks.children.length)f.append(picks);if(more.lastChild.children.length){more.open=!!open;f.append(more)}
+ if(had)($(had)||f.querySelector('button,input'))?.focus({preventScroll:true})
 }
-const sync=()=>{for(const c of controls)if(c.type==='range'){const b=$('c-'+c.id);if(b&&document.activeElement!==b)b.value=c.get()}};
+// Where to stand, when a scene has more than one good place.
+let viewsNow='';
+function drawViews(){const v=now?.views,h=v?v.list.map(([k,n])=>`<button type="button" data-view="${k}" aria-pressed="${k===v.get()}">${esc(n)}</button>`).join(''):'';if(h!==viewsNow)$('views').innerHTML=viewsNow=h;$('views').hidden=!h}
+$('views').onclick=e=>{const b=e.target.closest('[data-view]');if(b){touch();wake();now.views.set(b.dataset.view);drawViews()}};
+// Labels that hang on things in the picture, each with a line down to what it names.
+const pins=$('pins'),pin3=new T.Vector3();
+function drawPins(){
+ const l=(cardOpen&&innerWidth<=900?null:now?.pins?.())||[];while(pins.children.length>l.length)pins.lastChild.remove();while(pins.children.length<l.length)pins.append(document.createElement('span'));
+ l.forEach((q,i)=>{const e=pins.children[i];pin3.copy(q.at).project(eye.cam);const x=(pin3.x+1)*innerWidth/2,y=(1-pin3.y)*innerHeight/2,hide=q.off||pin3.z>1||x<(innerWidth>760?innerWidth*.36:30)||x>innerWidth-40||y-(q.up??30)<(innerWidth>760?128:100)||y>innerHeight*(innerWidth>760?.86:.6);
+  if(e.dataset.t!==q.text+q.kind){e.dataset.t=q.text+q.kind;e.innerHTML='<b>'+esc(q.text)+'</b>';e.className=q.kind||''}e.style.setProperty('--up',(q.up??30)+'px');e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;e.style.opacity=hide?0:1})
+}
+function show(c){const b=$('c-'+c.id);if(!b)return;const t=String(c.text?.()??b.value);b.setAttribute('aria-valuetext',t);b.style.setProperty('--at',(b.value-b.min)/(b.max-b.min)*100+'%');const v=b.parentElement.querySelector('b');if(v.textContent!==t)v.textContent=t}
+const sync=()=>{if(keyOf(live())!==shown)drawControls();for(const c of controls)if(c.type==='range'){const b=$('c-'+c.id);if(!b)continue;const v=c.get();if(document.activeElement!==b&&+b.value!==v)b.value=v;show(c)}};
 $('hands').onsubmit=e=>e.preventDefault();
 
 // Moving between scenes ------------------------------------------------------
@@ -62,7 +85,7 @@ let quiet=0;const touch=()=>{quiet=0;if(film&&!busy)play(false)};let arrived=0;
 async function ready(id){
  if(!made.has(id))made.set(id,(async()=>{const d=scenes.find(s=>s.id===id),m=await d.load(),ch=channel();
   const ctx={rend,small,still,eye,room,store,sound:ch,grime:await picture('grime.webp',false),say,hint,stamp:t=>stamp(t,id),done:finish,go,next:()=>go(after(id)),idle:()=>quiet+(film?7:0),get film(){return film}};
-  const s=await m.make(ctx);s.sound=ch;s.def=d;s.shots??={};room.grime.value=ctx.grime;try{await rend.compileAsync(s.scene,eye.cam)}catch{}return s})().catch(e=>{made.delete(id);throw e}));
+  const s=await m.make(ctx);s.sound=ch;s.def=d;s.tidy=neutral(s.scene);s.shots??={};room.grime.value=ctx.grime;try{await rend.compileAsync(s.scene,eye.cam)}catch{}return s})().catch(e=>{made.delete(id);throw e}));
  return made.get(id)
 }
 const after=(id=here?.id)=>{const d=scenes.find(s=>s.id===id);if(d?.door)return 'doors';const k=main.findIndex(s=>s.id===id);return main[Math.min(main.length-1,k+1)].id},before=(id=here?.id)=>{const d=scenes.find(s=>s.id===id);if(d?.door)return 'doors';return main[Math.max(0,main.findIndex(s=>s.id===id)-1)].id};
@@ -75,7 +98,7 @@ async function go(id){
   if(now){if(now.leave&&!still)await now.leave(id);aim();post.keep=true;draw(1/60);hush(.25);now.sound.end();now.exit?.();made.delete(here.id);turn=still?0:0}
   const from=here,left=now;now=next;here=d;done=0;quiet=0;arrived=performance.now();document.body.classList.remove('done','loading','moving');document.body.dataset.scene=id;cardOpen=false;document.body.classList.remove('card');eye.push=0;
   eye.limit(next.limits||{});if(next.shots[next.start])eye.cut(next.shots[next.start]);room.boxed.value=0;room.grime.value??=null;say('');next.enter?.({from:from?.id});aim();
-  drawControls();drawCard();drawRule();try{history.replaceState(null,'','#'+id)}catch{}
+  drawControls();drawCard();drawRows();drawPanel();drawViews();drawRule();try{history.replaceState(null,'','#'+id)}catch{}
   document.title=d.name+' · FORGE World';
   if(!q.has('still'))setTimeout(()=>{if(left&&left!==now)free(left);if(here?.id!==id)return;const a=after(id);drop([id,a,before(id)]);if(a!==id)ready(a).catch(()=>{})},1800)
  }catch(e){console.error(e);document.body.classList.remove('loading','moving');hint('That scene did not load. Try again.')}finally{busy=false}
@@ -95,16 +118,18 @@ const up=e=>{fingers.delete(e.pointerId);wake();if(!held)return;const p=at(e,hel
 canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
 let pull=0,lock=0;
 canvas.addEventListener('wheel',e=>{e.preventDefault();touch();const d=e.deltaY*(e.deltaMode?30:1);if(now?.wheel?.(d,false))return;if(performance.now()<lock)return;pull+=d;if(Math.abs(pull)>260){const f=pull>0;pull=0;lock=performance.now()+1300;go(f?after():before())}},{passive:false});
-setInterval(()=>{pull*=.6},120);
-addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;touch();if(e.key==='Tab')document.body.classList.add('keys');if(/^(INPUT|BUTTON|A)$/.test(document.activeElement?.tagName)&&/^(Arrow|Enter| )/.test(e.key))return;
+// Say when there is more below than fits.
+function fits(){const d=$('desk'),over=d.scrollHeight-d.clientHeight>3,end=d.scrollTop+d.clientHeight>=d.scrollHeight-3;d.classList.toggle('more',over&&!end);d.classList.toggle('end',over&&end)}
+setInterval(()=>{pull*=.6;if(now){drawRows();drawPanel();drawViews();sync();fits()}},120);
+addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;touch();if(e.key==='Tab')document.body.classList.add('keys');if(/^(INPUT|BUTTON|A|SUMMARY)$/.test(document.activeElement?.tagName)&&/^(Arrow|Enter| )/.test(e.key))return;
  if(now?.key?.(e)){e.preventDefault();sync();return}
  if(e.key==='ArrowRight'||e.key==='PageDown')go(after());else if(e.key==='ArrowLeft'||e.key==='PageUp')go(before());else if(e.key==='c')$('turnCard').click();else if(e.key==='m')$('sound').click();else if(e.key==='Escape'&&cardOpen)$('turnCard').click()});
 addEventListener('keyup',e=>{wake();now?.keyup?.(e)});
-$('next').onclick=()=>{wake();go(after())};$('back').onclick=()=>{wake();go(before())};
+$('next').onclick=$('skip').onclick=()=>{wake();go(after())};$('back').onclick=()=>{wake();go(before())};
 $('sound').onclick=()=>{mute(sound.on);const b=$('sound');b.textContent=sound.on?'Sound on':'Sound off';b.setAttribute('aria-pressed',sound.on)};$('sound').textContent='Sound on';$('sound').setAttribute('aria-pressed',true);
 
 // Hands off: every scene acts itself out and the walk goes on, doors and all.
-function play(v){film=v;const b=$('film');b.textContent=v?'Stop playing':'Play it for me';b.setAttribute('aria-pressed',v);if(v){wake();quiet=Math.max(quiet,3)}}
+function play(v){film=v;const b=$('film');b.setAttribute('aria-label',v?'Stop playing':'Play it for me');b.setAttribute('aria-pressed',v);if(v){wake();quiet=Math.max(quiet,3)}}
 $('film').onclick=()=>{const v=!film;film=false;play(v)};
 setInterval(()=>{if(!film||!here||busy||document.hidden||cardOpen)return;const t=performance.now(),k=order.indexOf(here.id);if(done&&t-done>7500&&!talking()||t-arrived>(now.length||95)*1000){if(k<order.length-1)go(order[k+1]);else play(false)}},500);
 if(q.has('film'))play(true);
@@ -112,9 +137,9 @@ if(q.has('film'))play(true);
 // The rule along the bottom, and the full list -------------------------------
 function drawRule(){
  const k=main.findIndex(s=>s.id===(here.door?'doors':here.id));
- $('rule').innerHTML=main.map((s,i)=>`<li class="${i<k?'past':i===k?'on':''}"><button type="button" data-go="${s.id}" ${i===k?'aria-current="step"':''}><span>${esc(s.name)}</span></button></li>`).join('');
+ $('rule').innerHTML=main.map((s,i)=>`<li class="${i<k?'past':i===k?'on':''}"><button type="button" data-go="${s.id}" ${i===k?'aria-current="step"':''}><span>${esc(s.short||s.name)}</span></button></li>`).join('');
  $('where').querySelector('span').innerHTML=`<i>${esc(here.act)}: </i>${esc(here.name)}`;
- const end=k===main.length-1&&!here.door;$('next').hidden=end;$('next').innerHTML=here.door?'Back to the street':end?'':`Next<span>: ${esc(main[k+1].name)}</span>`;$('back').hidden=!k&&!here.door;
+ const end=k===main.length-1&&!here.door;$('next').hidden=end;$('next').innerHTML=here.door?'Back to the street':end?'':`Next<span>: ${esc(main[k+1].name)}</span>`;$('back').hidden=!k&&!here.door;$('skip').disabled=end;
  let act='';$('map').innerHTML=`<button type="button" id="filmToo">Play it for me</button>`+scenes.map(s=>`${s.act!==act?`<h2>${act=s.act}</h2>`:''}<button type="button" data-go="${s.id}" class="${s.door?'door':''}" ${s.id===here.id?'aria-current="page"':''}>${esc(s.name)}</button>`).join('')+'<a href="credits.html">Who made what</a>'
 }
 document.addEventListener('click',e=>{if(e.target.id==='filmToo'){showMap(false);play(true);return}const b=e.target.closest?.('[data-go]');if(b){wake();showMap(false);go(b.dataset.go)}});
@@ -123,12 +148,12 @@ const showMap=v=>{$('map').hidden=!v;$('where').setAttribute('aria-expanded',v)}
 // Frames ---------------------------------------------------------------------
 let last=performance.now(),slowFor=0,seen=0,ms=16;
 function draw(dt){
- room.clock.value=time;rend.info.reset();const f=now.focus?.(eye.cam)??eye.now.focus;post(now.scene,eye.cam,{focus:f,look:typeof now.look==='function'?now.look():now.look,time,turn,hub,fine})
+ now.tidy(); room.clock.value=time;rend.info.reset();const f=now.focus?.(eye.cam)??eye.now.focus;post(now.scene,eye.cam,{focus:f,look:typeof now.look==='function'?now.look():now.look,time,turn,hub,fine});drawPins()
 }
 function frame(dt){time+=dt;quiet+=dt;if(turn<1)turn=Math.min(1,turn+dt/1.5);now.update?.(dt,time);eye.update(dt,innerWidth/innerHeight);draw(dt)}
 // Slow machines get fewer pixels, then a simpler lens. Never fewer things.
 function pace(raw){ms+=(raw-ms)*.06;if(++seen<50||busy||document.hidden)return;if(ms>27){if(++slowFor>45){slowFor=0;seen=20;if(scale>.62)scale*=.84,fit();else if(fine)fine=false}}else slowFor=0}
-window.forge={go,store,eye,scenes,get s(){return now},get id(){return here?.id},step:(n,dt=1/30)=>{for(let i=0;i<n;i++){time+=dt;quiet+=dt;turn=Math.min(1,turn+dt/1.5);now.update?.(dt,time);eye.update(dt,innerWidth/innerHeight)}draw(dt)},touch,get busy(){return busy},ready:false,sound,rend};
+window.forge={go,store,eye,scenes,get s(){return now},get id(){return here?.id},step:(n,dt=1/30)=>{for(let i=0;i<n;i++){time+=dt;quiet+=dt;turn=Math.min(1,turn+dt/1.5);now.update?.(dt,time);eye.update(dt,innerWidth/innerHeight)}draw(dt);drawRows();drawPanel();drawViews();sync()},touch,get busy(){return busy},ready:false,sound,rend};
 const first=q.get('scene')||location.hash.slice(1);await go(order.includes(first)?first:order[0]);
 if(q.get('shot'))eye.cut(now.shots[q.get('shot')]);if(q.get('t'))now.jump?.(+q.get('t'));
 if(!q.has('still')){rend.setAnimationLoop(t=>{const raw=t-last,dt=Math.min(.05,Math.max(0,raw/1000));last=t;if(now){frame(dt);pace(raw)}})}else frame(1/60);
