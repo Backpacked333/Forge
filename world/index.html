@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FORGE World</title><meta name="description" content="Follow one broken part from a stopped wind turbine, through a factory that thinks for itself, to a place nothing can be delivered.">
+<meta name="theme-color" content="#050607"><link rel="stylesheet" href="world.css"></head>
+<body><canvas id="world" tabindex="0" aria-label="A live 3D scene. Every action is also in the list of controls."></canvas>
+<header><a href="../" class="brand">FORGE</a><button id="where" type="button" aria-expanded="false" aria-controls="map"><span></span></button><div class="tools"><button id="sound" type="button" aria-pressed="false">Sound off</button></div></header>
+<main><p id="line" aria-live="polite"></p><p id="hint"></p></main>
+<section id="card" aria-label="Job card"><button type="button" id="turnCard" aria-expanded="false"></button><div class="face"></div></section>
+<form id="hands" aria-label="Controls for this scene"></form>
+<footer><ol id="rule"></ol><button type="button" id="back" aria-label="Previous scene">Back</button><button type="button" id="next">Next</button></footer>
+<nav id="map" aria-label="All scenes" hidden></nav>
+<div id="veil"><p>FORGE World</p><i></i></div>
+<script type="module" src="world.js"></script></body></html>

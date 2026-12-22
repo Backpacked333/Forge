@@ -1,0 +1,53 @@
+# FORGE World
+
+One broken part, followed from a stopped wind turbine, through a mill that listens, to a place nothing can be delivered. It runs live in the browser at `/world/`. Nothing in it is a video.
+
+## Layout
+
+| Path | What it holds |
+|---|---|
+| `src/main.js` | The journey: one canvas, one camera, one scene at a time, words, job card, controls, input |
+| `src/scenes/list.js` | The scenes, in order. Each is its own file, fetched when the visitor gets near |
+| `src/scenes/<id>.js` | One scene. Exports `make(ctx)` |
+| `src/sim/` | The arithmetic, with no drawing code. Tests run these files on their own |
+| `src/engine/` | Lens and film (`post.js`), surfaces, camera, loading, sound |
+| `models/*.py` | Blender scripts that model every object and bake its light |
+| `assets/` | What those scripts write: `.glb` models, `.webp` baked light, `.hdr` surroundings |
+
+`node world/build.mjs` writes `dist/world/`. `--dev` skips minifying. `ONLY=cut,hold` builds just those scenes. `WORLD_OUT=/some/dir` writes elsewhere.
+
+## A scene
+
+```js
+export async function make(ctx){
+ return {
+  scene, shots:{wide:shotOf(eye,at,fov,{shift})}, start:'wide', limits:{x,y,zoom},   // how far a hand can swing the camera
+  look,                    // overrides of look0 in post.js, or a function returning them
+  hero(){},                // world position of the part: the next place opens from there
+  focus(cam){},            // distance to what should be sharp
+  back:{how,hard,worth,links:[[text,url]]},   // the back of the job card, 45 words each at most
+  controls:[{id,type:'range',label,min,max,step,get,set,text},{id,type:'button',label,run}],
+  enter({from}){}, update(dt,time){}, exit(){}, dispose(){}, async leave(to){},       // leave may play a closing move of up to 2 s
+  grab(p){return {move(p){},up(p){}}},   // the hand took hold of something, or null to swing the camera
+  press(p){}, hover(p){return cursor}, wheel(d,pinch){return true if used}, key(e){return true if used}
+ }
+}
+```
+
+`p` has `x,y` (-1 to 1), `px,py,dx,dy` in pixels and `p.ray`, a ready `Raycaster`.
+
+`ctx` gives: `say(line,hint)`, `hint(text)`, `stamp(text)` (one line on the job card), `done()` (the act is finished), `next()`, `go(id)`, `idle()` seconds since anyone touched anything, `store` (kept between scenes), `eye` (the camera: `cut`, `go(shot,seconds)`, `limit`), `sound` (`play`, `loop`, `hiss`, `note`, `hit`, `ring`, `thud`, `tick`), `room` (shared shader values), `rend`, `small` (phone), `still` (reduced motion).
+
+## House rules
+
+- One verb a scene, done with the hand on the object. A wrong try looks and sounds wrong and is never punished.
+- One line of words at a time, 14 words at most, in plain English.
+- Nobody touches anything: a hint at 8 seconds, and at 14 the scene does it slowly by itself.
+- Every number is worked out in `src/sim/`, linked to a source, or called an assumption.
+- Right is quieter than wrong.
+- FORGE has no face, orb or hologram. When it acts, one warm work lamp points at what it is looking at.
+- Labels live on real things: a dial, a tag, a stamped card.
+
+## Making models
+
+`models/kit.py` wraps Blender's Python module. Run a script with a Python that has `bpy`, for example `python world/models/inside.py`. Shapes are in metres. Give edges a radius, name the material and let `src/engine/surfaces.js` do the rest. `lightmap()` and `panorama()` bake with Cycles.
