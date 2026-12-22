@@ -66,7 +66,7 @@ export async function make(ctx){
  const show=v=>{seat.visible=v;dial.visible=mark.visible=v;if(v){C.scale.set(12,12.6,12)}};show(false);
  function begin(){
   // Everything but the last ring of metal in the seat, and the fine work after it.
-  st.part='seat';M.jump(M.before(resume));for(let a=0;a<64;a++){const p=k=>[16*Math.cos(tau*k/64),16*Math.sin(tau*k/64)],u=p(a),v=p(a+1);S.sweep('rough',...u,...v,16)}
+  st.part='seat';st.scream=0;M.jump(M.before(resume));for(let a=0;a<64;a++){const p=k=>[16*Math.cos(tau*k/64),16*Math.sin(tau*k/64)],u=p(a),v=p(a+1);S.sweep('rough',...u,...v,16)}
   R.playing=false;show(true);R.clear=.3;M.opNow=4;st.cut=true;ctx.eye.limit({x:.5,y:.3,zoom:.35});ctx.eye.go(shots.seat,2.6);
   ctx.say('Now the seat. Listen to it.','Turn the ring on the spindle until it goes quiet.')
  }
@@ -112,7 +112,7 @@ export async function make(ctx){
     if(st.turned&&!st.ear&&!quiet)tell(st.want<10000&&H.shake>45?'slower':'loud');
     if(st.hold>1.1){if(H.wall<-15)tell('trap');else if(st.want<9100)tell('small');else{if(st.said!=='right'){tell('right');ctx.stamp(`Cut quietly, ${(Math.round(st.want/50)*50).toLocaleString('en-US')} turns a minute`);ctx.store.speed=st.want;ctx.done();if(st.ear)ctx.say('FORGE listened three times, on metal it was removing anyway.','Now it knows the speed for this cutter.')}st.good=(st.good||0)+dt;if(st.good>7)finish()}}
     else if(!quiet)st.good=0;
-    if(!st.turned&&!st.ear&&ctx.idle()>13)forge()
+    st.scream=(st.scream||0)+dt;if(!st.turned&&!st.ear&&ctx.idle()>13&&st.scream>8)forge() // hear it first
    }
    voice();M.pose(dt*(st.slow?.03:1));dial.position.y=.62;M.chipsOn(Math.min(dt,.033)*(st.slow?.12:1));M.upload();M.update(dt)
   }}

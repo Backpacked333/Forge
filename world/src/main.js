@@ -113,7 +113,7 @@ if(q.has('film'))play(true);
 function drawRule(){
  const k=main.findIndex(s=>s.id===(here.door?'doors':here.id));
  $('rule').innerHTML=main.map((s,i)=>`<li class="${i<k?'past':i===k?'on':''}"><button type="button" data-go="${s.id}" ${i===k?'aria-current="step"':''}><span>${esc(s.name)}</span></button></li>`).join('');
- $('where').querySelector('span').textContent=`${here.act}: ${here.name}`;
+ $('where').querySelector('span').innerHTML=`<i>${esc(here.act)}: </i>${esc(here.name)}`;
  const end=k===main.length-1&&!here.door;$('next').hidden=end;$('next').innerHTML=here.door?'Back to the street':end?'':`Next<span>: ${esc(main[k+1].name)}</span>`;$('back').hidden=!k&&!here.door;
  let act='';$('map').innerHTML=`<button type="button" id="filmToo">Play it for me</button>`+scenes.map(s=>`${s.act!==act?`<h2>${act=s.act}</h2>`:''}<button type="button" data-go="${s.id}" class="${s.door?'door':''}" ${s.id===here.id?'aria-current="page"':''}>${esc(s.name)}</button>`).join('')+'<a href="credits.html">Who made what</a>'
 }
