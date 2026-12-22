@@ -3,6 +3,7 @@ import {createPartWorld} from './part-world.js';
 import {createCellWorld} from './cell-world14.js';
 import {createOrchestra} from './orchestra.js';
 import * as T from 'three';
+import {hallLight} from './look15.js';
 import {makePost,addSun,castShadows} from './look13.js';
 import {createWorks} from './works.js';
 import {buildFlow} from './flow.js';
@@ -32,7 +33,12 @@ export function createWorld(canvas,manual){
    return sc
  }
  let works=null,plantScene=scene(0x11232c);plantScene.environmentIntensity=.73;
- function plant(){return works??=createWorks(plantScene)}
+ let indoors=null;const hallEnv=()=>indoors??=hallLight(rend);
+ function plant(){
+  if(!works){works=createWorks(plantScene);plantScene.environment=hallEnv();plantScene.environmentIntensity=1.4;
+   for(const o of plantScene.children){if(o.isHemisphereLight)o.intensity=.16;else if(o.isDirectionalLight&&o!==plantScene.userData.sun.light)o.intensity*=.35}}
+  return works
+ }
  let factory=scene(0x233744),lab=scene(0x080d11,true),space=new T.Scene();
  space.background=new T.Color(0x03070a);
  factory.fog=new T.FogExp2(0x203843,.046);lab.environmentIntensity=.77;lab.fog=new T.FogExp2(0x060e14,2.25);
@@ -83,9 +89,9 @@ export function createWorld(canvas,manual){
    return
  }
  if(k==='cell'&&!thumb){
-   cellView??=createCellWorld(scene);cellView.reflect(rich&&!small&&scale>.72);
+   cellView??=createCellWorld(scene,hallEnv(),rich&&!small);cellView.reflect(rich&&!small&&scale>.72);
    const {sc,dist}=cellView.render(s.job,camera,control,free,w,h,s.delta||0,s.clean);
-   active=k;lastPose=null;flight=null;rend.toneMappingExposure=1.02;show(sc,dist);
+   active=k;lastPose=null;flight=null;rend.toneMappingExposure=1.08;show(sc,dist);
    return
  }
  if(k==='mass'&&!thumb){

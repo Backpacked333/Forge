@@ -2,25 +2,23 @@ import {test, expect, openWorld, contrast} from './app.js';
 
 // Each deep link, the navigation tab it selects and the heading it shows.
 const views = [
-  ['story', 'Story', '#taleText h1', 'One order. Eight hours.'],
-  ['', 'Story', '#taleText h1', 'One order. Eight hours.'],
-  ['order', 'Order', '#svStory h1', '60 µm too small.'],
-  ['factory', 'Order', '#svStory h1', 'The order fits.'],
-  ['handoff', 'Order', '#svStory h1', 'Take custody.'],
-  ['measure', 'Order', '#svStory h1', 'Check the stylus.'],
-  ['rework', 'Order', '#svStory h1', 'Recut on C1.'],
-  ['spring', 'Order', '#svStory h1', 'Open the jaws.'],
-  ['bench', 'Order', '#svStory h1', 'Test under load.'],
+  ['order', 'Live factory', '#svStory h1', '60 µm too small.'],
+  ['factory', 'Live factory', '#svStory h1', 'The order fits.'],
+  ['handoff', 'Live factory', '#svStory h1', 'Take custody.'],
+  ['measure', 'Live factory', '#svStory h1', 'Check the stylus.'],
+  ['rework', 'Live factory', '#svStory h1', 'Recut on C1.'],
+  ['spring', 'Live factory', '#svStory h1', 'Open the jaws.'],
+  ['bench', 'Live factory', '#svStory h1', 'Test under load.'],
   ['cad', 'Your part', '#pxSide h2', 'From CAD to part'],
-  ['batch', 'Factory', '#pdSide h2', 'A rush order for robot wrists'],
-  ['production', 'Factory', '#pdSide h2', 'A factory already at work'],
-  ['surge', 'Factory', '#pdSide h2', 'WR-204 × 2,400'],
-  ['explore', 'Factory', '#fTitle', 'Production floor'],
-  ['flow', 'Factory', '#fTitle', 'Robot wrist'],
-  ['aisle', 'Factory', '#fTitle', 'Inside the hall'],
-  ['campus', 'Factory', '#fTitle', 'Nine connected halls'],
-  ['cell', 'Factory', '#cellSide h2', 'Order tonight. Parts by morning.'],
-  ['network', 'Factory', '#head', /./],
+  ['batch', 'Live factory', '#pdSide h2', 'A rush order for robot wrists'],
+  ['production', 'Live factory', '#pdSide h2', 'A factory already at work'],
+  ['surge', 'Live factory', '#pdSide h2', 'WR-204 × 2,400'],
+  ['explore', 'Live factory', '#fTitle', 'Production floor'],
+  ['flow', 'Live factory', '#fTitle', 'Robot wrist'],
+  ['aisle', 'Live factory', '#fTitle', 'Inside the hall'],
+  ['campus', 'Live factory', '#fTitle', 'Nine connected halls'],
+  ['cell', 'Live factory', '#cellSide h2', 'Order tonight. Parts by morning.'],
+  ['network', 'Live factory', '#head', /./],
   ['tour', null, '#head', 'The factory that learns.']
 ];
 
@@ -41,7 +39,7 @@ test('the planning simulator opens and draws its scene', async ({page}) => {
   await expect.poll(() => contrast(page, '#view')).toBeGreaterThan(40);
 });
 
-test('the factory tab switches between hall, campus and network', async ({page}) => {
+test('the live factory switches between hall, campus and network', async ({page}) => {
   await openWorld(page, 'explore');
   const where = page.getByRole('group', {name: 'Factory view'});
   await where.getByRole('button', {name: 'Campus'}).click();

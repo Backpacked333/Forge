@@ -16,57 +16,14 @@ nav button[aria-current=true]:after{display:none}
 .tools button,#close{width:40px;height:40px;border:0;background:#0c151ab8;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .tools button:hover,#close:hover{background:var(--raise);border:0}
 /* Factory switch and the way back */
-#where,#taleBack{position:fixed;z-index:4;display:none}
+#where,#frontBack{position:fixed;z-index:4;display:none}
 .infactory #where{display:flex;top:calc(var(--head) + 2px);left:50%;transform:translateX(-50%);gap:2px}
 #where button{height:34px;padding:0 14px;font-size:14px;font-weight:600;color:var(--faint);border-radius:8px}
 #where button:hover{color:#fff}#where button[aria-current=true]{color:var(--accent)}
-#taleBack:not([hidden]){display:inline-flex;top:calc(var(--head)/2);left:calc(var(--pad) + clamp(108px,9.6vw,150px) + 22px);transform:translateY(-50%);height:36px;padding:0 14px;border-radius:var(--round);background:var(--accent);color:#04231d;font-size:14px;font-weight:700}
-#taleBack:hover{background:#7bf3dc}
-.clean #where,.clean #taleBack{display:none!important}
-/* Story */
-#tale{display:none}
-.telling #tale{display:block}
-.telling main,.telling footer,.telling #status,.telling #drag,.telling #floor,.telling #px,.telling #productionUI,.telling #worldUI,.clean #tale{display:none!important}
-.telling #sv{display:block!important}.telling #sv>:not(#svLeaders){display:none!important}
-.telling #svLeaders{pointer-events:none}.telling #svLeaders button{pointer-events:none!important}
-.telling #float{bottom:128px;right:var(--pad)}.telling #float #trace,.telling #float #return{display:none}
-#taleText{position:fixed;z-index:2;left:var(--pad);bottom:154px;width:min(36vw,560px);max-height:calc(100dvh - var(--head) - 172px);overflow-y:auto;scrollbar-width:none;padding-right:4px}
-#taleText.in{animation:rise .5s cubic-bezier(.2,.7,.2,1)}
+#frontBack:not([hidden]){display:inline-flex;top:calc(var(--head)/2);left:calc(var(--pad) + clamp(108px,9.6vw,150px) + 22px);transform:translateY(-50%);height:36px;padding:0 14px;border-radius:var(--round);background:var(--accent);color:#04231d;font-size:14px;font-weight:700}
+#frontBack:hover{background:#7bf3dc}
+.clean #where,.clean #frontBack{display:none!important}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
-.taleWhere{color:var(--accent);font-size:15px;font-weight:650;margin-bottom:12px}
-#taleText h1{font-size:var(--big);line-height:1.06;letter-spacing:-.038em;font-weight:620;text-wrap:balance}
-#taleText p{margin:18px 0 0;font-size:var(--text);line-height:1.58;color:#dbe2e4;max-width:33em;text-wrap:pretty}
-.taleDepth h2{font-size:16px;font-weight:700;margin:20px 0 -12px;color:#fff}
-#taleText dl{display:flex;gap:28px;margin:24px 0 0}
-#taleText dt{font-size:14px;color:var(--faint);margin-bottom:2px;white-space:nowrap}
-#taleText dd{margin:0;font-size:clamp(17px,1.35vw,21px);font-weight:650;letter-spacing:-.015em;white-space:nowrap;font-variant-numeric:tabular-nums}
-.taleGo{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:26px}
-.taleGo button{height:46px;padding:0 20px;border-radius:var(--round);font-size:15px;font-weight:650}
-.taleGo .cta{background:var(--accent);color:#04231d;font-weight:720}.taleGo .cta:hover{background:#7bf3dc}
-.taleGo .quiet{background:#ffffff1c;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}.taleGo .quiet:hover{background:#ffffff2e;color:#fff}
-.taleGo .link{padding:0 8px;color:var(--soft)}.taleGo .link svg{width:17px;height:17px}
-#taleText .taleSmall{font-size:14px;color:var(--faint);margin-top:20px;max-width:27em}
-#tale.deep #taleText h1{font-size:clamp(26px,2.3vw,38px)}#tale.deep #taleText dl{display:none}
-.cover #taleText{bottom:auto;top:calc(50% - 20px);transform:translateY(-50%);animation:none;width:min(44vw,680px)}
-.cover #taleText h1{font-size:clamp(48px,min(6vw,11vh),104px);line-height:1;letter-spacing:-.048em}
-.cover #taleText p:first-of-type{font-size:clamp(17px,1.4vw,22px)}
-#taleBar{position:fixed;z-index:3;left:var(--pad);right:var(--pad);bottom:30px;display:grid;grid-template-columns:auto 1fr auto;gap:30px;align-items:center;height:62px}
-#taleKeys{display:flex;align-items:center;gap:8px}
-#taleKeys button{width:38px;height:44px}#taleKeys #talePlay{width:50px;height:50px;border-radius:50%;background:#fff;color:#081014}
-#taleKeys #talePlay:hover{background:var(--accent)}#talePlay svg{width:20px;height:20px}
-#taleMap{display:flex;gap:14px;min-width:0}
-.taleAct{min-width:0}
-.taleAct>div{display:flex;gap:4px}
-.taleAct>div button{flex:1;height:22px;position:relative}
-.taleAct>div button:before,.taleAct>div button i{content:"";position:absolute;left:0;top:9px;height:4px;width:100%;border-radius:4px;background:#ffffff38}
-.taleAct>div button:hover:before{background:#ffffff73}
-.taleAct>div button i{width:0;background:var(--accent)}.taleAct>div button.done i{width:100%}
-.taleAct>button{justify-content:flex-start;font-size:14px;font-weight:600;color:var(--faint);height:26px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.taleAct.on>button{color:#fff}
-#taleClock{min-width:148px;text-align:right}
-#taleClock b{display:block;font-size:26px;font-weight:650;line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-#taleClock span{font-size:14px;color:var(--soft)}
-.cover #taleClock{display:none}
 
 /* The other modes, brought to the same type, controls and spacing */
 :is(.svKicker,.pxEyebrow,.pdTag,#fMeta,#eyebrow,#over,.mixStatus,.fLabel){font:650 15px/1.4 Manrope,sans-serif!important;letter-spacing:-.005em!important;text-transform:none!important;color:var(--accent)}
@@ -89,7 +46,7 @@ nav button[aria-current=true]:after{display:none}
 #px .pxSoft:hover,#fBack:hover,#fStress:hover,#fExtra button:hover,.fActions button:hover,.action:hover{background:#ffffff2e;border:0}
 :is(.pdActions button:not(.pdStart),.pdMemo,.pdText,.svSub,.pxLink,.svLink){font-size:15px!important;font-weight:600;color:var(--soft)}
 #sv .svActions,.pxActions,.pdActions{gap:12px 18px;margin-top:24px}
-.fActions button{height:40px}.fActions #fMass,#fViews [data-view=campus],#pdSteps em,.telling #where{display:none!important}
+.fActions button{height:40px}.fActions #fMass,#fViews [data-view=campus],#pdSteps em{display:none!important}
 #fRoutes,#fRecenter{width:40px!important;border-radius:50%}
 /* Segmented choices */
 :is(.pxChoice,.pdSeg,#sv .svChoice,#angles10,#sub10){border:0!important;border-radius:12px;background:#0c151ac9!important;padding:4px;gap:2px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
@@ -125,15 +82,12 @@ nav button[aria-current=true]:after{display:none}
 #listen11{border:0;background:var(--accent);color:#04231d;height:40px}
 #listen11 button:hover{background:#ffffff38;color:#04231d}#listen11 #mixer11{border-left-color:#04231d33}
 #listen11.heard{background:#0c151ab8;color:var(--accent)}#listen11.heard #mixer11{border-left-color:#ffffff24}#listen11.heard button:hover{color:#fff;background:#ffffff1c}
-/* Story over bright scenes */
-.telling #shade{background:linear-gradient(90deg,#050b0ff5,#050b0fe0 26%,#050b0f96 40%,transparent 60%),linear-gradient(180deg,#050b0fcc,transparent 17%,transparent 64%,#050b0ff0 93%)!important}
 
 @media(max-width:1100px) and (min-width:681px){
- nav button{padding:0 12px;font-size:14px}#taleText{width:42vw}#taleText dl{gap:18px}#taleClock{min-width:120px}
- .taleAct>button{font-size:13px}#taleBar{gap:18px}#taleBack:not([hidden]){font-size:0;width:40px;padding:0;gap:0}#taleBack:before{content:"←";font-size:18px}
+ nav button{padding:0 12px;font-size:14px}
+ #frontBack:not([hidden]){font-size:0;width:40px;padding:0;gap:0}#frontBack:before{content:"←";font-size:18px}
 }
 @media(max-height:560px) and (min-width:681px){
- #taleText{bottom:104px;max-height:calc(100dvh - var(--head) - 108px)}#taleText p{margin-top:10px;font-size:15px;line-height:1.45}#taleText dl{margin-top:12px}.taleGo{margin-top:14px}#taleBar{bottom:14px}
 }
 @media(max-width:680px){
  :root{--big:clamp(27px,7.6vw,34px);--text:16px}
@@ -142,15 +96,7 @@ nav button[aria-current=true]:after{display:none}
  header{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
  header nav button{flex:1!important;font-size:14px!important;padding:0;height:42px}header{justify-content:space-between}header .tools{gap:8px}header .tools>button{width:38px!important}
  body header #brand{width:98px!important;flex:none}body header #brand img{width:100%!important}
- .telling #shade{background:linear-gradient(180deg,#050b0fb3,transparent 14%,transparent 34%,#050b0fd9 50%,#050b0f 64%)!important}
- #taleText,.cover #taleText{left:var(--pad);right:var(--pad);width:auto;top:auto;transform:none;bottom:calc(148px + env(safe-area-inset-bottom));max-height:46dvh}
- .cover #taleText h1{font-size:clamp(42px,13vw,60px)}
- .taleWhere{margin-bottom:6px}#taleText p{margin-top:10px;line-height:1.5}
- #taleText dl{gap:20px;margin-top:14px}#taleText dt{font-size:13px}#taleText dd{font-size:16px}.taleGo{margin-top:16px}
- #taleBar{left:var(--pad);right:var(--pad);bottom:calc(58px + env(safe-area-inset-bottom));grid-template-columns:auto 1fr;gap:2px 14px;height:auto}
- #taleMap{grid-column:1/-1;grid-row:1;gap:8px}.taleAct>button{display:none}.taleAct>div{gap:2px}
- #taleClock b{font-size:20px}#taleKeys #talePlay{width:46px;height:46px}
- #taleBack:not([hidden]){left:calc(var(--pad) + 98px);font-size:0;width:36px;padding:0;gap:0}#taleBack:before{content:"←";font-size:17px}
+ #frontBack:not([hidden]){left:calc(var(--pad) + 98px);font-size:0;width:36px;padding:0;gap:0}#frontBack:before{content:"←";font-size:17px}
  .rescue:not(.clean) #sv{--foot:146px!important}
  #svBase{padding-bottom:52px;box-sizing:border-box}
  .single:not(.clean) #px{--base:166px!important}#pxBottom{padding-bottom:calc(52px + env(safe-area-inset-bottom))}
@@ -167,8 +113,7 @@ nav button[aria-current=true]:after{display:none}
  .producing:not(.clean) #shade{background:linear-gradient(180deg,#050b0fb3,transparent 14%,transparent 26%,#050b0fdb 42%,#050b0f 56%)!important}
  #px .pxUpload small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  #sv #svNote{display:none!important}:is(#svPlay,#px #pxPlay,#pdPlayer #pdPlay){width:38px!important;height:38px!important}
- :is(#svTabs button,#pxTabs button,#pdSteps button){padding-right:12px}#tale.deep #taleText{max-height:60dvh}header{padding-inline:var(--pad)!important}
+ :is(#svTabs button,#pxTabs button,#pdSteps button){padding-right:12px}header{padding-inline:var(--pad)!important}
  #sv .svSub{margin-top:12px}#svStory{max-height:52dvh!important}
  .planGo,.pdActions{gap:10px 14px!important}
 }
-@media(prefers-reduced-motion:reduce){#taleText.in{animation:none}}

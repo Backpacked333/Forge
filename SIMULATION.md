@@ -2,19 +2,32 @@
 
 See [README.md](README.md) for local setup. Run npm commands from the project root. Source paths in this guide are relative to `src/`.
 
-## Story
+## Vision
 
-The page opens on a story in 23 scenes and six acts. It borrows the scenes of the other modes and sets their clocks, so each picture is the running simulation and not a video. The factory clock shows order time and pauses for scenes outside the order, such as the campus and the network.
+The page opens on the argument for FORGE: why parts are slow, what a complete loop looks like, what follows, and who is needed to build it. It is written for potential cofounders first and investors second. The words and the arithmetic are in `vision15.js`. Nothing on it claims work already done. The photos are concept images and the page says so.
 
-Each scene has a main line, three figures and a deeper layer that explains the method and what could go wrong. Open the deeper layer to pause the story. The link beside it opens the same moment with its controls, and **Back to the story** returns to the scene you left.
+Every number comes from a linked source, from the app's own simulators, or from an assumption that the page states. Sliders change the assumptions.
 
-The figures describe the default order, with one outage on C4 and one bore 60 µm small. `node src/test-story13.mjs` compares them with the scheduler, the measurements and the campus plan. The story keeps its own words if you change the order in another mode.
+- **The problem** follows one order of 20 brackets through an ordinary shop. Hand a step to software and the order still waits at the next one. The work hours and queues are assumptions for a small shop.
+- **The loop** has seven steps. Each starts with what the last one handed on, and the page shows both. The wear chart on the Correct step is one mill on one simulated night, with correction on or off.
+- **The memory curve** assumes that a fixed share of expert time is saved each time experience doubles. This is the claim to prove first.
 
-The tabs are Story, Order, Factory and Your part. Factory holds the main hall, the campus and the network. Your part is the CAD lab. The earlier concept tour is in the display and controls menu at the top right.
+## Phase 1
+
+#phase1 compares three ways to start: #phase1/software, #phase1/cell and #phase1/factory, with #phase1/compare beside them. The switch at the top changes from first customers to ultimate customers, and the demo changes with it.
+
+- **Software** plans four requests. The shapes, routes and minutes are what the reader under Your part finds in the four example files. The questions, the queue and three hours of work by hand for each new part are illustrative.
+- **Cells** runs a night with the simulator behind #cell. Drag through it, or break a mill at 01:00 and the other two take over its work.
+- **Factory** schedules a week of invented orders in the browser, soonest promise first. An urgent order fits in the first customers' week. It is late in the ultimate customers' week, because full machines leave no room.
+- The money panels are simple sums over the inputs shown. They are for comparing the options and are not forecasts.
+
+`node src/test-vision15.mjs` checks that each step starts with what the last one handed on, that schedules never double-book a cell or lose a part, and that the sums move the right way.
+
+The tabs are Vision, Phase 1, Live factory and Your part. Live factory holds the overnight cell, the RX-5 order, the main hall, the campus and the network. Your part is the CAD lab. The earlier concept tour is in the display and controls menu at the top right. The 3D engine starts the first time you open a live view, so the first two tabs work before it loads.
 
 ## RX-5 supplier failure
 
-Open #order or the Order tab. Choose Full order for the complete RX-5 case or Trace the fault to begin at Q1. Use the chapter strip, individual operations, playback slider, arrow keys or Space. Orbit with the pointer. The order book includes assumptions, component quantities, STEP comparison, calendar, simulated readings and a JSON export.
+Open #order, or choose Live factory and then One order. Choose Full order for the complete RX-5 case or Trace the fault to begin at Q1. Use the chapter strip, individual operations, playback slider, arrow keys or Space. Orbit with the pointer. The order book includes assumptions, component quantities, STEP comparison, calendar, simulated readings and a JSON export.
 
 ## Inspect, repair and release
 

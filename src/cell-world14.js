@@ -21,10 +21,13 @@ function daylight(t){
  tint.setHex(a[1]).lerp(tint2.setHex(b[1]),u);return lerp(a[2],b[2],u)
 }
 
-export function createCellWorld(make){
- const sc=make(0x070d12);sc.environmentIntensity=.42;sc.fog=new T.FogExp2(0x0a141b,.018);
+export function createCellWorld(make,env,fine=true){
+ const sc=make(0x05090d);if(env)sc.environment=env;
+ // The lamps do the lighting here, so the general fill drops to almost nothing.
+ for(const o of sc.children){if(o.isHemisphereLight){o.intensity=.2;o.color.setHex(0xf4f1ea);o.groundColor.setHex(0x8b8a85)}else if(o.isDirectionalLight&&o!==sc.userData.sun.light){o.intensity=o.position.z<0?.95:.12;if(o.position.z<0)o.color.setHex(0xb9dcff)}}
+sc.fog=new T.FogExp2(0x0a141b,.018);
  const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
- const dark=M(0x141f26,.42,.42),steel=M(0x5a6972,.7,.34),alu=M(0xb4c0c7,.82,.27),pearl=M(0xd5dcde,.25,.4),wall=M(0x33424b,.12,.8),rubber=M(0x0b1014,.05,.7),teal=M(0x0aa892,.35,.35),blue=M(0x1f4f86,.12,.5),red=M(0xb3352b,.12,.5),yellow=M(0xe2a63a,.2,.5);
+ const dark=M(0x141f26,.42,.42),steel=M(0x5a6972,.7,.34),alu=M(0xb4c0c7,.82,.27),pearl=M(0xd5dcde,.25,.4),wall=M(0x59636a,.08,.82),ribs=M(0x4a545b,.08,.82),rubber=M(0x0b1014,.05,.7),teal=M(0x0aa892,.35,.35),blue=M(0x1f4f86,.12,.5),red=M(0xb3352b,.12,.5),yellow=M(0xe2a63a,.2,.5);
  const lamp=B(0xffffff),jade=B(0x35dfc0),amber=B(0xffa647);lamp.color.setRGB(4.2,4.5,4.6);jade.color.multiplyScalar(1.5);
  // Building shell: polished floor, a back wall of windows, columns and lamps.
  const {floor,normal}=concrete();sc.add(floor,normal);
@@ -38,7 +41,7 @@ export function createCellWorld(make){
   for(const dy of [-1.1,-.02,1.1])box(shell,dark,x,5.05+dy,-4.4,3.02,.08,.16);
   for(const dx of [-.5,.5])box(shell,dark,x+dx,5.05,-4.41,.05,2.2,.1)}
  for(let i=0;i<6;i++){const x=-7.4+i*6.8;box(shell,steel,x,3.6,-4.1,.34,7.2,.4);box(shell,yellow,x,.6,-4.09,.36,1.1,.42)}
- for(let i=-5;i<14;i++){box(shell,i%2?wall:dark,-14.8,3.6,i*1.2,.3,7.2,1.16)}
+ for(let i=-5;i<14;i++){box(shell,i%2?wall:ribs,-14.8,3.6,i*1.2,.3,7.2,1.16)}
  combine(shell);combine(panes);
  const lamps=group();sc.add(lamps);
  for(const z of [1.4,5.4])for(let i=0;i<6;i++){box(lamps,dark,-3+i*4.5,6.62,z,3.5,.14,.3);box(lamps,lamp,-3+i*4.5,6.53,z,3.36,.03,.2)}
@@ -109,7 +112,9 @@ export function createCellWorld(make){
   shade(sc,x,.013,-.4,5.6,5);
   const pallet=bank.root.getObjectByName('C-axis pallet');
   const seat=group();pallet.add(seat);seat.scale.setScalar(1000);seat.position.y=147;
-  return {g,bank,doors,glow,seat,x}
+  // Each enclosure is lit from inside, and that light falls out through the doors.
+  const inside=fine?new T.PointLight(0xf6faff,7,3.6,1.5):null;if(inside){inside.position.set(-.72,2.05,.78);g.add(inside)}
+  return {g,bank,doors,glow,seat,x,inside}
  }
  const pool=glowMap();
  const carts=[buildCart(),buildCart()];for(const c of carts){sc.add(c.root);c.shade=shade(c.root,0,.012,0,1.3,1.6)}
@@ -196,13 +201,13 @@ export function createCellWorld(make){
    c.fillText(p?'Part '+p.id:'Ready',18,38);if(p&&text==='read'){c.fillStyle=p.ok?'#5ff0d4':'#ff8a72';c.font='700 42px Arial';c.fillText((p.dev<0?'−':'+')+Math.abs(p.dev).toFixed(3),18,92);c.font='600 22px Arial';c.fillText('mm',186,92)}else if(p){c.fillStyle='#e8f6f4';c.font='600 30px Arial';c.fillText('Measuring',18,88)}lightBox.needsUpdate=true}
   return r
  }
- let camFrom=null,camNow=null,camKey='',camU=1;
- function render(S,camera,control,free,w,h,dt,clean){
-  const run=S.run;sc.userData.look={dark:.1,haze:0,bloom:.07,reach:.92};
-  if(!run)return {sc,dist:14};
-  setPart(S.model,run.options.metal);
-  const n=run.options.mills,t=S.t,clock=S.clock,x1=millX(n-1);
-  while(mills.length<n){const q=addMill(mills.length);mills.push(q);dress(q)}
+ // While tonight's part is still being read, the cell stands ready.
+ function idle(n,clock){
+  mills.forEach((q,i)=>{q.g.visible=i<n;q.bank.update(clock+i*2.7,{phase:0,mode:'idle',product:2,top:151});q.bank.root.getObjectByName('Interlock').visible=false;for(const d of q.doors)d.position.x=d.userData.s*.71});
+  carriage.position.x=0;arm.update(clock,{pose:[travelPose.r,travelPose.y,travelPose.yaw,0,0,0]});beam.visible=sweep.visible=false;
+  carts.forEach((c,i)=>c.root.position.set(24+i*2,0,5.72));return null
+ }
+ function perform(S,run,n,t,clock,x1){
   const snap=snapshot(run,t),idx=prepare(run);
   mills.forEach((q,i)=>{
    q.g.visible=i<n;if(i>=n)return;
@@ -220,6 +225,7 @@ export function createCellWorld(make){
    if(show){q.part.material=show.p.rev==='B'?oldMat:partMat;q.raw.scale.set(1,show.raw,1)}
    let open=0;for(const k of run.tasks){if(k.mill!==i||k.ts-.2>t||k.swapped+.2<t)continue;open=Math.max(open,smooth(t,k.ts-.12,k.ts+.02)*(1-smooth(t,k.swapped-.02,k.swapped+.12)))}
    for(const d of q.doors)d.position.x=d.userData.s*(.71+open*.92);
+   if(q.inside){q.inside.intensity=s.kind==='down'?2:busy?7:3.6;q.inside.color.setHex(s.kind==='down'?0xff6a4c:0xf6faff)}
    q.glow.material.opacity=s.kind==='down'?.05:busy?.2:.12;q.glow.material.color.setHex(s.kind==='down'?0xff5a44:0xbfeee8)
   });
   robot(run,t,clock);
@@ -235,16 +241,25 @@ export function createCellWorld(make){
    if(near){const u=(t-near.t)/2.6;px=u<-.25?x+(x1+9-x)*Math.pow((-u-.25)/.75,1.6):u>.3?x-(x+11)*Math.pow((u-.3)/.7,1.6):x}
    c.root.position.set(px,0,5.72+i*.02);c.root.rotation.y=Math.PI/2;c.update(clock)
   });
-  const day=daylight(t);glass.color.copy(tint).multiplyScalar(day*(.9));sc.environmentIntensity=.48+.2*smooth(day,.5,1.7);
+  return snap
+ }
+ let camFrom=null,camNow=null,camKey='',camU=1;
+ function render(S,camera,control,free,w,h,dt,clean){
+  const run=S.run;sc.userData.look={dark:.05,haze:0,bloom:.075,reach:.92};
+  const n=run?run.options.mills:3,t=run?S.t:0,clock=S.clock||0,x1=millX(n-1);
+  while(mills.length<n){const q=addMill(mills.length);mills.push(q);dress(q)}
+  if(run)setPart(S.model,run.options.metal);
+  const shot=run?perform(S,run,n,t,clock,x1):idle(n,clock);
+  const day=daylight(t);glass.color.copy(tint).multiplyScalar(day*1.15);sc.environmentIntensity=.92+.4*smooth(day,.5,1.7);
   sc.userData.sun.light.intensity=1.15+.9*smooth(day,.4,1.6);sc.userData.sun.light.color.copy(tint).lerp(tint2.setHex(0xe8f3ff),.72);
   // Camera
   const phone=w<=680&&h>=w,aspect=w/h,view=S.view,sway=reduced?0:Math.sin(clock*.13);
   let dir,target,extent,dx=clean||phone?0:.135,dy=clean?0:phone?-.2:-.06,fov=34;
   const center=(x1-1.6)/2;
   if(view==='robot'){target=V(carriage.position.x+.2,1.5,railZ-.6);dir=V(.62+.12*sway,.4,1);extent=5.7}
-  else if(view==='mill'){const i=clamp(S.focus??0,0,n-1);target=V(millX(i),1.24,-.1);dir=V(.16+.16*sway,.52,1);extent=2.1}
+  else if(view==='mill'){const i=clamp(S.focus??0,0,n-1);target=V(millX(i),1.24,-.1);dir=V(.47+.05*sway,.4,1);extent=2.05}
   else if(view==='gauge'){target=V(stationX+.06,1.16,gaugeZ);dir=V(.5+.1*sway,.36,1);extent=1.75}
-  else{target=V(center+.1+(n-3)*.45,1.2,.9);dir=V(.3+.05*sway,.4,1);extent=Math.max(7.4+(n-2)*1.3,(12.4+n*6.2)/aspect)}
+  else{target=V(center+.1+(n-3)*.45,1.75,.9);dir=V(-.36+.05*sway,.235,1);extent=Math.max(6.6+(n-2)*1.2,(10.6+n*5.6)/aspect)}
   // A narrow screen looks along the rail, so the whole row still fits.
   if(phone&&view==='cell'){target=V(center-2.2,.8,1.9);dir=V(-1.05,.62+.03*sway,1);extent=13.5+n*2.4}
   else if(phone)extent=Math.max(extent,extent*.8/aspect);
@@ -258,8 +273,8 @@ export function createCellWorld(make){
   dist=camera.position.distanceTo(control.target);camNow={target:control.target.clone(),dir:camera.position.clone().sub(control.target).normalize(),dist};
   camera.fov=fov;camera.near=.05;camera.far=90;camera.setViewOffset(aspect*1000,1000,-dx*aspect*1000,-dy*1000,aspect*1000,1000);camera.updateProjectionMatrix();camera.updateMatrixWorld();
   lamps.visible=camera.position.y<6.2;
-  S.arm=V(carriage.position.x,1.2,railZ);S.points=snap.mills.map((s,i)=>V(millX(i),3.28,.7)).concat([V(stationX,2.2,gaugeZ)]);
-  S.snap=snap;return {sc,dist}
+  S.arm=V(carriage.position.x,1.2,railZ);S.points=mills.slice(0,n).map((s,i)=>V(millX(i),3.28,.7)).concat([V(stationX,2.2,gaugeZ)]);
+  S.snap=shot;return {sc,dist}
  }
  return {render,arm,reflect(on){floor.visible=on;normal.visible=!on}}
 }

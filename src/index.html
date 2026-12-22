@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>FORGE — Inside an autonomous factory</title>
-<meta name="description" content="Follow one order of 48 gearboxes from a phone call to a loaded truck. Every scene is a live 3D simulation you can take over.">
+<title>FORGE, factories that run themselves</title>
+<meta name="description" content="Send a design, get the part. A plan for factories that run themselves, three ways to start, and working simulations of each.">
 <meta name="theme-color" content="#06090b"><link rel="icon" href="assets/mark.webp">
 <link rel="preload" href="assets/manrope.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v=11">
@@ -10,23 +10,24 @@
 <link rel="stylesheet" href="part.css?v=11">
 <link rel="stylesheet" href="order7.css?v=11"><link rel="stylesheet" href="ledger7.css?v=11">
 <link rel="stylesheet" href="audio11.css?v=11">
-<link rel="stylesheet" href="shell13.css?v=13">
+<link rel="stylesheet" href="shell13.css?v=15">
 <link rel="stylesheet" href="cell14.css?v=14">
+<link rel="stylesheet" href="vision15.css?v=15">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs><filter id="logoAlpha" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  .9 1.5 .9 0 -.15"/></filter></defs></svg>
 <canvas id="scene" aria-label="Interactive factory model. Drag to orbit and scroll or pinch to zoom."></canvas>
 <div id="shade"></div><div id="cut"></div>
 <header><button id="brand" aria-label="FORGE home"><img src="assets/forge.webp" alt="FORGE"></button>
-<nav aria-label="View mode"><button id="tell">Story</button><button id="rescue">Order</button><button id="plantTab">Factory</button><button id="makeOne">Your part</button></nav>
+<nav aria-label="View mode"><button id="visionTab">Vision</button><button id="phaseTab">Phase 1</button><button id="plantTab">Live factory</button><button id="makeOne">Your part</button></nav>
 <div class="tools"><button id="sound" title="Turn sound on" aria-label="Turn sound on"><i data-i="mute"></i></button>
 <button id="full" title="Fullscreen" aria-label="Fullscreen"><i data-i="full"></i></button>
 <button id="more" title="Display and controls" aria-label="Display and controls"><i data-i="tune"></i></button></div>
 </header>
-<div id="where" role="group" aria-label="Factory view"><button id="cellTab">Overnight cell</button><button id="explore">Main hall</button><button id="produce">Campus</button><button id="network">Network</button></div>
-<button id="taleBack" hidden>Back to the story</button>
+<div id="where" role="group" aria-label="Factory view"><button id="cellTab">Overnight cell</button><button id="rescue">One order</button><button id="explore">Main hall</button><button id="produce">Campus</button><button id="network">Network</button></div>
+<button id="frontBack" hidden></button>
 <div id="pins"></div>
-<div id="tale"></div>
+<div id="vision" tabindex="-1"></div>
 <main id="story" aria-live="polite">
 <div id="eyebrow" class="mono"></div><h1 id="head"></h1>
 <p id="desc"></p>
@@ -56,5 +57,5 @@
 </footer>
 <dialog id="panel"><div id="dialogHead"><span class="mono" id="over"></span><button id="close" aria-label="Close"><i data-i="close"></i></button></div><div id="inside"></div></dialog>
 <div id="loading"><div><img src="assets/forge.webp" alt="FORGE"><b></b><div class="mono" id="message">Preparing the factory</div></div></div>
-<script src="factory.js?v=14"></script>
+<script src="factory.js?v=15"></script>
 </body></html>

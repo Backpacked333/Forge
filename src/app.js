@@ -6,12 +6,12 @@ import {installFloor} from './floor-ui.js';
 import {createWorld} from './render.js';
 import {chapters,details,total,pad,time} from './film.js';
 import {icon} from './icons.js';
-import {makeStory} from './story-ui13.js';
+import {makeVision} from './vision-ui15.js';
 import {cellUI} from './cell-ui14.js';
 const $=id=>document.getElementById(id),set=(id,fn)=>$(id).onclick=fn, show=(id,v)=>$(id).textContent=v,html=(id,v)=>$(id).innerHTML=v;
 const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let world,at=0,play=false,exploring=false,t=0,finished=false,rate=1,stopped=false,elapsed=0,frameId,opening=true,filter='auto',quality=1;
-let recoveryUI,rescueMode=false,floorUI,prodUI,producing=false,partUI,single=false,overnight,celling=false,story,telling=false,keep=false;
+let recoveryUI,rescueMode=false,floorUI,prodUI,producing=false,partUI,single=false,overnight,celling=false,vision,visioning=false,cameFrom='';
 const state={trace:true,volume:1000,chapter:'home',phase:0,rev:'B',bad:true,safe:true,recycle:true,common:true,explode:false,outage:false,clean:false,baseline:false};
 let ui={};let firstTime=0,latest=0,frames=[],clock=0;
 const scene=() => chapters[at];
@@ -22,6 +22,7 @@ const audio=installAudio();
 function toggleSound(){audio.toggle()}
 const tabKey=(id,key)=>$(id).querySelector('[aria-pressed=true]')?.getAttribute(key)?.split('.')[1];
 function soundFrame(){
+ if(visioning)return {mode:'vision',cue:vision.cue,job:{},modal:'',page:'',scene:'vision',chapter:'',progress:0,playing:false,rate:1,time:t,at,state,dt:0,duration:0,spatial:null};
  const mode=rescueMode?'order':single?'cad':producing?'production':celling?'cell':exploring?'explore':at===13?'network':'tour';
  const job=exploring?world.plant().S:rescueMode||single||producing||celling?state.job:{};
  const z=exploring?job.shot||job.plan:null;
@@ -31,8 +32,6 @@ function soundFrame(){
  const modal=['svDialog','pxDialog','logic','plantDialog','panel'].find(k=>$(k)?.open)||'';
  const page=modal==='svDialog'?tabKey(modal,'data-led'):modal==='pxDialog'?tabKey(modal,'data-px'):modal?$(modal).dataset.page:'';
  const playing=exploring||single||producing||celling||rescueMode?!!job.playing:play;
- const tale=telling&&!modal?story.frame:null;
- if(tale)return {mode,job,modal,page,scene:'story/'+tale.key+'/'+tale.take,chapter,progress:progress||0,playing:story.S.playing,rate:1,time:t,at,state,dt:state.delta,spatial:world.spatialAudio,story:tale};
  return {mode,job,modal,page,scene:mode+'/'+shot,chapter,progress:progress||0,playing,rate:job.speed||rate,time:t,at,state,dt:state.delta,
      duration:scene().duration,spatial:world.spatialAudio}
 }
@@ -179,18 +178,19 @@ function placePins(){
  })
 }
 let linked=false;
-function nav(){
- if(!keep)telling=false;
- const target=telling?'#story':rescueMode?'#order':single?'#cad':producing?'#production':celling?'#cell':exploring?'#explore':at===13?'#network':'#tour';
+const spots={vision:'#vision',phase1:'#phase1'};
+function nav(front=''){
+ visioning=!!front;if(visioning){rescueMode=single=producing=exploring=celling=play=false;cameFrom=''}
+ const target=front==='phase1'?'#phase1/'+vision.option:front?spots[front]:rescueMode?'#order':single?'#cad':producing?'#production':celling?'#cell':exploring?'#explore':at===13?'#network':'#tour';
  const sub=producing&&['#batch','#surge'].includes(location.hash)||exploring&&['#flow','#campus','#aisle'].includes(location.hash);
  if(linked&&!sub&&location.hash!==target)try{history.replaceState(null,'',target)}catch{}
- document.body.classList.toggle('rescue',rescueMode);document.body.classList.toggle('single',single);document.body.classList.toggle('producing',producing);document.body.classList.toggle('incell',celling);document.body.classList.toggle('home',!at&&!exploring&&!producing&&!celling);document.body.classList.toggle('floor',exploring);document.body.classList.toggle('telling',telling);
- const factory=producing||exploring||celling||!rescueMode&&!single&&at===13;
- document.body.classList.toggle('infactory',factory&&!telling);
- const tab=telling?'tell':rescueMode?'rescue':single?'makeOne':factory?'plantTab':'';
- for(let key of ['tell','rescue','plantTab','makeOne'])$(key).setAttribute('aria-current',String(key===tab));
- for(let key of ['cellTab','produce','explore','network'])$(key).setAttribute('aria-current',String(key===(celling?'cellTab':producing?'produce':exploring?'explore':'network')));
- $('taleBack').hidden=telling||!story?.S.begun||story.S.ended
+ document.body.classList.toggle('rescue',rescueMode);document.body.classList.toggle('single',single);document.body.classList.toggle('producing',producing);document.body.classList.toggle('incell',celling);document.body.classList.toggle('home',!visioning&&!at&&!exploring&&!producing&&!celling);document.body.classList.toggle('floor',exploring);document.body.classList.toggle('invision',visioning);
+ const factory=!visioning&&(producing||exploring||celling||rescueMode||!single&&at===13);
+ document.body.classList.toggle('infactory',factory);
+ const tab=front==='vision'?'visionTab':front?'phaseTab':single?'makeOne':factory?'plantTab':'';
+ for(let key of ['visionTab','phaseTab','plantTab','makeOne'])$(key).setAttribute('aria-current',String(key===tab));
+ for(let key of ['cellTab','rescue','produce','explore','network'])$(key).setAttribute('aria-current',String(key===(celling?'cellTab':rescueMode?'rescue':producing?'produce':exploring?'explore':'network')));
+ $('frontBack').hidden=!cameFrom;show('frontBack',cameFrom==='phase1'?'Back to Phase 1':'Back to Vision')
 }
 function setPhase(p){state.phase=Math.min(1,Math.max(0,p));elapsed=scene().start+scene().duration*state.phase;timeline()}
 function go(i,on=true,p=0,transition=true){
@@ -201,32 +201,30 @@ function go(i,on=true,p=0,transition=true){
  state.chapter=scene().id;state.explode=false;if(at===3&&p===0)state.safe=true;if(at===7&&p===0)state.bad=true;setPhase(p);html('pins','');nav();scenario();renderControls();chapterFocus();phaseLabel();
  if(transition){audio.chime();}
 }
-// The story borrows each mode's scene. The flag keeps its own overlay up while it does.
-function borrow(fn){keep=true;telling=true;try{fn()}finally{keep=false}}
-const taleHost={
- enter(b){const [mode,view]=b.scene;borrow(()=>{
-   if(mode==='order')launch(view);
-   if(mode==='explore'){explore();world.plant().select(view)}
-   if(mode==='production')produce('production');
-   if(mode==='network')go(13,false);
-   if(mode==='tour')go(idx(view),false)
- })},
- drive({scene:[mode,,from=0,to=1]},u,dt){
-   const p=from+(to-from)*u;
-   if(mode==='order'){const j=state.job;j.playing=false;j.p=p;if(story.S.playing)j.t+=dt;recoveryUI.tick(0)}
-   if(mode==='production'){prodUI.tick(story.S.playing?dt:0);if(u>.42&&!state.job.released){borrow(()=>prodUI.release());state.job.auto=false}}
-   if(mode==='network'||mode==='tour')state.phase=p
- },
- open([mode,view]){
-   if(mode==='order')launch(view);
-   if(mode==='explore'){explore();world.plant().select(view)}
-   if(mode==='production')produce('production');
-   if(mode==='network')go(13,true);
-   if(mode==='cad')makeOne()
- },
- sound(on){if(on&&!audio.enabled)audio.toggle()},reset
-};
-function tell(resume=false){resume&&story.S.begun&&!story.S.ended?story.resume():story.start()}
+// Vision and Phase 1 are plain pages. The 3D factory is built the first time
+// someone opens it, so the front page loads quickly on any phone.
+function front(page='vision',option){
+ // Show the page before it measures where it is.
+ document.body.classList.add('invision');vision.open(page,option);reset();nav(page);document.title=page==='phase1'?'FORGE Phase 1':'FORGE, factories that run themselves';vision.enter()
+}
+let waiting=null;
+function need(fn){
+ if(world)return fn();
+ if(waiting){waiting=fn;return}
+ waiting=fn;$('loading').classList.remove('done');$('loading').setAttribute('aria-hidden','false');opening=true;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{if(build()){const f=waiting;f();document.activeElement?.blur()}waiting=null}))
+}
+// Links from the pages into the running factory.
+function visit(key,option){
+ if(key==='phase1'||key==='vision')return front(key,option);
+ const from=vision.S.page;
+ need(()=>{({cell:overnightCell,order:launch,explore,network:()=>go(13,true),cad:()=>makeOne()})[key]();cameFrom=from;nav()})
+}
+async function copyLink(button){
+ const label=button.textContent;
+ try{await navigator.clipboard.writeText(location.origin+location.pathname);button.textContent='Link copied'}catch{button.textContent=location.origin+location.pathname}
+ setTimeout(()=>button.textContent=label,2600)
+}
 function launch(atShot){
    reset();play=false;stopped=false;exploring=producing=single=celling=false;rescueMode=true;nav();
    state.chapter='rx';state.phase=0;state.job=recoveryUI.enter(typeof atShot==='string'?atShot:'hero');fade();html('pins','')
@@ -269,9 +267,9 @@ seek.onpointermove=e=>{let r=seek.getBoundingClientRect(),x=Math.max(0,Math.min(
 seek.onpointerleave=()=>{$('tip').style.display='none'};
 function page(d){$('film').scrollBy({left:d*$('film').clientWidth*.84,behavior:reduced?'instant':'smooth'})}
 set('back',()=>page(-1));set('forward',()=>page(1));$('film').onscroll=scrollFilm;
-set('brand',()=>tell());set('tell',()=>tell(true));set('taleBack',()=>tell(true));set('plantTab',explore);set('rescue',launch);
+set('brand',()=>{front('vision');vision.to('cover')});set('visionTab',()=>visioning&&vision.S.page==='vision'?vision.to('cover'):front('vision'));set('phaseTab',()=>front('phase1'));set('frontBack',()=>front(cameFrom||'vision'));
 set('trace',()=>{state.trace=!state.trace;show('trace',state.trace?'Hide routes':'Show routes');$('routekey').hidden=!state.trace});
-set('makeOne',()=>makeOne());set('produce',()=>produce());set('explore',explore);set('cellTab',overnightCell);set('network',()=>go(13,true));set('sound',toggleSound);set('full',toggleFull);
+for(const [id,fn] of Object.entries({plantTab:overnightCell,rescue:launch,makeOne:()=>makeOne(),produce:()=>produce(),explore,cellTab:overnightCell,network:()=>go(13,true)}))set(id,()=>{cameFrom='';need(fn)});set('sound',toggleSound);set('full',toggleFull);
 set('more',()=>drawer('more'));set('play',togglePlay);set('prev',()=>go(Math.max(at-1,0),true));set('next',()=>go(finished?0:at+1,true));set('chapters',()=>drawer('chapters'));set('reset',()=>{reset();fade()});set('return',()=>clean(false));set('close',()=>$('panel').close());
 set('speed',()=>{rate=rate===1?1.5:rate===1.5?2:rate===2?.5:1;show('speed',rate+'×')});
 function drawList(list){return list.map(([key,value])=>'<div class="row stat"><span>'+key+'</span><em>'+value+'</em></div>').join('')}
@@ -328,7 +326,11 @@ document.addEventListener('keydown',e=>{
  if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.repeat&&e.key.toLowerCase()==='m'&&!e.target.matches('input,textarea')){toggleSound();return}
  if($('svDialog').open||$('pxDialog').open||$('logic').open||$('plantDialog')?.open||$('panel').open||e.altKey||e.metaKey||e.ctrlKey||e.target===seek&&e.key.startsWith('Arrow'))return;
  if(e.key===' '&&e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible'))return;
- if(telling&&[' ','ArrowRight','ArrowLeft'].includes(e.key)&&!e.target.matches('input')){if(e.key===' '&&e.target.matches('button'))return;e.preventDefault();story.key(e.key);return}
+ if(visioning){
+   if(['ArrowRight','ArrowLeft'].includes(e.key)&&!e.target.matches('input')&&vision.key(e.key))e.preventDefault();
+   if(e.key==='f'){e.preventDefault();toggleFull()}
+   return
+ }
  if(rescueMode&&[' ','ArrowRight','ArrowLeft','r'].includes(e.key)){if(!e.target.matches('input')){e.preventDefault();recoveryUI.key(e.key)}return}
  if(single&&[' ','ArrowRight','ArrowLeft','r'].includes(e.key)&&!e.target.matches('input')){e.preventDefault();partUI.key(e.key);return}
  if(producing&&[' ','ArrowRight','ArrowLeft','r'].includes(e.key)&&!e.target.matches('input')){e.preventDefault();prodUI.key(e.key);return}
@@ -344,8 +346,9 @@ window.addEventListener('resize',()=>{if(world)chapterFocus()});
 document.onvisibilitychange=()=>{latest=0;audio.visibility()};
 function advance(ts){
  let dt=latest>0?Math.min(.14,(ts-latest)*.001):0;latest=ts;
+ if(visioning||!world){if(visioning&&audio.active){audio.pace(dt);audio.frame(soundFrame())}frameId=requestAnimationFrame(advance);return}
  const elapsedFrame=dt;dt=audio.pace(dt);
- if(play||single||exploring||producing||celling||telling||!stopped&&!reduced&&!at)t+=dt*(play?rate:1);
+ if(play||single||exploring||producing||celling||!stopped&&!reduced&&!at)t+=dt*(play?rate:1);
  if(play){
  elapsed+=dt*rate;
  if(elapsed>=total){setPhase(1);finished=true;play=false;stopped=true;scenario();renderControls()}
@@ -361,13 +364,12 @@ function advance(ts){
  clock++;
  }
  state.delta=$('panel').open||$('pxDialog').open||$('logic').open?0:dt;
- if(telling)story.tick(state.delta);else if(rescueMode)recoveryUI.tick(state.delta);else if(single)partUI.tick(state.delta);else if(producing)prodUI.tick(state.delta);else if(celling)overnight.tick(state.delta);
+ if(rescueMode)recoveryUI.tick(state.delta);else if(single)partUI.tick(state.delta);else if(producing)prodUI.tick(state.delta);else if(celling)overnight.tick(state.delta);
  world.frame(t,state);
- if(telling){story.paint();if(rescueMode)recoveryUI.paint();else if(at===13&&!exploring&&!producing&&!celling)placePins()}
- else if(rescueMode)recoveryUI.paint();else if(single)partUI.paint();else if(producing)prodUI.paint();else if(celling)overnight.paint();else if(exploring)floorUI.paint();else placePins();
+ if(rescueMode)recoveryUI.paint();else if(single)partUI.paint();else if(producing)prodUI.paint();else if(celling)overnight.paint();else if(exploring)floorUI.paint();else placePins();
  if(opening){opening=false;$('loading').setAttribute('aria-hidden','true');firstTime=ts;requestAnimationFrame(()=>$('loading').classList.add('done'))}
  if(audio.active)audio.frame(soundFrame());
- if(filter==='auto'&&clock===chapters.length&&dt>0&&dt<.14&&ts>firstTime+5000&&(!stopped||exploring||producing||celling||rescueMode||telling)){
+ if(filter==='auto'&&clock===chapters.length&&dt>0&&dt<.14&&ts>firstTime+5000&&(!stopped||exploring||producing||celling||rescueMode)){
  frames.push(elapsedFrame);
  if(frames.length>=90){let mean=frames.reduce((x,y)=>x+y,0)/frames.length;
  if(mean>.036&&quality>.68){quality=Math.max(.65,quality-.16);world.setQuality(quality)}
@@ -380,7 +382,7 @@ function fail(){
  html('message','3D view unavailable<br><br><button class="action" id="retry">Retry 3D</button> <button class="action" id="read">Read the tour</button>');
  set('retry',()=>location.reload());set('read',()=>{show('over','FORGE / Text walkthrough');html('inside',details.map((a,i)=>'<h3>'+pad(i+1)+' · '+a[0]+'</h3><p>'+a[1]+'</p><p>'+a[3]+'</p><p>'+a[5]+'</p>').join(''));$('panel').showModal()})
 }
-function boot(){
+function build(){
  try{
  world=createWorld($('scene'),manual);ui.capture=0;
  recoveryUI=makeUI({world,reset,fade,lab:makeOne});
@@ -392,12 +394,21 @@ function boot(){
  show('total',time(total));html('film',chapters.map(c=>'<button aria-label="'+pad(c.index+1)+' '+c.title+'"><canvas width="368" height="200"></canvas><span>'+pad(c.index+1)+'</span><b>'+c.title+'</b></button>').join(''));
  Array.from($('film').children).forEach((b,i)=>b.onclick=()=>go(i,true));
  html('ticks',chapters.slice(1).map(c=>'<b style="left:'+c.start/total*100+'%"></b>').join(''));
- story=makeStory({host:taleHost});
- go(0,false,0,false);linked=true;
+ const was=linked;linked=false;go(0,false,0,false);linked=was;
  $('fMass').onclick=()=>produce();
+ return true
+ }catch(e){world=null;console.error(e);fail();return false}
+}
+function boot(){
+ vision=makeVision({root:$('vision'),go:visit,copy:copyLink});
  function deepLink(){
+   const [route,option]=location.hash.split('/');
+   if(['','#vision','#story'].includes(route))front('vision');
+   else if(route==='#phase1')front('phase1',option);
+   else need(factoryLink)
+ }
+ function factoryLink(){
    const route=location.hash;
-   if(['','#story'].includes(route))tell(!!route);
    if(['#order','#recovery'].includes(route))launch();
    if(['#factory','#measure','#rework','#handoff','#bench','#brief','#spring'].includes(route))launch(({'#spring':'spring','#factory':'floor','#measure':'master','#rework':'decide','#handoff':'unload','#bench':'bench','#brief':'order'})[route]);
    if(location.hash==='#cad')makeOne();
@@ -408,8 +419,10 @@ function boot(){
    if(['#explore','#flow','#campus','#aisle'].includes(location.hash)){explore();if(location.hash!=='#explore')world.plant().select(location.hash.slice(1))}
  }
  // A link such as #explore also matches a button's id, and the browser would focus it.
- deepLink();document.activeElement?.blur();window.addEventListener('hashchange',()=>{deepLink();document.activeElement?.blur()});advance(performance.now())
- }catch(e){console.error(e);fail()}
+ linked=true;deepLink();if(!visioning)document.activeElement?.blur();
+ window.addEventListener('hashchange',()=>{cameFrom='';deepLink();if(!visioning)document.activeElement?.blur()});
+ if(visioning){opening=false;$('loading').setAttribute('aria-hidden','true');$('loading').classList.add('done')}
+ advance(performance.now())
 }
 requestAnimationFrame(()=>requestAnimationFrame(boot))
 
