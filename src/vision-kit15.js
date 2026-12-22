@@ -2,7 +2,8 @@
 import {loop,options,cover} from './vision15.js';
 
 // Concept images come in two widths, so a phone never loads the large one.
-export const photo=(name,alt,cls='',sizes='100vw',eager=false)=>`<img class="${cls}" src="assets/vision/${name}.webp" ${/^(day|night|shop|part|glass|hold|cut|check|wear|ship|hall|site|desk)$/.test(name)?`srcset="assets/vision/${name}-s.webp 900w, assets/vision/${name}.webp 1800w" sizes="${sizes}"`:''} alt="${alt}" ${eager?'fetchpriority="high"':'loading="lazy"'} decoding="async">`;
+const wide=/^(day|night|stopmill|stoprobot|shop|part|glass|hold|cut|check|wear|ship|hall|site|desk)$/;
+export const photo=(name,alt,cls='',sizes='100vw',eager=false)=>`<img class="${cls}" src="assets/vision/${name}.webp" ${wide.test(name)?`srcset="assets/vision/${name}-s.webp 900w, assets/vision/${name}.webp 1800w" sizes="${sizes}"`:''} alt="${alt}" ${eager?'fetchpriority="high"':'loading="lazy"'} decoding="async">`;
 export const slider=(k,label,min,max,step,value,show)=>`<label class="vSlide"><span>${label}</span><output data-out="${k}">${show}</output><input type="range" data-range="${k}" min="${min}" max="${max}" step="${step}" value="${value}"></label>`;
 const doers=['They do it','FORGE proposes, they do it','FORGE does it'];
 const spoken=k=>[2,1,0].map(n=>[doers[n],loop.filter((l,i)=>cover[k][i]===n).map(l=>l.name.toLowerCase())]).filter(x=>x[1].length).map(x=>x[0]+': '+x[1].join(', ')+'.').join(' ');

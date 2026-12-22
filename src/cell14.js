@@ -4,8 +4,9 @@
 // The run is causal: a mill that stops, or a design that changes, at minute t
 // never alters anything finished before t. The page relies on that to let you
 // interfere with a night that is already under way.
+import {forgeCost,costPerPart,markup} from './rates15.js';
 export const night=900,day=1440,bin=12;
-export const times={pick:.3,swap:.55,load:.35,gauge:.6,place:.25,tool:1.5,approve:12};
+export const times={pick:.3,swap:.55,load:.35,gauge:.6,place:.25,tool:1.5,approve:12,reopen:3};
 export const materials={
  al:{name:'6061 aluminium',density:2.7,price:8,wear:.00011,life:560},
  ss:{name:'316L stainless',density:7.99,price:11,wear:.00026,life:250}
@@ -29,7 +30,7 @@ function noise(a,b){
 // night, or 45 minutes later if people are on site.
 const repaired=t=>{const m=t%day;return m<night?t-m+night+30:t+45};
 
-export const defaults={cycle:18,qty:100,mills:3,metal:'al',limit:0,rush:false,control:true,switches:[],inside:true,target:34,measure:'bore',stops:[],change:null,grams:400};
+export const defaults={cycle:18,qty:100,mills:3,metal:'al',limit:0,rush:false,control:true,probe:false,switches:[],inside:true,target:34,measure:'bore',stops:[],change:null,grams:400};
 
 export function simulate(options){
  const o={...defaults,...options},metal=materials[o.metal],limit=limits[o.limit],tol=limit.tol;
@@ -134,7 +135,15 @@ export function simulate(options){
     }
    }
    p.start=begin;p.end=begin+time;p.tool=m.tool;p.offset=m.offset;p.raw=sign*metal.wear*m.tool+noise(m.i,m.n)*limit.spread;p.dev=round(p.raw+p.offset,4);
-   parts.push(p);task.load=id;m.cut=p;segments.push({mill:m.i,kind:'cut',start:begin,end:p.end,part:id,rev:p.rev,recut:!!next.from});
+   segments.push({mill:m.i,kind:'cut',start:begin,end:p.end,part:id,rev:p.rev,recut:!!next.from});
+   // With a probe in the mill, metal that is still there can come off before the
+   // jaws open. A part cut too far is past saving.
+   if(o.probe&&sign*p.dev>tol){
+    segments.push({mill:m.i,kind:'fix',start:p.end,end:p.end+times.reopen,part:id});
+    p.found=p.dev;p.end+=times.reopen;p.dev=round(noise(m.i+o.mills,m.n)*limit.spread/2,4);
+    log(p.end,'reopen','Part '+id+' is saved before it leaves the jaws','The probe found '+signed(p.found)+' from target. There was still metal to take, so '+name(m.i)+' made one more light pass.',{mill:m.i,part:id})
+   }
+   parts.push(p);task.load=id;m.cut=p;
   }else m.cut=null;
   m.free=task.swapped;
   if(old){
@@ -195,11 +204,11 @@ export function robotAt(run,t){
 
 // A rough price, and the same work done by people in the day only.
 export function quote(run){
- const o=run.options,m=materials[o.metal],setup=240,machine=run.cut/60*52,material=o.grams/1000*m.price,check=.9;
- const each=(machine+material+check+setup/o.qty)*(o.rush?1.2:1);
+ const o=run.options,material=o.grams/1000*materials[o.metal].price;
+ const each=markup*costPerPart(o.qty,{...forgeCost,cut:run.cut,material})*(o.rush?1.2:1);
  const perDay=Math.floor(540/(run.cut+3))*o.mills,days=Math.ceil(o.qty/perDay);
  const left=o.qty-(days-1)*perDay,staffed=night+(days-1)*day+Math.ceil(left/o.mills)*(run.cut+3);
- return {each,total:each*o.qty,setup,machine,material,check,staffed}
+ return {each,staffed}
 }
 // What limits the pace: the mills, or the one robot that serves them.
 export function pace(run){

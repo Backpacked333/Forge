@@ -44,6 +44,7 @@ test('handing over the work removes the waiting', async ({page}) => {
   await vision(page).locator('[data-v="auto.program"]').click();
   await expect(days).toHaveText('13');
   await press(page, 'Hand over all six');
+  await expect(days).toHaveText('31');
   await expect(vision(page).locator('[data-days-unit]')).toHaveText(/^hours/);
   await press(page, 'Start again');
   await expect(days).toHaveText('15');
@@ -64,13 +65,17 @@ test('software plans the queue and stops where it is unsure', async ({page}) => 
   await expect(demo.locator('h2')).toHaveText(/four\s*plants/);
 });
 
-test('the cell finishes its night with a broken mill', async ({page}) => {
+test('the cell survives a broken mill and not a stopped robot', async ({page}) => {
   await openWorld(page, 'phase1/cell');
-  const demo = vision(page).locator('#demo'), sums = demo.locator('[data-cell-sums]');
+  const demo = vision(page).locator('#demo'), sums = demo.locator('[data-cell-sums]'), title = demo.locator('[data-cell-title]');
   await demo.getByRole('button', {name: 'Break mill 02 at 01:00'}).click();
   await slide(demo.locator('[data-t]'), 930);
   await expect(sums).toContainText('50 of 50');
-  await expect(sums).toContainText('08:23');
+  await expect(sums).toContainText('08:26');
+  await demo.getByRole('button', {name: 'Stop the robot at 01:00'}).click();
+  await slide(demo.locator('[data-t]'), 930);
+  await expect(sums).toContainText('28 of 50');
+  await expect(title).toHaveText('08:30. 22 parts are missing.');
   await vision(page).getByRole('button', {name: 'Open the live 3D cell'}).click();
   await expect(page.locator('#cellSide h2')).toBeVisible();
   await page.locator('#frontBack').click();
@@ -87,6 +92,35 @@ test('the factory absorbs a surprise only when it has room', async ({page}) => {
   await expect(says).toContainText('Late');
 });
 
+test('each card opens its own demo', async ({page}) => {
+  for (const [button, tab] of [['Try the desk', 'Software'], ['Run the night', 'Cells'], ['Plan the week', 'Factory']]) {
+    await openWorld(page, 'vision');
+    await openWorld(page, 'phase1');
+    await vision(page).locator('.vWays').getByRole('button', {name: button}).click();
+    await expect(vision(page).getByRole('tab', {name: tab})).toHaveAttribute('aria-selected', 'true');
+    await expect(vision(page).locator('#demo h2')).toBeInViewport();
+  }
+});
+
+test('Back returns to the same place, and arrow keys move between tabs', async ({page}) => {
+  await openWorld(page, 'vision');
+  const top = () => page.locator('#vision').evaluate(e => Math.round(e.scrollTop));
+  await page.locator('#vision').evaluate(e => e.scrollTo({top: 2400, behavior: 'instant'}));
+  await expect.poll(top).toBe(2400);
+  await page.locator('#phaseTab').click();
+  await expect(page).toHaveTitle('FORGE, Phase 1');
+  await expect.poll(top).toBe(0);
+  await vision(page).getByRole('tab', {name: 'Software'}).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/#phase1\/cell$/);
+  await expect(vision(page).getByRole('tab', {name: 'Cells'})).toBeFocused();
+  await page.goBack();
+  await expect(vision(page).getByRole('tab', {name: 'Software'})).toHaveAttribute('aria-selected', 'true');
+  await page.goBack();
+  await expect(page.locator('header nav [aria-current=true]')).toHaveText('Vision');
+  await expect.poll(top).toBe(2400);
+});
+
 test('the vision and Phase 1 fit a phone', async ({page}) => {
   await page.setViewportSize({width: 390, height: 844});
   await openWorld(page, 'vision');
@@ -98,5 +132,7 @@ test('the vision and Phase 1 fit a phone', async ({page}) => {
     // A link to one option lands on that option and not on the page heading.
     if (option !== 'software') await expect(vision(page).locator('.vPitch, .vTable').first()).toBeInViewport();
     expect(await fits(page), option).toBeLessThanOrEqual(0);
+    // Stacked, each answer still says which option it belongs to.
+    if (option === 'compare') await expect(vision(page).getByRole('row', {name: /Money needed first/}).getByRole('cell')).toHaveCount(3);
   }
 });

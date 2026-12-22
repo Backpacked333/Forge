@@ -8,22 +8,23 @@ The page opens on the argument for FORGE: why parts are slow, what a complete lo
 
 Every number comes from a linked source, from the app's own simulators, or from an assumption that the page states. Sliders change the assumptions.
 
-- **The problem** follows one order of 20 brackets through an ordinary shop. Hand a step to software and the order still waits at the next one. The work hours and queues are assumptions for a small shop.
-- **The loop** has seven steps. Each starts with what the last one handed on, and the page shows both. The wear chart on the Correct step is one mill on one simulated night, with correction on or off.
+- **The problem** follows one order of 20 brackets through an ordinary shop. Hand a step to FORGE and the order still waits at the next one. Hand over all six and 15 working days become 31 hours, because the mill runs day and night and nothing waits between steps. The work hours and queues are assumptions for a small shop.
+- **The loop** has seven steps. Each starts with what the last one handed on, and the page shows both. The wear chart on the Correct step is one mill on one simulated night, with correction on or off. Each part is measured before it leaves the jaws, because a part can't go back in exactly the same place.
 - **The memory curve** assumes that a fixed share of expert time is saved each time experience doubles. This is the claim to prove first.
 
 ## Phase 1
 
 #phase1 compares three ways to start: #phase1/software, #phase1/cell and #phase1/factory, with #phase1/compare beside them. The switch at the top changes from first customers to ultimate customers, and the demo changes with it.
 
-- **Software** plans four requests. The shapes, routes and minutes are what the reader under Your part finds in the four example files. The questions, the queue and three hours of work by hand for each new part are illustrative.
-- **Cells** runs a night with the simulator behind #cell. Drag through it, or break a mill at 01:00 and the other two take over its work.
-- **Factory** schedules a week of invented orders in the browser, soonest promise first. An urgent order fits in the first customers' week. It is late in the ultimate customers' week, because full machines leave no room.
-- The money panels are simple sums over the inputs shown. They are for comparing the options and are not forecasts.
+- **Software** plans four requests. The shapes, routes and minutes are what the reader under Your part finds in the four example files. The order of the cuts, the questions, the queue and four hours of work by hand for each new part are illustrative. For ultimate customers the same part goes to four plants, and one machine hasn't shown it can hold the limit.
+- **Cells** runs a night with the simulator behind #cell. A probe measures each seat before the jaws open, so one that is too small can be opened a little more. The live cell at #cell doesn't have the probe and measures at the gauge only. Drag through the night, or break a mill at 01:00 and the other two take over its work. Stop the robot instead and the night ends early, because all three mills share it. The page says so, as the first fault to design out.
+- **Factory** schedules a week of invented orders in the browser, soonest promise first. The first part of each new design is cut in the day with a person watching, and only then can the cells run it at night. An urgent order fits in the first customers' week. It is late in the ultimate customers' week, because full machines leave no room. The line under the schedule compares the hours the mills run with the hours they need to break even.
+- Each option ends with a first test and a pass mark. The pass marks are first guesses for the founding team to argue about.
+- The money panels are simple sums over the inputs shown. The factory panel starts from the week above it, with the same changeover and cutting time. All prices in the app come from `rates15.js`. A cell is assumed to cost $800,000: three small five-axis mills, a robot on a rail, a gauge, fencing and installation. They are for comparing the options and are not forecasts.
 
-`node src/test-vision15.mjs` checks that each step starts with what the last one handed on, that schedules never double-book a cell or lose a part, and that the sums move the right way.
+`node src/test-vision15.mjs` checks that each step starts with what the last one handed on, that schedules never double-book a cell or lose a part, that a stopped robot stops the count, and that the sums move the right way.
 
-The tabs are Vision, Phase 1, Live factory and Your part. Live factory holds the overnight cell, the RX-5 order, the main hall, the campus and the network. Your part is the CAD lab. The earlier concept tour is in the display and controls menu at the top right. The 3D engine starts the first time you open a live view, so the first two tabs work before it loads.
+The tabs are Vision, Phase 1, Live factory and Your part. Live factory holds the overnight cell, the RX-5 order, the main hall, the campus and the network. Your part is the CAD lab. The earlier concept tour is in the display and controls menu at the top right. The 3D engine starts the first time you open a live view, so the first two tabs work before it loads. If 3D isn't available, those two pages still work. Back returns to the last page and the place you had reached on it.
 
 ## RX-5 supplier failure
 

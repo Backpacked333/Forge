@@ -36,7 +36,7 @@ export function cellUI({world,reset,fade,chime,part,choosePart}){
  function options(extra={}){
   const job=buildJob(S.model,{metal:order.metal}),cnc=job.routes.find(r=>r.method==='cnc');
   problem=job.hold&&!/No process/.test(job.hold)?job.hold:cnc.limits;
-  return {...order,...feature(S.model),cycle:cnc.time,grams:cnc.stock.grams||400,stops,change,switches,...extra}
+  return {...order,...feature(S.model),cycle:cnc.time,grams:cnc.stock.utilization?cnc.stock.grams/cnc.stock.utilization:400,stops,change,switches,...extra}
  }
  const correcting=()=>switches.length?switches.at(-1).on:true;
  function plan(){S.run=simulate(options());S.correcting=correcting();S.robotLimited=pace(S.run).limit==='robot';drawPlan();dirty=true}

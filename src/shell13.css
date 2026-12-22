@@ -105,7 +105,7 @@ nav button[aria-current=true]:after{display:none}
  #sv .svCTA,#px .pxMain,.pdActions .pdStart,.pdStart,[data-mode=production] .pdStart,#fFollow,#px .pxSoft,#fStress,#fBack{height:42px;padding:0 15px}
 }
 @media(max-width:680px){
- .infactory #where{top:calc(var(--head) + 4px);left:var(--pad);transform:none}#where button{padding:0 11px;height:32px}
+ .infactory #where{top:calc(var(--head) + 4px);left:var(--pad);right:var(--pad);transform:none;overflow-x:auto;scrollbar-width:none}#where button{flex:none}#where button{padding:0 11px;height:32px}
  .infactory .factoryHead{top:calc(var(--head) + 54px)}
  #pdView{top:calc(var(--head) + 4px)}#pdView button[data-pd=reset],#pdViewName,#pxCaption,#pxID{display:none!important}
  [data-mode=production] #pdSide,#pdSide{width:auto!important}
@@ -117,3 +117,5 @@ nav button[aria-current=true]:after{display:none}
  #sv .svSub{margin-top:12px}#svStory{max-height:52dvh!important}
  .planGo,.pdActions{gap:10px 14px!important}
 }
+/* The place tabs and the camera buttons share the top of the order walkthrough. Below this width they need a row each. */
+@media(max-width:1240px){.rescue #sv #svTop{top:calc(var(--head) + 50px)}}

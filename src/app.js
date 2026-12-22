@@ -72,7 +72,7 @@ function manual(){
  if(!exploring&&!celling){play=false;stopped=true;renderControls()}
  document.body.classList.add('free')
 }
-function clean(v){state.clean=v;document.body.classList.toggle('clean',v)}
+function clean(v){if(visioning)return;state.clean=v;document.body.classList.toggle('clean',v)}
 function scrollFilm(){
  let f=$('film');$('back').disabled=f.scrollLeft<3;$('forward').disabled=f.scrollWidth-f.clientWidth-f.scrollLeft<4
 }
@@ -177,20 +177,30 @@ function placePins(){
  el.style.left=Math.max(el.offsetWidth*.5+8,Math.min(innerWidth-el.offsetWidth*.5-8,x))+'px';el.style.top=y+'px'
  })
 }
-let linked=false;
-const spots={vision:'#vision',phase1:'#phase1'};
+let linked=false,arriving=false,lost=false,wanted='',place=0;
+const titles={'#vision':'factories that run themselves','#phase1':'Phase 1','#order':'one order','#cad':'your part','#production':'production','#cell':'overnight cell','#explore':'factory floor','#network':'network','#tour':'tour'};
+// Opening a link must not add a second entry to the browser's history.
+const arrive=fn=>{arriving=true;try{fn()}finally{arriving=false}};
 function nav(front=''){
- visioning=!!front;if(visioning){rescueMode=single=producing=exploring=celling=play=false;cameFrom=''}
- const target=front==='phase1'?'#phase1/'+vision.option:front?spots[front]:rescueMode?'#order':single?'#cad':producing?'#production':celling?'#cell':exploring?'#explore':at===13?'#network':'#tour';
+ const reading=visioning;visioning=!!front;if(visioning){rescueMode=single=producing=exploring=celling=play=false;cameFrom=''}
+ const target=front==='phase1'?'#phase1/'+vision.option:front?'#vision':rescueMode?'#order':single?'#cad':producing?'#production':celling?'#cell':exploring?'#explore':at===13?'#network':'#tour';
  const sub=producing&&['#batch','#surge'].includes(location.hash)||exploring&&['#flow','#campus','#aisle'].includes(location.hash);
- if(linked&&!sub&&location.hash!==target)try{history.replaceState(null,'',target)}catch{}
+ if(linked&&!sub&&location.hash!==target)try{
+   // Every place is a page of its own, so Back goes to the last one. The tour runs into the network by itself.
+   const same=arriving||['#tour','#network'].includes(target)&&['#tour','#network'].includes(location.hash);
+   // Leave a bookmark, so Back also finds the place on the page.
+   if(reading&&!same)history.replaceState({top:place},'');
+   history[same?'replaceState':'pushState'](null,'',target)
+ }catch{}
+ document.title='FORGE, '+titles[target.split('/')[0]];
  document.body.classList.toggle('rescue',rescueMode);document.body.classList.toggle('single',single);document.body.classList.toggle('producing',producing);document.body.classList.toggle('incell',celling);document.body.classList.toggle('home',!visioning&&!at&&!exploring&&!producing&&!celling);document.body.classList.toggle('floor',exploring);document.body.classList.toggle('invision',visioning);
  const factory=!visioning&&(producing||exploring||celling||rescueMode||!single&&at===13);
  document.body.classList.toggle('infactory',factory);
  const tab=front==='vision'?'visionTab':front?'phaseTab':single?'makeOne':factory?'plantTab':'';
  for(let key of ['visionTab','phaseTab','plantTab','makeOne'])$(key).setAttribute('aria-current',String(key===tab));
  for(let key of ['cellTab','rescue','produce','explore','network'])$(key).setAttribute('aria-current',String(key===(celling?'cellTab':rescueMode?'rescue':producing?'produce':exploring?'explore':'network')));
- $('frontBack').hidden=!cameFrom;show('frontBack',cameFrom==='phase1'?'Back to Phase 1':'Back to Vision')
+ $('frontBack').hidden=!cameFrom;show('frontBack',cameFrom==='phase1'?'Back to Phase 1':'Back to Vision');
+ if(factory){const n=$('where').querySelector('[aria-current=true]');$('where').scrollLeft=n.offsetLeft-($('where').clientWidth-n.offsetWidth)/2}
 }
 function setPhase(p){state.phase=Math.min(1,Math.max(0,p));elapsed=scene().start+scene().duration*state.phase;timeline()}
 function go(i,on=true,p=0,transition=true){
@@ -205,10 +215,12 @@ function go(i,on=true,p=0,transition=true){
 // someone opens it, so the front page loads quickly on any phone.
 function front(page='vision',option){
  // Show the page before it measures where it is.
- document.body.classList.add('invision');vision.open(page,option);reset();nav(page);document.title=page==='phase1'?'FORGE Phase 1':'FORGE, factories that run themselves';vision.enter()
+ clean(false); document.body.classList.add('invision');$('loading').setAttribute('aria-hidden','true');$('loading').classList.add('done');vision.open(page,option,!arriving);reset();nav(page);vision.enter();
+ if(arriving&&history.state?.top)$('vision').scrollTop=history.state.top
 }
 let waiting=null;
 function need(fn){
+ if(lost)return fail();
  if(world)return fn();
  if(waiting){waiting=fn;return}
  waiting=fn;$('loading').classList.remove('done');$('loading').setAttribute('aria-hidden','false');opening=true;
@@ -217,7 +229,7 @@ function need(fn){
 // Links from the pages into the running factory.
 function visit(key,option){
  if(key==='phase1'||key==='vision')return front(key,option);
- const from=vision.S.page;
+ const from=vision.S.page;wanted='#'+key;
  need(()=>{({cell:overnightCell,order:launch,explore,network:()=>go(13,true),cad:()=>makeOne()})[key]();cameFrom=from;nav()})
 }
 async function copyLink(button){
@@ -288,6 +300,10 @@ function drawer(what){
  over='FORGE · Concept simulation';
  body='<h2>Display & controls</h2><p>Drag to orbit. Scroll or pinch to inspect a detail. Resume playback to return to the guided camera.</p>'+
  '<button class="row" id="tour">Concept tour<em>'+time(total)+'</em></button><button class="row" id="quality">Render quality<em>'+({auto:'Adaptive',full:'High',low:'Efficient'}[filter])+'</em></button><button class="row" id="cinema">Hide interface<em>H</em></button><button class="row" id="screen">Fullscreen<em>F</em></button><button class="row" id="sounds">Sound and narration<em>'+(audio.enabled?'On':'Off')+'</em></button><button class="row" id="about">About the concept'+icon('info')+'</button><a class="row past" href="planning/" target="_blank" rel="noopener">Original planning simulation<em>New tab</em></a><hr><p>Space plays or pauses. Left and right skip chapters. R resets the camera. Esc closes this panel.</p><small>Illustrative engineering model. Timelines, inspection readings, trials and sites are simulated. Geography by Natural Earth. Night lights from NASA Earth Observatory, Black Marble 2016.</small>';
+if(visioning){
+ over='FORGE';
+ body='<h2>Display and sound</h2>'+(document.documentElement.requestFullscreen?'<button class="row" id="screen">Fullscreen<em>F</em></button>':'')+'<button class="row" id="sounds">Sound and narration<em>'+(audio.enabled?'On':'Off')+'</em></button><hr><p>This is research and ideation. The photos are concept images. The numbers come from our own simulations, or are marked as assumptions.</p>'
+}
 buttons.quality=()=>{filter=filter==='auto'?'full':filter==='full'?'low':'auto';quality=filter==='low'?.65:1;world.setQuality(quality);frames=[];drawer('more')};
  buttons.tour=()=>{ui.resume=false;modal.close();go(0,true)};
  buttons.cinema=()=>{modal.close();clean(true)};buttons.sounds=()=>{modal.close();audio.show()};
@@ -303,7 +319,7 @@ buttons.quality=()=>{filter=filter==='auto'?'full':filter==='full'?'low':'auto';
  if(what==='about'){d=details[0];over='FORGE · Concept simulation'}
  body='<h2>'+d[0]+'.</h2><p>'+d[1]+'</p><h3>'+d[2]+'</h3><p>'+d[3]+'</p><h3>'+d[4]+'</h3><p>'+d[5]+'</p>'+button('continue','Continue tour',()=>{ui.resume=true;modal.close()})+'<small>Concept simulation. Dimensions and operating scenarios illustrate a proposed design.</small>'
  }
- show('over',over);html('inside',body);for(let key in buttons)set(key,buttons[key]);
+ show('over',over);html('inside',body);for(let key in buttons)if($(key))set(key,buttons[key]);
  modal.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>go(+b.dataset.ch,true));
  if(!modal.open)modal.showModal();modal.scrollTop=0;
  if($('qty'))$('qty').oninput=e=>{
@@ -327,7 +343,7 @@ document.addEventListener('keydown',e=>{
  if($('svDialog').open||$('pxDialog').open||$('logic').open||$('plantDialog')?.open||$('panel').open||e.altKey||e.metaKey||e.ctrlKey||e.target===seek&&e.key.startsWith('Arrow'))return;
  if(e.key===' '&&e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible'))return;
  if(visioning){
-   if(['ArrowRight','ArrowLeft'].includes(e.key)&&!e.target.matches('input')&&vision.key(e.key))e.preventDefault();
+   if(['ArrowRight','ArrowLeft'].includes(e.key)&&!e.target.matches('input')&&vision.key(e.key,e.target))e.preventDefault();
    if(e.key==='f'){e.preventDefault();toggleFull()}
    return
  }
@@ -346,7 +362,7 @@ window.addEventListener('resize',()=>{if(world)chapterFocus()});
 document.onvisibilitychange=()=>{latest=0;audio.visibility()};
 function advance(ts){
  let dt=latest>0?Math.min(.14,(ts-latest)*.001):0;latest=ts;
- if(visioning||!world){if(visioning&&audio.active){audio.pace(dt);audio.frame(soundFrame())}frameId=requestAnimationFrame(advance);return}
+ if(visioning||!world||lost){if(visioning&&audio.active){audio.pace(dt);audio.frame(soundFrame())}frameId=requestAnimationFrame(advance);return}
  const elapsedFrame=dt;dt=audio.pace(dt);
  if(play||single||exploring||producing||celling||!stopped&&!reduced&&!at)t+=dt*(play?rate:1);
  if(play){
@@ -379,8 +395,9 @@ function advance(ts){
 }
 function fail(){
  $('loading').classList.remove('done');
- html('message','3D view unavailable<br><br><button class="action" id="retry">Retry 3D</button> <button class="action" id="read">Read the tour</button>');
- set('retry',()=>location.reload());set('read',()=>{show('over','FORGE / Text walkthrough');html('inside',details.map((a,i)=>'<h3>'+pad(i+1)+' · '+a[0]+'</h3><p>'+a[1]+'</p><p>'+a[3]+'</p><p>'+a[5]+'</p>').join(''));$('panel').showModal()})
+ html('message','3D view unavailable<br><br><button class="action" id="leave">Back to the page</button> <button class="action" id="retry">Retry 3D</button> <button class="action" id="read">Read the tour</button>');
+ $('loading').setAttribute('aria-hidden','false');set('leave',()=>front(vision.S.page));
+ set('retry',()=>{if(visioning&&wanted)history.replaceState(null,'',wanted);location.reload()});set('read',()=>{show('over','FORGE / Text walkthrough');html('inside',details.map((a,i)=>'<h3>'+pad(i+1)+' · '+a[0]+'</h3><p>'+a[1]+'</p><p>'+a[3]+'</p><p>'+a[5]+'</p>').join(''));$('panel').showModal()})
 }
 function build(){
  try{
@@ -390,7 +407,8 @@ function build(){
  overnight=cellUI({world,reset,fade,chime:()=>audio.chime(),part:()=>partUI.model(),choosePart:()=>makeOne(undefined,true)});
  prodUI=makeProductionUI({makeOne,part:()=>partUI.order(),lab:()=>makeOne(undefined,true),world,icon,reset,fade,explore,audio:()=>audio.chime()});
  floorUI=installFloor({launch,world,reset,icon,audio:()=>audio.chime(),jump:go,clean,hide:()=>state.clean});
- $('scene').addEventListener('webglcontextlost',e=>{e.preventDefault();cancelAnimationFrame(frameId);fail()});
+ $('scene').addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;if(!visioning)fail()});
+ $('scene').addEventListener('webglcontextrestored',()=>lost=false);
  show('total',time(total));html('film',chapters.map(c=>'<button aria-label="'+pad(c.index+1)+' '+c.title+'"><canvas width="368" height="200"></canvas><span>'+pad(c.index+1)+'</span><b>'+c.title+'</b></button>').join(''));
  Array.from($('film').children).forEach((b,i)=>b.onclick=()=>go(i,true));
  html('ticks',chapters.slice(1).map(c=>'<b style="left:'+c.start/total*100+'%"></b>').join(''));
@@ -405,7 +423,7 @@ function boot(){
    const [route,option]=location.hash.split('/');
    if(['','#vision','#story'].includes(route))front('vision');
    else if(route==='#phase1')front('phase1',option);
-   else need(factoryLink)
+   else need(()=>arrive(factoryLink))
  }
  function factoryLink(){
    const route=location.hash;
@@ -419,8 +437,10 @@ function boot(){
    if(['#explore','#flow','#campus','#aisle'].includes(location.hash)){explore();if(location.hash!=='#explore')world.plant().select(location.hash.slice(1))}
  }
  // A link such as #explore also matches a button's id, and the browser would focus it.
- linked=true;deepLink();if(!visioning)document.activeElement?.blur();
- window.addEventListener('hashchange',()=>{cameFrom='';deepLink();if(!visioning)document.activeElement?.blur()});
+ linked=true;arrive(deepLink);if(!visioning)document.activeElement?.blur();
+ window.addEventListener('hashchange',()=>{cameFrom=visioning?vision.S.page:'';arrive(deepLink);if(!visioning)document.activeElement?.blur()});
+ // Remember how far down the page was, so Back returns to the same place.
+ let saving;$('vision').addEventListener('scroll',()=>{place=$('vision').scrollTop;clearTimeout(saving);saving=setTimeout(()=>{if(visioning)history.replaceState({top:$('vision').scrollTop},'')},120)},{passive:true});
  if(visioning){opening=false;$('loading').setAttribute('aria-hidden','true');$('loading').classList.add('done')}
  advance(performance.now())
 }
