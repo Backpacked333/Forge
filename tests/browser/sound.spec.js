@@ -34,7 +34,8 @@ test('the guide starts with the opening line and follows the loop', async ({page
   await expect(line).toContainText('three in the morning');
   await page.locator('#vision [data-v="to.loop"]').click();
   await expect(line).toContainText('Start with the file');
-  await page.locator('#vision [data-v="step.2"]').click();
+  // The page is still gliding there, and a real click would make the test scroll it somewhere else.
+  await page.locator('#vision [data-v="step.2"]').dispatchEvent('click');
   await expect(line).toContainText('The plan needs the top open');
   await page.locator('#phaseTab').click();
   await page.locator('#pPage').getByRole('tab', {name: 'Factory'}).click();

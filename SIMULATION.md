@@ -6,11 +6,11 @@ See [README.md](README.md) for local setup. Run npm commands from the project ro
 
 `#walk` is the guided way in. It has 29 steps in seven parts: the problem, plan it, make it, check it, build it, where to start and what it becomes. It borrows the scenes of the other modes and sets their clocks, so each picture is the running simulation and not a video. The factory clock shows order time through the first five parts and is hidden for the last two, which are not part of the order.
 
-Each step has one idea, a few figures and the question it leaves open. The next step answers that question. **How it works** pauses the step and explains the method and the hard part. The link beside it opens the same moment with all its controls, and **Back to the walkthrough** returns to the step you left. A link such as `#walk/scan` opens one step.
+Each step has one idea, a few figures and the question it leaves open. The next step answers that question. **How it works** pauses the step and explains the method and the hard part. The link beside it opens the same moment with all its controls, and **Back to the walkthrough** returns to the step you left. The walkthrough borrows the simulators: a demand, a hall or a night you had set up is put aside while it runs and is back when you leave. A choice made on a step stays in the walkthrough. A link such as `#walk/scan` opens one step.
 
 Twelve steps have a choice, such as waiting for a broken mill, dropping in a rush order or cutting the power to a site. A choice presses the same buttons the simulator has, and the step waits while someone tries things.
 
-The figures describe the default order, with one outage on C4 and one bore 60 µm small. `node test-walk16.mjs` compares them with the scheduler, the measurements, the hall and the campus plan. The business figures come from the same file as the Vision and Phase 1 pages. The network of up to 100 halls is imagined. `near16.js` holds where the halls would go and what share of people in cities would live within a day's drive.
+The figures describe the default order, with one outage on C4 and one bore 60 µm small. `node test-walk16.mjs` compares them with the scheduler, the measurements, the hall and the campus plan. The business figures come from the same file as the Vision and Phase 1 pages. Each of the three sites can make 500 a month, so any two can carry the order. The network of up to 100 halls is imagined. `near16.js` holds where the halls would go and what share of people in cities would live within 400 km of one in a straight line, which the page calls a day's drive.
 
 ## Vision
 
@@ -34,11 +34,11 @@ Every number comes from a linked source, from the app's own simulators, or from 
 
 `node src/test-vision15.mjs` checks that each step starts with what the last one handed on, that schedules never double-book a cell or lose a part, that a stopped robot stops the count, and that the sums move the right way.
 
-The tabs are Vision, Phase 1, Live factory and Your part. Live factory holds the overnight cell, the RX-5 order, the main hall, the campus and the network. Your part is the CAD lab. The earlier concept tour is in the display and controls menu at the top right. The 3D engine starts the first time you open a live view, so the first two tabs work before it loads. If 3D isn't available, those two pages still work. Back returns to the last page and the place you had reached on it.
+The tabs are Walkthrough, Vision, Phase 1 and Simulators. Simulators holds the overnight cell, Your part (the CAD lab), the RX-5 order, the main hall, the campus and the network. The earlier concept tour is in the display and controls menu at the top right. The 3D engine starts the first time you open a live view, so Vision and Phase 1 work before it loads. If 3D isn't available, those two pages still work. Back returns to the last page and the place you had reached on it.
 
 ## RX-5 supplier failure
 
-Open #order, or choose Live factory and then One order. Choose Full order for the complete RX-5 case or Trace the fault to begin at Q1. Use the chapter strip, individual operations, playback slider, arrow keys or Space. Orbit with the pointer. The order book includes assumptions, component quantities, STEP comparison, calendar, simulated readings and a JSON export.
+Open #order, or choose Simulators and then One order. Choose Full order for the complete RX-5 case or Trace the fault to begin at Q1. Use the chapter strip, individual operations, playback slider, arrow keys or Space. Orbit with the pointer. The order book includes assumptions, component quantities, STEP comparison, calendar, simulated readings and a JSON export.
 
 ## Inspect, repair and release
 
@@ -71,7 +71,7 @@ The demo displays the submitted mesh at a normalized scale. Process geometry is 
 
 ## Overnight cell
 
-Open #cell, or choose Overnight cell under the Factory tab. Two to four mills share one robot on a rail, a gauge and two carts. An order placed at 17:00 is cut, measured and packed with nobody on site. The bracket BM-110 is loaded at first. Open your own model under Your part and choose **Make a batch overnight** to use it here.
+Open #cell, or choose Simulators and then Overnight cell. Two to four mills share one robot on a rail, a gauge and two carts. An order placed at 17:00 is cut, measured and packed with nobody on site. The bracket BM-110 is loaded at first. Open your own model under Your part and choose **Make a batch overnight** to use it here.
 
 - Set quantity, material, tightest limit, number of mills and queue position. The finish time comes from the full simulated night. The price is a rough estimate, and the day-shift figure assumes the same mills with people from 08:00 to 17:00.
 - **Follow** slows down for each robot trip and hurries through the waiting. **Skim the night** plays everything in 80 seconds. The plan at the bottom is also the time slider.

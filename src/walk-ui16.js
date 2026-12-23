@@ -47,7 +47,7 @@ export function makeWalk({host}){
  const facts=(rows,list)=>rows?.length?`<dl class="${list?'rows':''}">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`:'';
  function body(b){
   if(!S.begun)return `<h1>See how it would work.</h1><p>FORGE is a plan for a factory that takes in a design and sends out a finished, measured part, with nobody standing by. Follow one order through it, then see three ways to start.</p>
-   <div class="walkGo">${act('sound','Start with sound','cta','volume')}${act('play','Start silently','quiet')}</div><p class="walkSmall">About ${Math.round(total/60)} minutes. Every picture is a working simulation, and you can take over at any step.</p>`;
+   <div class="walkGo">${act('sound','Start with sound','cta','volume')}${act('silent','Start silently','quiet')}</div><p class="walkSmall">About ${Math.round(total/60)} minutes. Every picture is a working simulation, and you can take over at any step.</p>`;
   const where=`<div class="walkWhere">${parts[b.part][0]}</div><h1>${b.title}</h1>`,links=(S.depth?act('more','Back','link','left'):act('more','How it works','link','info'))+act('take',b.try,'link','right');
   if(S.depth)return where+`<div class="walkDepth"><h2>How it works</h2><p>${b.how}</p><h2>What can go wrong</h2><p>${b.hard}</p></div><div class="walkMore">${links}</div>`;
   const r=S.result,c=b.choice;
@@ -84,9 +84,8 @@ export function makeWalk({host}){
  }
  function press(a){
   const [k,...rest]=a.split('.'),v=rest.join('.');
-  if(k==='sound'){host.sound(true);to(0)}
+  if(k==='sound'||k==='silent'){host.sound(k==='sound');to(0)}
   if(k==='play'){
-   if(!S.begun)host.sound(false);
    if(!S.begun||S.ended)to(0);
    else if(S.pick!=null){const at=shotAt(list[S.n],S.u);Object.assign(S,{pick:null,result:null,shot:at.i,playing:true});host.enter(list[S.n],at.shot,-1)}
    else{S.playing=!S.playing;S.depth=false;host.reset()}

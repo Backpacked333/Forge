@@ -50,7 +50,7 @@ export function installFloor({launch,world,reset,icon,audio,jump,hide}){
     E.resetMotion();version='';mark='';lastBtn='';
     if(S.lens!=='floor'||S.done)E.select('floor');
     if(S.t<S.plan.start)E.seek(.07);
-    S.playing=true;
+    S.playing=true;put('fRate',S.speed+'×');
  }
  function switchTo(f){reset();f();audio();version='';mark=''}
  function view(k,b){switchTo(()=>E.select(k,b))}

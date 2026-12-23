@@ -7,7 +7,7 @@ const stamp=t=>Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0');
 const volume=(node,to,ctx,time=.021)=>node.gain.setTargetAtTime(to,ctx.currentTime,time);
 export function installAudio(){
  const ui=controls11({toggle,replay,adjust,more}),levels=ui.settings,guide=createGuide12();
- let enabled=false,ctx,master,voice,floor,run,last,scrub=0,scale=1,restart=false,failed=false;
+ let enabled=false,ctx,master,voice,floor,run,last,scrub=0,scale=1,restart=false,again=false,failed=false;
  const cache=new Map();
  function start(){
     if(!ctx){
@@ -65,11 +65,11 @@ export function installAudio(){
       ui.draw('','','Sound off','',false,{});
       if(master)volume(master,0,ctx,.013);
       setTimeout(()=>{if(!enabled&&ctx)ctx.suspend().catch(()=>{})},110)
-   }else {restart=true;adjust()}
+   }else {restart=again=true;adjust()}
  }
  function replay(){
     if(!enabled)toggle();
-    ui.restore();adjust();restart=true;
+    ui.restore();adjust();restart=again=true;
     if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{failed=true})
  }
  function more(){
@@ -93,8 +93,8 @@ export function installAudio(){
  },true);
  let lastText=null,parts=[];
  function frame(f){
-    // Restarting a step of the walkthrough starts its line again.
-    if(f.story&&last?.step===f.story.key&&last.take!==f.story.take)restart=true;
+    // Every arrival at a step of the walkthrough starts its line from the first word.
+    if(f.story&&last&&(last.step!==f.story.key||last.take!==f.story.take))restart=true;
     const primary=cue11(f);
     const fast=f.rate>1&&f.playing&&!f.modal;
     const time=performance.now();
@@ -116,8 +116,10 @@ export function installAudio(){
     }
     if(allow){
        if(!run){
-          run={key,primary,scene:f.scene,offset:0,duration:meta[1],paused:!!f.story&&!f.playing,created:time,ready:time+(restart||!was?0:55)}
-       }else if(!f.modal&&(was?.playing!==f.playing&&!change||f.story&&run.paused===f.playing)&&!run.done){
+          run={key,primary,scene:f.scene,offset:0,duration:meta[1],paused:!!f.story&&!f.playing&&!again,again,created:time,ready:time+(restart||!was?0:55)}
+       }else if(f.mode==='vision')run.paused=false;
+       // Someone who asks for a line while the step is paused still gets to hear it.
+       else if(!f.modal&&(was?.playing!==f.playing&&!change||f.story&&!run.again&&run.paused===f.playing)&&!run.done){
           run.paused=!f.playing&&(!!f.story||f.progress<.995);
           if(run.paused)stop(run)
        }
@@ -142,7 +144,7 @@ export function installAudio(){
     const subtitle=speaking||run?.paused?parts.find(c=>c.end>=pos/len)?.label||'':'';
     const state=!enabled?'Sound off':failed?'Audio unavailable':!levels.voice?'Factory only':drag?'Seeking':fast?'Fast playback':!meta?'Guide idle':run?.error?'Recording unavailable':run?.done?'Complete':run?.paused?'Paused':speaking?'Narrating':ctx?.state!=='running'?'Tap replay':'Loading';
     ui.draw(text,subtitle,state,len?stamp(pos)+' / '+stamp(len):'',speaking,f,guide.available(f));
-    last={scene:f.scene,playing:f.playing,progress:f.progress,step:f.story?.key,take:f.story?.take};restart=false
+    last={scene:f.scene,playing:f.playing,progress:f.progress,step:f.story?.key,take:f.story?.take};restart=again=false
  }
  return {get enabled(){return enabled},get active(){return enabled||!document.getElementById('mix11').hidden},
       toggle,adjust,replay,frame,show:ui.show,pace(dt){return dt*scale},visibility,chime(){}}

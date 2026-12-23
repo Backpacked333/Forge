@@ -1,5 +1,5 @@
 import {test, expect, openWorld, contrast} from './app.js';
-import {parts, steps} from '../../src/walk16.js';
+import {steps} from '../../src/walk16.js';
 
 const heading = page => page.locator('#walkText h1');
 const step = (page, key) => page.locator('#walkMap').getByRole('button', {name: `Step ${steps.findIndex(b => b.key === key) + 1}:`});
@@ -12,22 +12,21 @@ test.use({viewport: {width: 960, height: 600}});
 
 test.describe('steps', () => {
   test.use({viewport: {width: 480, height: 320}});
-  for (const [part, [name]] of parts.entries()) {
-    test(`every step in "${name}" opens, draws and answers`, async ({page}) => {
-      const own = steps.filter(b => b.part === part);
-      await openWorld(page, 'walk/' + own[0].key);
-      for (const b of own) {
-        await step(page, b.key).dispatchEvent('click');
-        await expect(heading(page)).toHaveText(b.title);
-        await expect(step(page, b.key)).toHaveAttribute('aria-current', 'true');
-        await expect.poll(() => contrast(page, '#scene')).toBeGreaterThan(30);
-        if (!b.choice) continue;
-        for (const button of await page.locator('#walkText .walkTry button').all()) {
-          await button.dispatchEvent('click');
-          await expect(button).toHaveAttribute('aria-pressed', 'true');
-          await expect.poll(async () => (await state(page)).say, {timeout: 20000}).toBeTruthy();
-          await expect(page.locator('#walkText .walkSaid')).toHaveText((await state(page)).say);
-        }
+  // One step per test. A slow runner takes a minute just to open the hall or the cell,
+  // so a whole part in one test ran out of time.
+  for (const b of steps) {
+    test(`step "${b.key}" opens, draws and answers`, async ({page}) => {
+      await openWorld(page, 'walk/' + b.key);
+      await step(page, b.key).dispatchEvent('click');
+      await expect(heading(page)).toHaveText(b.title);
+      await expect(step(page, b.key)).toHaveAttribute('aria-current', 'true');
+      await expect.poll(() => contrast(page, '#scene')).toBeGreaterThan(30);
+      if (!b.choice) return;
+      for (const button of await page.locator('#walkText .walkTry button').all()) {
+        await button.dispatchEvent('click');
+        await expect(button).toHaveAttribute('aria-pressed', 'true');
+        await expect.poll(async () => (await state(page)).say).toBeTruthy();
+        await expect(page.locator('#walkText .walkSaid')).toHaveText((await state(page)).say);
       }
     });
   }
@@ -89,6 +88,51 @@ test('the walkthrough and the simulators leave each other as they were', async (
   await expect(page.locator('#pins')).toContainText('Phoenix');
 });
 
+test.describe('what a visitor set up', () => {
+  test.use({viewport: {width: 480, height: 320}});
+
+  test('their network waits while the walkthrough runs', async ({page}) => {
+    await openWorld(page, 'network');
+    await page.locator('#size').dispatchEvent('click');
+    await page.locator('#qty').evaluate(e => { e.value = 1300; e.dispatchEvent(new Event('input', {bubbles: true})); });
+    await page.locator('#close').dispatchEvent('click');
+    await expect(page.locator('#story')).toContainText('1,300');
+    await page.locator('#walkTab').dispatchEvent('click');
+    await step(page, 'network').dispatchEvent('click');
+    await press(page, 'Austin goes dark');
+    await expect(page.locator('#pins')).toContainText('Offline');
+    await expect(page.locator('#pins')).toContainText('500');
+    await page.evaluate(() => document.getElementById('network').click());
+    await expect(page.locator('#outage')).toHaveText('Take Austin offline');
+    await expect(page.locator('#story')).toContainText('1,300');
+  });
+
+  test('a machine stopped in the walkthrough is running again in the hall', async ({page}) => {
+    await openWorld(page, 'walk/factory');
+    await press(page, 'Stop a machine');
+    await expect(page.locator('#walkText .walkSaid')).toContainText('takes its work');
+    await page.evaluate(() => document.getElementById('explore').click());
+    await expect(page.locator('#fStress')).toHaveText('Disable machine');
+    await expect(page.locator('#fCopy')).toBeEmpty();
+  });
+
+  test('their night is still there after the walkthrough borrows the cell', async ({page}) => {
+    await openWorld(page, 'cell');
+    const two = page.locator('[data-cell="mills.2"]');
+    await two.dispatchEvent('click');
+    await expect(two).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#walkTab').dispatchEvent('click');
+    await step(page, 'cell').dispatchEvent('click');
+    await expect(page.locator('#cellNames')).toContainText('Mill 3');
+    await press(page, 'Break a cutter');
+    await expect(page.locator('#walkText .walkSaid')).toContainText('The rest of the cell takes over');
+    await press(page, 'Plan your own night');
+    await expect(page.locator('#cellSide h2')).toHaveText('Order tonight. Parts by morning.');
+    await expect(two).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#cellNames')).not.toContainText('Mill 3');
+  });
+});
+
 test('Escape and the cell’s own page do what a visitor expects', async ({page}) => {
   await openWorld(page, 'walk/stuck');
   await page.keyboard.press('Escape');
@@ -115,8 +159,13 @@ test('the Vision page starts the walkthrough, and the end leads back to the plan
   await expect(heading(page)).toHaveText('See how it would work.');
   await expect(page.locator('header nav [aria-current=true]')).toHaveText('Walkthrough');
   await step(page, 'seats').dispatchEvent('click');
+  // Someone who has reached the end still comes back to the last step, not to the cover.
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#walkPlay')).toHaveAttribute('aria-label', 'Start again');
   await press(page, 'Read the plan');
   await expect(page.locator('header nav [aria-current=true]')).toHaveText('Vision');
+  await page.getByRole('button', {name: 'Back to the walkthrough'}).click();
+  await expect(heading(page)).toHaveText(words('seats'));
 });
 
 test('the walkthrough fits a phone screen', async ({page}) => {

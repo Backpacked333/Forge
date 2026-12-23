@@ -10,7 +10,7 @@ import {makeVision} from './vision-ui15.js';
 import {cellUI} from './cell-ui14.js';
 import {makeWalk} from './walk-ui16.js';
 import {clockAt} from './cell14.js';
-import {divide} from './dispatch.js';
+import {divide,siteLimit} from './dispatch.js';
 const $=id=>document.getElementById(id),set=(id,fn)=>$(id).onclick=fn, show=(id,v)=>$(id).textContent=v,html=(id,v)=>$(id).innerHTML=v;
 const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let world,at=0,play=false,exploring=false,t=0,finished=false,rate=1,stopped=false,elapsed=0,frameId,opening=true,filter='auto',quality=1;
@@ -44,7 +44,7 @@ function soundFrame(){
  const allocate=()=>divide(state.volume,state.outage);
  function liveCapacity(){
  let {qty,missing}=allocate();
- return '<label class="quantity" for="qty">Monthly demand <strong>'+state.volume.toLocaleString('en-US')+'</strong></label><input type="range" id="qty" min="500" max="1500" step="50" value="'+state.volume+'"><div id="alloc">'+drawList(['Detroit','Austin','Phoenix'].map((name,i)=>[name,qty[i]+' / '+[550,state.outage?0:350,450][i]]))+'</div><p class="'+(missing?'fail':'')+'">'+(missing?missing+' units still need a qualified route. Renegotiate the deadline or add approved capacity.':'All units fit the monthly site limits. Confirm materials and transport before release.')+'</p>'
+ return '<label class="quantity" for="qty">Monthly demand <strong>'+state.volume.toLocaleString('en-US')+'</strong></label><input type="range" id="qty" min="500" max="2000" step="50" value="'+state.volume+'"><div id="alloc">'+drawList(['Detroit','Austin','Phoenix'].map((name,i)=>[name,qty[i]+' / '+(i===1&&state.outage?0:siteLimit)]))+'</div><p class="'+(missing?'fail':'')+'">'+(missing?missing+' units still need a qualified route. Renegotiate the deadline or add approved capacity.':'All units fit the monthly site limits. Confirm materials and transport before release.')+'</p>'
  }
 function toggleFull(){
  if(document.fullscreenElement)document.exitFullscreen();
@@ -195,7 +195,7 @@ const titles={'#walk':'walkthrough','#vision':'factories that run themselves','#
 // Opening a link must not add a second entry to the browser's history.
 const arrive=fn=>{arriving=true;try{fn()}finally{arriving=false}};
 function nav(front=''){
- if(!keep&&walking){walking=false;state.reach=false;state.sites=3;overnight.leave()}
+ if(!keep&&walking){walking=false;state.reach=false;state.sites=3;giveBack();overnight.leave()}
  const reading=visioning;visioning=!!front;if(visioning){rescueMode=single=producing=exploring=celling=play=false;if(cameFrom!=='walk')cameFrom=''}
  const target=walking?'#walk'+(walk.S.begun?'/'+walk.frame.key:''):front==='phase1'?'#phase1/'+vision.option:front?'#vision':rescueMode?'#order':single?'#cad':producing?'#production':celling?'#cell':exploring?'#explore':at===13?'#network':'#tour';
  const sub=!walking&&(producing&&['#batch','#surge'].includes(location.hash)||exploring&&['#flow','#campus','#aisle'].includes(location.hash));
@@ -250,16 +250,31 @@ function visit(key,option){
 // The walkthrough borrows each simulator's scene. `keep` holds its own words on
 // screen while the simulator behind them changes.
 function borrow(fn){keep=true;walking=true;try{fn()}finally{keep=false}}
+// Whatever a visitor had set up in a simulator waits here, and goes back when they leave.
+let lent=null;
+function lend(mode){
+ lent??={volume:state.volume,outage:state.outage,order:recoveryUI.save(),campus:prodUI.save()};
+ if(mode==='explore'&&!lent.hall){const {product,issue,lots,optimized,speed}=world.plant().S;lent.hall={product,issue,lots,optimized};lent.speed=speed}
+}
+function giveBack(){
+ if(!lent)return;
+ const {volume,outage,order,campus,hall,speed}=lent;lent=null;
+ Object.assign(state,{volume,outage});recoveryUI.restore(order);prodUI.restore(campus);
+ if(hall){const p=world.plant();p.resetMotion();p.S.speed=speed;p.replan(hall)}
+}
 const same=(mode,view)=>mode==='explore'&&exploring||mode==='cell'&&celling||mode==='production'&&producing;
 const walkHost={
  network:outage=>divide(1000,outage).qty,
  enter(b,[mode,view],from){
+  // The concept tour borrows the hall as well. Let it hand that back first.
+  if(mode==='explore'&&!exploring)world.plant().resetMotion();
+  lend(mode);
   // Leave the last step's experiments behind, unless they are part of this one.
   if(b.n!==from){state.outage=false;recoveryUI.fresh();if(mode==='explore'){const s=world.plant().S;if(s.issue!=='none'||s.product||s.lots>1)world.plant().replan({issue:'none',product:0,lots:1})}}
   if(!same(mode,view))dissolve();
   borrow(()=>{
    cameFrom='';state.volume=1000;state.reach=view==='reach';state.sites=state.reach?100:3;
-   if(mode==='explore'){if(!exploring)explore();else{reset();nav()}world.plant().select(view)}
+   if(mode==='explore'){if(!exploring)explore();else{reset();nav()}world.plant().select(view);Object.assign(world.plant().S,{speed:1,playing:true})}
    if(mode==='order')launch(view);
    if(mode==='cell'){if(!celling)overnightCell();else{reset();nav()}overnight.watch(view,b.n!==from)}
    if(mode==='production'){if(!producing||b.n!==from){prodUI.fresh();produce('production')}else nav();state.job.auto=false}
@@ -284,7 +299,7 @@ const walkHost={
   if(key==='recut')recoveryUI.press('pin.'+k);
   if(key==='fit')recoveryUI.press('shim.'+k);
   if(key==='route'||key==='factory')return hall({issue:k});
-  if(key==='cell'){if(!overnight.S.run)return null;overnight.watch('cell',true);const before=overnight.S.run.finish;overnight.act(k);const r=overnight.S.run;return {ready:clockAt(r.finish),before:clockAt(before),scrap:r.scrap+r.lost}}
+  if(key==='cell'){if(!overnight.watching)return null;overnight.watch('cell',true);const before=overnight.S.run.finish;overnight.act(k);const r=overnight.S.run;return {ready:clockAt(r.finish),before:clockAt(before),scrap:r.scrap+r.lost}}
   if(key==='campus'){if(!state.job.released)inject();return state.job.plan}
   if(key==='network'){dissolve();state.outage=k==='off'}
   if(key==='beyond')state.sites=+k
@@ -341,7 +356,7 @@ seek.onpointermove=e=>{let r=seek.getBoundingClientRect(),x=Math.max(0,Math.min(
 seek.onpointerleave=()=>{$('tip').style.display='none'};
 function page(d){$('film').scrollBy({left:d*$('film').clientWidth*.84,behavior:reduced?'instant':'smooth'})}
 set('back',()=>page(-1));set('forward',()=>page(1));$('film').onscroll=scrollFilm;
-set('brand',()=>{front('vision');vision.to('cover')});set('walkTab',()=>{cameFrom='';takeWalk()});set('visionTab',()=>visioning&&vision.S.page==='vision'?vision.to('cover'):front('vision'));set('phaseTab',()=>front('phase1'));set('frontBack',()=>cameFrom==='walk'?takeWalk():front(cameFrom||'vision'));
+set('brand',()=>{front('vision');vision.to('cover')});set('walkTab',()=>{cameFrom='';takeWalk()});set('visionTab',()=>visioning&&vision.S.page==='vision'?vision.to('cover'):front('vision'));set('phaseTab',()=>front('phase1'));set('frontBack',()=>cameFrom==='walk'?need(()=>walk.resume()):front(cameFrom||'vision'));
 set('trace',()=>{state.trace=!state.trace;show('trace',state.trace?'Hide routes':'Show routes');$('routekey').hidden=!state.trace});
 for(const [id,fn] of Object.entries({plantTab:overnightCell,rescue:launch,makeOne:()=>makeOne(),produce:()=>produce(),explore,cellTab:overnightCell,network:()=>go(13,true)}))set(id,()=>{cameFrom='';need(fn)});set('sound',toggleSound);set('full',toggleFull);
 set('more',()=>drawer('more'));set('play',togglePlay);set('prev',()=>go(Math.max(at-1,0),true));set('next',()=>go(finished?0:at+1,true));set('chapters',()=>drawer('chapters'));set('reset',()=>{reset();fade()});set('return',()=>clean(false));set('close',()=>$('panel').close());

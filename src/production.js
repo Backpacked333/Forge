@@ -536,6 +536,7 @@ export function makeProductionUI({makeOne,part,lab,world,icon,reset,fade,explore
     }
  }
  const fresh=()=>Object.assign(S,{qty:2400,useBases:true,rejected:false,delay:0,offline:-1});
- return {enter,paint,tick,key,release,fresh}
+ const save=()=>{const {qty,useBases,rejected,delay,offline}=S;return {qty,useBases,rejected,delay,offline}},restore=v=>Object.assign(S,v);
+ return {enter,paint,tick,key,release,fresh,save,restore}
 
 }

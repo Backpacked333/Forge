@@ -350,7 +350,8 @@ export function makeUI({world,reset,fade,lab}){
  };
  const keypress=k=>press({' ':'play',ArrowLeft:'prev',ArrowRight:'next',r:'reset'}[k]);
  // The order as the walkthrough tells it, whatever was changed in here before.
- const fresh=()=>{Object.assign(s,{sim:first,fault:'small',oval:0,stored:null})};
- return {tick,paint,enter,press,fresh,key:keypress}
+ const fresh=()=>{Object.assign(s,{sim:first,fault:'small',oval:0,stored:null,shot:null})};
+ const save=()=>{const {sim,fault,oval,stored}=s;return {sim,fault,oval,stored}},restore=v=>{Object.assign(s,v,{shot:null})};
+ return {tick,paint,enter,press,fresh,save,restore,key:keypress}
 
 }

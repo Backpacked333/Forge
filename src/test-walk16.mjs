@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {steps,parts,timeline16,shotAt,minuteAt,truth16,walkScripts,clockText,leftText} from './walk16.js';
 import {recordings} from './voice-map12.js';
 import {scripts} from './guide11.js';
-import {bays,tiles,makeSchedule,divide} from './dispatch.js';
+import {bays,tiles,makeSchedule,divide,siteLimit} from './dispatch.js';
 import {buildSurge} from './surge.js';
 import {simulate,defaults,clockAt} from './cell14.js';
 import {wall} from './solver7.js';
@@ -21,6 +21,9 @@ const [cut,probe]=q.original.tasks,final=q.finalLot.tasks,fix=q.chosen.extra;
 // The order, from the promise to the truck.
 says('stuck','24','two gearboxes',s.cfg.qty,wall(s.cfg.deadline));assert.equal(s.cfg.qty,48);tells('stuck','24','48','ten tonight');
 assert.equal(s.normal.preforms,30);assert.equal(30*18/60,9);
+const gears=s.normal.lots.map(l=>l.kitReady),delivery=Math.max(...gears);
+says('gap',6*gears.filter(t=>!t).length+' sets are here',6*gears.filter(Boolean).length+' arrive at '+wall(delivery));
+assert.ok(s.normal.lots.every(l=>l.tasks.find(t=>t.kind==='assemble').start>=l.kitReady));
 says('stock','Thirty','9 minutes','27','18');tells('stock','27 minutes','Thirty','18');
 assert.ok(s.raw.end>s.cfg.deadline);shown('stock','solid',null,wall(s.raw.end),'late','27 min');shown('stock','shelf',null,wall(s.normal.end),'10 min early','nine hours');
 says('schedule',s.plans,wall(s.normal.end),'10 min');tells('schedule','240','Ten machines','eight lots','nine fifty');
@@ -55,6 +58,7 @@ const hall=o=>{const get=optimize=>makeSchedule({product:0,lots:1,optimize,...o}
 const tile=hall({issue:'tile'}),shut=hall({issue:'machine'}),clear=hall({issue:'none'});
 shown('route','tile',tile,'Tiles out 1');shown('route','none',clear,'Tiles out 0');assert.ok(tile.plan.broken);
 const before=p=>JSON.stringify(p.jobs.slice(0,27).map(j=>j.ops.map(o=>[o.b.id,o.start,o.end])));assert.equal(before(clear.plan),before(tile.plan));assert.equal(before(clear.plan),before(shut.plan));
+assert.notEqual(JSON.stringify(clear.plan.jobs.slice(27).map(j=>j.ops.map(o=>o.start))),JSON.stringify(tile.plan.jobs.slice(27).map(j=>j.ops.map(o=>o.start))));says('route','plans the later jobs again','already booked keep their slots');
 assert.ok(tile.plan.span>=tile.plan.reference.span&&tile.plan.span-tile.plan.reference.span<12);
 shown('factory','machine',shut,shut.plan.closed.id,shut.match.b.id);assert.notEqual(shut.plan.closed.id,shut.match.b.id);assert.ok(shut.wait.span>shut.active.span);
 shown('factory','none',clear,bays.length);
@@ -66,13 +70,14 @@ const cutting=calm.tasks.find(k=>k.start>180).start+1,broken=night({stops:[{mill
 assert.ok(told.why.includes('waits for a person at 08:30')&&broken.finish>calm.finish);shown('cell','stop',{ready:clockAt(broken.finish),before:clockAt(calm.finish),scrap:broken.lost},'08:30','later');
 assert.ok(night({change:{at:cutting,delta:.5}}).events.some(e=>e.title.includes('engineer on call')));shown('cell','design.0.5',{ready:'',before:'',scrap:0},'engineer on call');
 assert.deepEqual(divide(1000,false),{qty:[400,350,250],missing:0});assert.equal(divide(1000,true).missing,0);assert.equal(divide(1000,true).qty[1],0);
-says('network','400','350','250','a thousand');shown('network','off',null,'550','450','Dark','1,000');
+says('network','400','350','250','a thousand');shown('network','off',null,'500','Dark','1,000');
+assert.ok(2*siteLimit>=1000&&divide(1000,false).qty.every(n=>n<siteLimit),'any one site can go dark, and each has room to spare');
 const surge=buildSurge({qty:2400});assert.equal(surge.lots.length,200);assert.equal(surge.lots.reduce((a,l)=>a+l.qty,0),2400);assert.equal(new Set(surge.lots.map(l=>l.hall)).size,9);
 says('campus','2,400',bays.length*9,'200 batches of 12');assert.ok(surge.lots.every(l=>l.qty===12));
 shown('campus','go',surge,'10 h 39 min','18 h 29 min','4 h 22 min');assert.deepEqual([surge.end,surge.baselineEnd,surge.maxDelay],[639,1109,262]);
 // Work that has started keeps its slot in both plans. Work that is still waiting may move.
 const going=e=>e.filter(x=>x.start<0).map(x=>[x.start,x.end,x.n].join()).sort().join('|');assert.equal(going(surge.events),going(surge.staticEvents));assert.ok(surge.committed>0&&surge.moved>0);
-tells('campus','162','2,400');
+tells('campus','162','already have customers');
 assert.equal(places.length,100);assert.equal(share.length,100);assert.ok(share.every((x,i)=>x>0&&x<100&&(!i||x>=share[i-1])),'more halls reach more people');says('beyond','100',Math.round(share[99])+'%');
 for(const [k] of by.beyond.choice.list(T))shown('beyond',k,null,Math.round(share[k-1])+'%');
 
