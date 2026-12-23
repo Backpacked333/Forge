@@ -133,65 +133,76 @@ test.describe('what a visitor set up', () => {
   });
 });
 
-test('Escape and the cell’s own page do what a visitor expects', async ({page}) => {
-  await openWorld(page, 'walk/stuck');
-  await page.keyboard.press('Escape');
-  await expect(heading(page)).toHaveText(words('stuck'));
-  await step(page, 'cell').dispatchEvent('click');
-  await press(page, 'Stop correcting');
-  await expect(page.locator('#walkText .walkSaid')).toContainText('sizes drift');
-  await press(page, 'Plan your own night');
-  await expect(page.locator('#cellSide h2')).toHaveText('Order tonight. Parts by morning.');
+// These read words, not pictures, so a small window saves a slow runner minutes.
+test.describe('words', () => {
+  test.use({viewport: {width: 480, height: 320}});
+
+  test('Escape and the cell’s own page do what a visitor expects', async ({page}) => {
+    await openWorld(page, 'walk/stuck');
+    await page.keyboard.press('Escape');
+    await expect(heading(page)).toHaveText(words('stuck'));
+    await step(page, 'cell').dispatchEvent('click');
+    await press(page, 'Stop correcting');
+    await expect(page.locator('#walkText .walkSaid')).toContainText('sizes drift');
+    await press(page, 'Plan your own night');
+    await expect(page.locator('#cellSide h2')).toHaveText('Order tonight. Parts by morning.');
+  });
+
+  test('the walkthrough narrates the step on screen', async ({page}) => {
+    await openWorld(page, 'walk');
+    await page.getByRole('button', {name: 'Start with sound'}).click();
+    await expect(page.locator('#now11')).toHaveText('Narrating');
+    await expect(page.locator('#transcript11')).toContainText('It is two in the afternoon.');
+    await step(page, 'scan').dispatchEvent('click');
+    await expect(page.locator('#transcript11')).toContainText('The probe touches the bore 16 times');
+  });
+
+  test('the Vision page starts the walkthrough, and the end leads back to the plan', async ({page}) => {
+    await page.goto('/');
+    await page.getByRole('button', {name: 'Start the walkthrough'}).click();
+    await expect(heading(page)).toHaveText('See how it would work.');
+    await expect(page.locator('header nav [aria-current=true]')).toHaveText('Walkthrough');
+    await step(page, 'seats').dispatchEvent('click');
+    // Someone who has reached the end still comes back to the last step, not to the cover.
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#walkPlay')).toHaveAttribute('aria-label', 'Start again');
+    await press(page, 'Read the plan');
+    await expect(page.locator('header nav [aria-current=true]')).toHaveText('Vision');
+    await page.getByRole('button', {name: 'Back to the walkthrough'}).click();
+    await expect(heading(page)).toHaveText(words('seats'));
+  });
 });
 
-test('the previews of the concept tour are drawn on the tour, not behind other views', async ({page}) => {
-  const drawn = () => page.evaluate(() => [...document.querySelectorAll('#film canvas')]
-    .filter(c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(Boolean)).length);
+// The strip of the concept tour holds 14 small pictures. They come one to a frame.
+const previews = page => page.evaluate(() => [...document.querySelectorAll('#film canvas')]
+  .filter(c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(Boolean)).length);
+
+test('the previews of the concept tour are drawn on the tour', async ({page}) => {
+  await openWorld(page, 'tour');
+  await expect.poll(() => previews(page)).toBeGreaterThan(2);
+});
+
+test('the previews of the concept tour are never drawn behind another view', async ({page}) => {
   await openWorld(page, 'walk/scan');
   await page.locator('#walkPlay').dispatchEvent('click');
-  // They come one to a picture, so a few pictures are enough to show them.
   await page.waitForFunction(() => document.getElementById('walk').state.u > .03);
-  expect(await drawn()).toBe(0);
+  expect(await previews(page)).toBe(0);
   await page.evaluate(() => { location.hash = '#network'; });
   await expect(page.locator('#outage')).toBeVisible();
   await page.evaluate(() => new Promise(done => { let n = 6; (function next() { n-- ? requestAnimationFrame(next) : done(); })(); }));
-  expect(await drawn()).toBe(0);
-  await page.evaluate(() => { location.hash = '#tour'; });
-  await expect.poll(drawn).toBeGreaterThan(1);
+  expect(await previews(page)).toBe(0);
 });
 
-test('the walkthrough narrates the step on screen', async ({page}) => {
-  await openWorld(page, 'walk');
-  await page.getByRole('button', {name: 'Start with sound'}).click();
-  await expect(page.locator('#now11')).toHaveText('Narrating');
-  await expect(page.locator('#transcript11')).toContainText('It is two in the afternoon.');
-  await step(page, 'scan').dispatchEvent('click');
-  await expect(page.locator('#transcript11')).toContainText('The probe touches the bore 16 times');
-});
-
-test('the Vision page starts the walkthrough, and the end leads back to the plan', async ({page}) => {
-  await page.goto('/');
-  await page.getByRole('button', {name: 'Start the walkthrough'}).click();
-  await expect(heading(page)).toHaveText('See how it would work.');
-  await expect(page.locator('header nav [aria-current=true]')).toHaveText('Walkthrough');
-  await step(page, 'seats').dispatchEvent('click');
-  // Someone who has reached the end still comes back to the last step, not to the cover.
-  await page.keyboard.press('ArrowRight');
-  await expect(page.locator('#walkPlay')).toHaveAttribute('aria-label', 'Start again');
-  await press(page, 'Read the plan');
-  await expect(page.locator('header nav [aria-current=true]')).toHaveText('Vision');
-  await page.getByRole('button', {name: 'Back to the walkthrough'}).click();
-  await expect(heading(page)).toHaveText(words('seats'));
-});
-
-test('the walkthrough fits a phone screen', async ({page}) => {
-  await page.setViewportSize({width: 390, height: 844});
-  await openWorld(page, 'walk');
-  await expect(page.getByRole('button', {name: 'Start with sound'})).toBeInViewport();
-  for (const key of ['scan', 'cell', 'pick', 'seats']) {
-    await step(page, key).dispatchEvent('click');
-    await expect(heading(page)).toHaveText(words(key));
-    await expect(heading(page)).toBeInViewport();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  }
-});
+for (const keys of [['scan', 'cell'], ['pick', 'seats']]) {
+  test(`the walkthrough fits a phone screen: ${keys.join(' and ')}`, async ({page}) => {
+    await page.setViewportSize({width: 390, height: 844});
+    await openWorld(page, 'walk');
+    await expect(page.getByRole('button', {name: 'Start with sound'})).toBeInViewport();
+    for (const key of keys) {
+      await step(page, key).dispatchEvent('click');
+      await expect(heading(page)).toHaveText(words(key));
+      await expect(heading(page)).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    }
+  });
+}
