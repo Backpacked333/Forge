@@ -6,13 +6,18 @@ import {installFloor} from './floor-ui.js';
 import {createWorld} from './render.js';
 import {chapters,details,total,pad,time} from './film.js';
 import {icon} from './icons.js';
-import {makeStory} from './story-ui13.js';
+import {makeVision} from './vision-ui15.js';
 import {cellUI} from './cell-ui14.js';
+import {makeWalk} from './walk-ui16.js';
+import {clockAt} from './cell14.js';
+import {divide,siteLimit} from './dispatch.js';
 const $=id=>document.getElementById(id),set=(id,fn)=>$(id).onclick=fn, show=(id,v)=>$(id).textContent=v,html=(id,v)=>$(id).innerHTML=v;
 const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let world,at=0,play=false,exploring=false,t=0,finished=false,rate=1,stopped=false,elapsed=0,frameId,opening=true,filter='auto',quality=1;
-let recoveryUI,rescueMode=false,floorUI,prodUI,producing=false,partUI,single=false,overnight,celling=false,story,telling=false,keep=false;
-const state={trace:true,volume:1000,chapter:'home',phase:0,rev:'B',bad:true,safe:true,recycle:true,common:true,explode:false,outage:false,clean:false,baseline:false};
+let recoveryUI,rescueMode=false,floorUI,prodUI,producing=false,partUI,single=false,overnight,celling=false,vision,visioning=false,cameFrom='',walk,walking=false,keep=false;
+const state={trace:true,volume:1000,chapter:'home',phase:0,rev:'B',bad:true,safe:true,recycle:true,common:true,explode:false,outage:false,clean:false,baseline:false,sites:3};
+// The previews of the concept tour always show the plan as it starts, not a visitor's changes.
+const plain={...state};
 let ui={};let firstTime=0,latest=0,frames=[],clock=0;
 const scene=() => chapters[at];
 const title=(id,name)=>{let o=$(id);o.title=name;o.setAttribute('aria-label',name)};
@@ -22,6 +27,7 @@ const audio=installAudio();
 function toggleSound(){audio.toggle()}
 const tabKey=(id,key)=>$(id).querySelector('[aria-pressed=true]')?.getAttribute(key)?.split('.')[1];
 function soundFrame(){
+ if(visioning)return {mode:'vision',cue:vision.cue,job:{},modal:'',page:'',scene:'vision',chapter:'',progress:0,playing:false,rate:1,time:t,at,state,dt:0,duration:0,spatial:null};
  const mode=rescueMode?'order':single?'cad':producing?'production':celling?'cell':exploring?'explore':at===13?'network':'tour';
  const job=exploring?world.plant().S:rescueMode||single||producing||celling?state.job:{};
  const z=exploring?job.shot||job.plan:null;
@@ -31,18 +37,16 @@ function soundFrame(){
  const modal=['svDialog','pxDialog','logic','plantDialog','panel'].find(k=>$(k)?.open)||'';
  const page=modal==='svDialog'?tabKey(modal,'data-led'):modal==='pxDialog'?tabKey(modal,'data-px'):modal?$(modal).dataset.page:'';
  const playing=exploring||single||producing||celling||rescueMode?!!job.playing:play;
- const tale=telling&&!modal?story.frame:null;
- if(tale)return {mode,job,modal,page,scene:'story/'+tale.key+'/'+tale.take,chapter,progress:progress||0,playing:story.S.playing,rate:1,time:t,at,state,dt:state.delta,spatial:world.spatialAudio,story:tale};
+ // Settings opened over the walkthrough hold its line where it is.
+ const tale=walking&&(!modal||modal==='panel')?walk.frame:null;
+ if(tale)return {mode,job,modal:'',page:'',scene:'walk/'+tale.key+'/'+tale.take,chapter,progress:progress||0,playing:tale.busy&&!modal,rate:1,time:t,at,state,dt:state.delta,spatial:world.spatialAudio,story:tale};
  return {mode,job,modal,page,scene:mode+'/'+shot,chapter,progress:progress||0,playing,rate:job.speed||rate,time:t,at,state,dt:state.delta,
      duration:scene().duration,spatial:world.spatialAudio}
 }
- function allocate(){
-  const n=state.volume,a=state.outage?0:Math.min(350,Math.round(.35*n)),d=Math.min(550,Math.round(.4*n)),p=Math.min(450,n-a-d);
-  const qty=[Math.min(550,n-a-p),a,p];return {qty,missing:n-qty.reduce((x,y)=>x+y,0)}
- }
+ const allocate=()=>divide(state.volume,state.outage);
  function liveCapacity(){
  let {qty,missing}=allocate();
- return '<label class="quantity" for="qty">Monthly demand <strong>'+state.volume.toLocaleString('en-US')+'</strong></label><input type="range" id="qty" min="500" max="1500" step="50" value="'+state.volume+'"><div id="alloc">'+drawList(['Detroit','Austin','Phoenix'].map((name,i)=>[name,qty[i]+' / '+[550,state.outage?0:350,450][i]]))+'</div><p class="'+(missing?'fail':'')+'">'+(missing?missing+' units still need a qualified route. Renegotiate the deadline or add approved capacity.':'All units fit the monthly site limits. Confirm materials and transport before release.')+'</p>'
+ return '<label class="quantity" for="qty">Monthly demand <strong>'+state.volume.toLocaleString('en-US')+'</strong></label><input type="range" id="qty" min="500" max="2000" step="50" value="'+state.volume+'"><div id="alloc">'+drawList(['Detroit','Austin','Phoenix'].map((name,i)=>[name,qty[i]+' / '+(i===1&&state.outage?0:siteLimit)]))+'</div><p class="'+(missing?'fail':'')+'">'+(missing?missing+' units still need a qualified route. Renegotiate the deadline or add approved capacity.':'All units fit the monthly site limits. Confirm materials and transport before release.')+'</p>'
  }
 function toggleFull(){
  if(document.fullscreenElement)document.exitFullscreen();
@@ -61,9 +65,19 @@ function timeline(){
 }
 function fade(){
  if(reduced)return;
- $('cut').getAnimations().forEach(a=>a.cancel());
- $('cut').animate([{opacity:.87},{opacity:0}],{duration:500,easing:'cubic-bezier(.28,.4,.16,1)'});
+ dissolve();
  $('story').animate([{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:520,easing:'ease-out'})
+}
+// One picture melts into the next. The last frame stays up until the new scene
+// has drawn once, so a scene that takes a moment to prepare never flashes black.
+let held=false;
+function dissolve(){
+ if(reduced||!world||visioning)return;
+ const c=$('hold');c.getAnimations().forEach(a=>a.cancel());
+ if(world.hold(c)){c.style.opacity=1;held=true}
+}
+function release(){
+ held=false;const c=$('hold');c.style.opacity=0;c.animate([{opacity:1},{opacity:0}],{duration:620,easing:'cubic-bezier(.4,0,.3,1)'})
 }
 function reset(){
  world?.reset();document.body.classList.remove('free');
@@ -73,7 +87,7 @@ function manual(){
  if(!exploring&&!celling){play=false;stopped=true;renderControls()}
  document.body.classList.add('free')
 }
-function clean(v){state.clean=v;document.body.classList.toggle('clean',v)}
+function clean(v){if(visioning)return;state.clean=v;document.body.classList.toggle('clean',v)}
 function scrollFilm(){
  let f=$('film');$('back').disabled=f.scrollLeft<3;$('forward').disabled=f.scrollWidth-f.clientWidth-f.scrollLeft<4
 }
@@ -178,19 +192,31 @@ function placePins(){
  el.style.left=Math.max(el.offsetWidth*.5+8,Math.min(innerWidth-el.offsetWidth*.5-8,x))+'px';el.style.top=y+'px'
  })
 }
-let linked=false;
-function nav(){
- if(!keep)telling=false;
- const target=telling?'#story':rescueMode?'#order':single?'#cad':producing?'#production':celling?'#cell':exploring?'#explore':at===13?'#network':'#tour';
- const sub=producing&&['#batch','#surge'].includes(location.hash)||exploring&&['#flow','#campus','#aisle'].includes(location.hash);
- if(linked&&!sub&&location.hash!==target)try{history.replaceState(null,'',target)}catch{}
- document.body.classList.toggle('rescue',rescueMode);document.body.classList.toggle('single',single);document.body.classList.toggle('producing',producing);document.body.classList.toggle('incell',celling);document.body.classList.toggle('home',!at&&!exploring&&!producing&&!celling);document.body.classList.toggle('floor',exploring);document.body.classList.toggle('telling',telling);
- const factory=producing||exploring||celling||!rescueMode&&!single&&at===13;
- document.body.classList.toggle('infactory',factory&&!telling);
- const tab=telling?'tell':rescueMode?'rescue':single?'makeOne':factory?'plantTab':'';
- for(let key of ['tell','rescue','plantTab','makeOne'])$(key).setAttribute('aria-current',String(key===tab));
- for(let key of ['cellTab','produce','explore','network'])$(key).setAttribute('aria-current',String(key===(celling?'cellTab':producing?'produce':exploring?'explore':'network')));
- $('taleBack').hidden=telling||!story?.S.begun||story.S.ended
+let linked=false,arriving=false,lost=false,wanted='',place=0;
+const titles={'#walk':'walkthrough','#vision':'factories that run themselves','#phase1':'Phase 1','#order':'one order','#cad':'your part','#production':'production','#cell':'overnight cell','#explore':'factory floor','#network':'network','#tour':'tour'};
+// Opening a link must not add a second entry to the browser's history.
+const arrive=fn=>{arriving=true;try{fn()}finally{arriving=false}};
+function nav(front=''){
+ if(!keep&&walking){walking=false;state.reach=false;state.sites=3;giveBack();overnight.leave()}
+ const reading=visioning;visioning=!!front;if(visioning){rescueMode=single=producing=exploring=celling=play=false;if(cameFrom!=='walk')cameFrom=''}
+ const target=walking?'#walk'+(walk.S.begun?'/'+walk.frame.key:''):front==='phase1'?'#phase1/'+vision.option:front?'#vision':rescueMode?'#order':single?'#cad':producing?'#production':celling?'#cell':exploring?'#explore':at===13?'#network':'#tour';
+ const sub=!walking&&(producing&&['#batch','#surge'].includes(location.hash)||exploring&&['#flow','#campus','#aisle'].includes(location.hash));
+ if(linked&&!sub&&location.hash!==target)try{
+   // Every place is a page of its own, so Back goes to the last one. The tour runs into the network by itself.
+   const same=arriving||walking&&location.hash.startsWith('#walk')||['#tour','#network'].includes(target)&&['#tour','#network'].includes(location.hash);
+   // Leave a bookmark, so Back also finds the place on the page.
+   if(reading&&!same)history.replaceState({top:place},'');
+   history[same?'replaceState':'pushState'](null,'',target)
+ }catch{}
+ document.title='FORGE, '+titles[target.split('/')[0]];
+ document.body.classList.toggle('rescue',rescueMode);document.body.classList.toggle('single',single);document.body.classList.toggle('producing',producing);document.body.classList.toggle('incell',celling);document.body.classList.toggle('home',!visioning&&!walking&&!at&&!exploring&&!producing&&!celling);document.body.classList.toggle('floor',exploring);document.body.classList.toggle('invision',visioning);document.body.classList.toggle('walking',walking);
+ const factory=!visioning&&!walking&&(producing||exploring||celling||rescueMode||single||at===13);
+ document.body.classList.toggle('infactory',factory);
+ const tab=walking?'walkTab':front==='vision'?'visionTab':front?'phaseTab':factory?'plantTab':'';
+ for(let key of ['walkTab','visionTab','phaseTab','plantTab'])$(key).setAttribute('aria-current',String(key===tab));
+ for(let key of ['cellTab','makeOne','rescue','produce','explore','network'])$(key).setAttribute('aria-current',String(key===(celling?'cellTab':single?'makeOne':rescueMode?'rescue':producing?'produce':exploring?'explore':'network')));
+ $('frontBack').hidden=!cameFrom;show('frontBack',({phase1:'Back to Phase 1',walk:'Back to the walkthrough'})[cameFrom]||'Back to Vision');
+ if(factory){const n=$('where').querySelector('[aria-current=true]');$('where').scrollLeft=n.offsetLeft-($('where').clientWidth-n.offsetWidth)/2}
 }
 function setPhase(p){state.phase=Math.min(1,Math.max(0,p));elapsed=scene().start+scene().duration*state.phase;timeline()}
 function go(i,on=true,p=0,transition=true){
@@ -201,32 +227,95 @@ function go(i,on=true,p=0,transition=true){
  state.chapter=scene().id;state.explode=false;if(at===3&&p===0)state.safe=true;if(at===7&&p===0)state.bad=true;setPhase(p);html('pins','');nav();scenario();renderControls();chapterFocus();phaseLabel();
  if(transition){audio.chime();}
 }
-// The story borrows each mode's scene. The flag keeps its own overlay up while it does.
-function borrow(fn){keep=true;telling=true;try{fn()}finally{keep=false}}
-const taleHost={
- enter(b){const [mode,view]=b.scene;borrow(()=>{
+// Vision and Phase 1 are plain pages. The 3D factory is built the first time
+// someone opens it, so the front page loads quickly on any phone.
+function front(page='vision',option){
+ // Show the page before it measures where it is.
+ clean(false); document.body.classList.add('invision');$('loading').setAttribute('aria-hidden','true');$('loading').classList.add('done');vision.open(page,option,!arriving);reset();nav(page);vision.enter();if(page==='vision'&&option)vision.to(option,false);
+ if(arriving&&history.state?.top)$('vision').scrollTop=history.state.top
+}
+let waiting=null;
+function need(fn){
+ if(lost)return fail();
+ if(world)return fn();
+ if(waiting){waiting=fn;return}
+ waiting=fn;$('loading').classList.remove('done');$('loading').setAttribute('aria-hidden','false');opening=true;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{if(build()){const f=waiting;f();document.activeElement?.blur()}waiting=null}))
+}
+// Links from the pages into the running factory.
+function visit(key,option){
+ if(key==='walk')return takeWalk(option);
+ if(key==='phase1'||key==='vision')return front(key,option);
+ const from=vision.S.page;wanted='#'+key;
+ need(()=>{({cell:overnightCell,order:()=>launch(option),explore:()=>{explore();if(option)world.plant().select(option)},network:()=>go(13,true),produce:()=>produce('production'),cad:()=>makeOne()})[key]();cameFrom=from;nav()})
+}
+// The walkthrough borrows each simulator's scene. `keep` holds its own words on
+// screen while the simulator behind them changes.
+function borrow(fn){keep=true;walking=true;try{fn()}finally{keep=false}}
+// Whatever a visitor had set up in a simulator waits here, and goes back when they leave.
+let lent=null;
+function lend(mode){
+ lent??={volume:state.volume,outage:state.outage,order:recoveryUI.save(),campus:prodUI.save()};
+ if(mode==='explore'&&!lent.hall){const {product,issue,lots,optimized,speed}=world.plant().S;lent.hall={product,issue,lots,optimized};lent.speed=speed}
+}
+function giveBack(){
+ if(!lent)return;
+ const {volume,outage,order,campus,hall,speed}=lent;lent=null;
+ Object.assign(state,{volume,outage});recoveryUI.restore(order);prodUI.restore(campus);
+ if(hall){const p=world.plant();p.resetMotion();p.S.speed=speed;p.replan(hall)}
+}
+const same=(mode,view)=>mode==='explore'&&exploring||mode==='cell'&&celling||mode==='production'&&producing;
+const walkHost={
+ network:outage=>divide(1000,outage).qty,
+ enter(b,[mode,view],from){
+  // The concept tour borrows the hall as well. Let it hand that back first.
+  if(mode==='explore'&&!exploring)world.plant().resetMotion();
+  lend(mode);
+  // Leave the last step's experiments behind, unless they are part of this one.
+  if(b.n!==from){state.outage=false;recoveryUI.fresh();if(mode==='explore'){const s=world.plant().S;if(s.issue!=='none'||s.product||s.lots>1)world.plant().replan({issue:'none',product:0,lots:1})}}
+  if(!same(mode,view))dissolve();
+  borrow(()=>{
+   cameFrom='';state.volume=1000;state.reach=view==='reach';state.sites=state.reach?100:3;
+   if(mode==='explore'){if(!exploring)explore();else{reset();nav()}world.plant().select(view);Object.assign(world.plant().S,{speed:1,playing:true})}
    if(mode==='order')launch(view);
-   if(mode==='explore'){explore();world.plant().select(view)}
-   if(mode==='production')produce('production');
+   if(mode==='cell'){if(!celling)overnightCell();else{reset();nav()}overnight.watch(view,b.n!==from)}
+   if(mode==='production'){if(!producing||b.n!==from){prodUI.fresh();produce('production')}else nav();state.job.auto=false}
    if(mode==='network')go(13,false);
    if(mode==='tour')go(idx(view),false)
- })},
- drive({scene:[mode,,from=0,to=1]},u,dt){
-   const p=from+(to-from)*u;
-   if(mode==='order'){const j=state.job;j.playing=false;j.p=p;if(story.S.playing)j.t+=dt;recoveryUI.tick(0)}
-   if(mode==='production'){prodUI.tick(story.S.playing?dt:0);if(u>.42&&!state.job.released){borrow(()=>prodUI.release());state.job.auto=false}}
-   if(mode==='network'||mode==='tour')state.phase=p
+  });
+  if(b.key==='three'||b.key==='software')overnight.prepare()
  },
- open([mode,view]){
-   if(mode==='order')launch(view);
-   if(mode==='explore'){explore();world.plant().select(view)}
-   if(mode==='production')produce('production');
-   if(mode==='network')go(13,true);
-   if(mode==='cad')makeOne()
+ drive([mode,,from=0,to=1],u,dt,live){
+  const p=from+(to-from)*u;
+  if(mode==='order'){const j=state.job;j.playing=false;j.p=p;if(live)j.t+=dt;recoveryUI.tick(0)}
+  if(mode==='cell')overnight.tick(live?dt:0);
+  if(mode==='production'){prodUI.tick(live?dt:0);if(u>.42&&!state.job.released)inject()}
+  if(mode==='network'||mode==='tour')state.phase=p
  },
- sound(on){if(on&&!audio.enabled)audio.toggle()},reset
+ // The choices on a step press the same buttons the simulator has.
+ choose(key,k){
+  const plant=world.plant,hall=o=>{plant().replan(o);if(o.issue==='tile')plant().select('tiles');plant().S.routes=true;return plant().S};
+  if(key==='stock')recoveryUI.press(k==='solid'?'block':'go.stock');
+  if(key==='outage')recoveryUI.press('mode.'+k);
+  if(key==='decide'){recoveryUI.press('fault.'+k);recoveryUI.press('go.decide')}
+  if(key==='recut')recoveryUI.press('pin.'+k);
+  if(key==='fit')recoveryUI.press('shim.'+k);
+  if(key==='route'||key==='factory')return hall({issue:k});
+  if(key==='cell'){if(!overnight.watching)return null;overnight.watch('cell',true);const before=overnight.S.run.finish;overnight.act(k);const r=overnight.S.run;return {ready:clockAt(r.finish),before:clockAt(before),scrap:r.scrap+r.lost}}
+  if(key==='campus'){if(!state.job.released)inject();return state.job.plan}
+  if(key==='network'){dissolve();state.outage=k==='off'}
+  if(key==='beyond')state.sites=+k
+ },
+ open([key,option]){walk.S.playing=false;visit(key==='production'?'produce':key,option);cameFrom='walk';nav(visioning?vision.S.page:'')},
+ sound(on){if(on!==audio.enabled)audio.toggle()},hush:audio.hold,reset
 };
-function tell(resume=false){resume&&story.S.begun&&!story.S.ended?story.resume():story.start()}
+function inject(){borrow(()=>prodUI.release());state.job.auto=false}
+function takeWalk(key){need(()=>{if(key===undefined&&walk.S.begun&&!walk.S.ended)walk.resume();else walk.open(key||'')})}
+async function copyLink(button){
+ const label=button.textContent;
+ try{await navigator.clipboard.writeText(location.origin+location.pathname);button.textContent='Link copied'}catch{button.textContent=location.origin+location.pathname}
+ setTimeout(()=>button.textContent=label,2600)
+}
 function launch(atShot){
    reset();play=false;stopped=false;exploring=producing=single=celling=false;rescueMode=true;nav();
    state.chapter='rx';state.phase=0;state.job=recoveryUI.enter(typeof atShot==='string'?atShot:'hero');fade();html('pins','')
@@ -255,7 +344,7 @@ function togglePlay(){
  if(exploring){go(at,true,Math.max(0,(elapsed-scene().start)/scene().duration));return}
  if(finished){go(0,true);return}
  if(!play&&state.explode){state.explode=false;scenario()}
- if(!play)reset();play=!play;stopped=!play;renderControls();
+ if(!play)reset();play=!play;stopped=!play;if(!play)audio.hold();renderControls();
 }
 function findAt(v){let i=chapters.length-1;while(i>0&&chapters[i].start>v)i--;return i}
 let seek=$('seek');seek.max=total;
@@ -269,15 +358,15 @@ seek.onpointermove=e=>{let r=seek.getBoundingClientRect(),x=Math.max(0,Math.min(
 seek.onpointerleave=()=>{$('tip').style.display='none'};
 function page(d){$('film').scrollBy({left:d*$('film').clientWidth*.84,behavior:reduced?'instant':'smooth'})}
 set('back',()=>page(-1));set('forward',()=>page(1));$('film').onscroll=scrollFilm;
-set('brand',()=>tell());set('tell',()=>tell(true));set('taleBack',()=>tell(true));set('plantTab',explore);set('rescue',launch);
+set('brand',()=>{front('vision');vision.to('cover')});set('walkTab',()=>{cameFrom='';takeWalk()});set('visionTab',()=>visioning&&vision.S.page==='vision'?vision.to('cover'):front('vision'));set('phaseTab',()=>front('phase1'));set('frontBack',()=>cameFrom==='walk'?need(()=>walk.resume()):front(cameFrom||'vision'));
 set('trace',()=>{state.trace=!state.trace;show('trace',state.trace?'Hide routes':'Show routes');$('routekey').hidden=!state.trace});
-set('makeOne',()=>makeOne());set('produce',()=>produce());set('explore',explore);set('cellTab',overnightCell);set('network',()=>go(13,true));set('sound',toggleSound);set('full',toggleFull);
+for(const [id,fn] of Object.entries({plantTab:overnightCell,rescue:launch,makeOne:()=>makeOne(),produce:()=>produce(),explore,cellTab:overnightCell,network:()=>go(13,true)}))set(id,()=>{cameFrom='';need(fn)});set('sound',toggleSound);set('full',toggleFull);
 set('more',()=>drawer('more'));set('play',togglePlay);set('prev',()=>go(Math.max(at-1,0),true));set('next',()=>go(finished?0:at+1,true));set('chapters',()=>drawer('chapters'));set('reset',()=>{reset();fade()});set('return',()=>clean(false));set('close',()=>$('panel').close());
 set('speed',()=>{rate=rate===1?1.5:rate===1.5?2:rate===2?.5:1;show('speed',rate+'×')});
 function drawList(list){return list.map(([key,value])=>'<div class="row stat"><span>'+key+'</span><em>'+value+'</em></div>').join('')}
 function drawer(what){
  let modal=$('panel'),c=scene();modal.dataset.page=what;
- if(!modal.open){ui.resume=play;play=false;stopped=true;renderControls()}
+ if(!modal.open){if(walking&&walk.frame.busy)audio.hold();ui.resume=play;play=false;stopped=true;renderControls()}
  let d=details[at],over=pad(at+1)+' / '+c.brow,body='',buttons={};
  function button(id,label,fn,ic='play'){buttons[id]=fn;return '<button class="action" id="'+id+'">'+icon(ic)+label+'</button>'}
  if(what==='capacity'){
@@ -290,6 +379,10 @@ function drawer(what){
  over='FORGE · Concept simulation';
  body='<h2>Display & controls</h2><p>Drag to orbit. Scroll or pinch to inspect a detail. Resume playback to return to the guided camera.</p>'+
  '<button class="row" id="tour">Concept tour<em>'+time(total)+'</em></button><button class="row" id="quality">Render quality<em>'+({auto:'Adaptive',full:'High',low:'Efficient'}[filter])+'</em></button><button class="row" id="cinema">Hide interface<em>H</em></button><button class="row" id="screen">Fullscreen<em>F</em></button><button class="row" id="sounds">Sound and narration<em>'+(audio.enabled?'On':'Off')+'</em></button><button class="row" id="about">About the concept'+icon('info')+'</button><a class="row past" href="planning/" target="_blank" rel="noopener">Original planning simulation<em>New tab</em></a><hr><p>Space plays or pauses. Left and right skip chapters. R resets the camera. Esc closes this panel.</p><small>Illustrative engineering model. Timelines, inspection readings, trials and sites are simulated. Geography by Natural Earth. Night lights from NASA Earth Observatory, Black Marble 2016.</small>';
+if(visioning){
+ over='FORGE';
+ body='<h2>Display and sound</h2>'+(document.documentElement.requestFullscreen?'<button class="row" id="screen">Fullscreen<em>F</em></button>':'')+'<button class="row" id="sounds">Sound and narration<em>'+(audio.enabled?'On':'Off')+'</em></button><hr><p>This is research and ideation. The photos are concept images. The numbers come from our own simulations, or are marked as assumptions.</p>'
+}
 buttons.quality=()=>{filter=filter==='auto'?'full':filter==='full'?'low':'auto';quality=filter==='low'?.65:1;world.setQuality(quality);frames=[];drawer('more')};
  buttons.tour=()=>{ui.resume=false;modal.close();go(0,true)};
  buttons.cinema=()=>{modal.close();clean(true)};buttons.sounds=()=>{modal.close();audio.show()};
@@ -305,7 +398,7 @@ buttons.quality=()=>{filter=filter==='auto'?'full':filter==='full'?'low':'auto';
  if(what==='about'){d=details[0];over='FORGE · Concept simulation'}
  body='<h2>'+d[0]+'.</h2><p>'+d[1]+'</p><h3>'+d[2]+'</h3><p>'+d[3]+'</p><h3>'+d[4]+'</h3><p>'+d[5]+'</p>'+button('continue','Continue tour',()=>{ui.resume=true;modal.close()})+'<small>Concept simulation. Dimensions and operating scenarios illustrate a proposed design.</small>'
  }
- show('over',over);html('inside',body);for(let key in buttons)set(key,buttons[key]);
+ show('over',over);html('inside',body);for(let key in buttons)if($(key))set(key,buttons[key]);
  modal.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>go(+b.dataset.ch,true));
  if(!modal.open)modal.showModal();modal.scrollTop=0;
  if($('qty'))$('qty').oninput=e=>{
@@ -328,7 +421,12 @@ document.addEventListener('keydown',e=>{
  if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.repeat&&e.key.toLowerCase()==='m'&&!e.target.matches('input,textarea')){toggleSound();return}
  if($('svDialog').open||$('pxDialog').open||$('logic').open||$('plantDialog')?.open||$('panel').open||e.altKey||e.metaKey||e.ctrlKey||e.target===seek&&e.key.startsWith('Arrow'))return;
  if(e.key===' '&&e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible'))return;
- if(telling&&[' ','ArrowRight','ArrowLeft'].includes(e.key)&&!e.target.matches('input')){if(e.key===' '&&e.target.matches('button'))return;e.preventDefault();story.key(e.key);return}
+ if(visioning){
+   if(['ArrowRight','ArrowLeft'].includes(e.key)&&!e.target.matches('input')&&vision.key(e.key,e.target))e.preventDefault();
+   if(e.key==='f'){e.preventDefault();toggleFull()}
+   return
+ }
+ if(walking&&[' ','ArrowRight','ArrowLeft'].includes(e.key)&&!e.target.matches('input')){if(e.key===' '&&e.target.matches('button:focus-visible'))return;e.preventDefault();walk.key(e.key);return}
  if(rescueMode&&[' ','ArrowRight','ArrowLeft','r'].includes(e.key)){if(!e.target.matches('input')){e.preventDefault();recoveryUI.key(e.key)}return}
  if(single&&[' ','ArrowRight','ArrowLeft','r'].includes(e.key)&&!e.target.matches('input')){e.preventDefault();partUI.key(e.key);return}
  if(producing&&[' ','ArrowRight','ArrowLeft','r'].includes(e.key)&&!e.target.matches('input')){e.preventDefault();prodUI.key(e.key);return}
@@ -337,15 +435,16 @@ document.addEventListener('keydown',e=>{
    e.preventDefault();floorUI.key(e.key);return
  }
  if(e.key===' '&&e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible'))return;
- let run={' ':togglePlay,'ArrowLeft':()=>go(Math.max(0,at-1),true),'ArrowRight':()=>go(Math.min(at+1,13),true),r:reset,h:()=>clean(!state.clean),f:toggleFull,m:toggleSound,Escape:()=>{if(state.clean)clean(false);else if(world?.free)reset();else if(exploring)go(at,false)}}[e.key];
+ let run={' ':togglePlay,'ArrowLeft':()=>go(Math.max(0,at-1),true),'ArrowRight':()=>go(Math.min(at+1,13),true),r:reset,h:()=>clean(!state.clean),f:toggleFull,m:toggleSound,Escape:()=>{if(state.clean)clean(false);else if(world?.free)reset();else if(exploring&&!walking)go(at,false)}}[e.key];
  if(run){e.preventDefault();run()}
 });
 window.addEventListener('resize',()=>{if(world)chapterFocus()});
 document.onvisibilitychange=()=>{latest=0;audio.visibility()};
 function advance(ts){
  let dt=latest>0?Math.min(.14,(ts-latest)*.001):0;latest=ts;
+ if(visioning||!world||lost){if(visioning&&audio.active){audio.pace(dt);audio.frame(soundFrame())}frameId=requestAnimationFrame(advance);return}
  const elapsedFrame=dt;dt=audio.pace(dt);
- if(play||single||exploring||producing||celling||telling||!stopped&&!reduced&&!at)t+=dt*(play?rate:1);
+ if(play||single||exploring||producing||celling||walking||!stopped&&!reduced&&!at)t+=dt*(play?rate:1);
  if(play){
  elapsed+=dt*rate;
  if(elapsed>=total){setPhase(1);finished=true;play=false;stopped=true;scenario();renderControls()}
@@ -355,49 +454,67 @@ function advance(ts){
  if(at===3&&!state.safe&&state.phase>.81){state.safe=true;scenario()}
  timeline();phaseLabel()
  }
- if(clock<chapters.length&&ts>firstTime+150&&ts-ui.capture>74){
+ // Each preview builds a different scene and can hold up the picture, so they are
+ // only drawn while the strip that holds them is on the screen.
+ const previews=clock<chapters.length&&!!$('film').offsetParent;
+ if(previews&&ts>firstTime+150&&ts-ui.capture>74){
  let c=chapters[clock],out=$('film').children[clock].querySelector('canvas');ui.capture=ts;
- world.snap({...state,chapter:c.id,phase:c.thumb,explode:false,clean:false},out);
+ world.snap({...plain,chapter:c.id,phase:c.thumb,explode:false,clean:false},out);
  clock++;
  }
  state.delta=$('panel').open||$('pxDialog').open||$('logic').open?0:dt;
- if(telling)story.tick(state.delta);else if(rescueMode)recoveryUI.tick(state.delta);else if(single)partUI.tick(state.delta);else if(producing)prodUI.tick(state.delta);else if(celling)overnight.tick(state.delta);
- world.frame(t,state);
- if(telling){story.paint();if(rescueMode)recoveryUI.paint();else if(at===13&&!exploring&&!producing&&!celling)placePins()}
- else if(rescueMode)recoveryUI.paint();else if(single)partUI.paint();else if(producing)prodUI.paint();else if(celling)overnight.paint();else if(exploring)floorUI.paint();else placePins();
- if(opening){opening=false;$('loading').setAttribute('aria-hidden','true');firstTime=ts;requestAnimationFrame(()=>$('loading').classList.add('done'))}
- if(audio.active)audio.frame(soundFrame());
- if(filter==='auto'&&clock===chapters.length&&dt>0&&dt<.14&&ts>firstTime+5000&&(!stopped||exploring||producing||celling||rescueMode||telling)){
+ if(walking)walk.tick(state.delta);else if(rescueMode)recoveryUI.tick(state.delta);else if(single)partUI.tick(state.delta);else if(producing)prodUI.tick(state.delta);else if(celling)overnight.tick(state.delta);
+ if(exploring)world.plant().S.raised=walking;
+ // A new size clears the picture, so it is set just before the next one is drawn.
+ if(filter==='auto'&&!previews&&dt>0&&ts>firstTime+5000&&(!stopped||exploring||producing||celling||rescueMode||walking)){
  frames.push(elapsedFrame);
  if(frames.length>=90){let mean=frames.reduce((x,y)=>x+y,0)/frames.length;
  if(mean>.036&&quality>.68){quality=Math.max(.65,quality-.16);world.setQuality(quality)}
  else if(mean<.018&&quality<1){quality=Math.min(1,quality+.07);world.setQuality(quality)}frames=[]}
  }
+ world.frame(t,state);if(held)release();
+ if(walking){walk.paint();if(rescueMode)recoveryUI.paint();else placePins()}
+ else if(rescueMode)recoveryUI.paint();else if(single)partUI.paint();else if(producing)prodUI.paint();else if(celling)overnight.paint();else if(exploring)floorUI.paint();else placePins();
+ if(opening){opening=false;$('loading').setAttribute('aria-hidden','true');firstTime=ts;requestAnimationFrame(()=>$('loading').classList.add('done'))}
+ if(audio.active)audio.frame(soundFrame());
  frameId=requestAnimationFrame(advance)
 }
 function fail(){
  $('loading').classList.remove('done');
- html('message','3D view unavailable<br><br><button class="action" id="retry">Retry 3D</button> <button class="action" id="read">Read the tour</button>');
- set('retry',()=>location.reload());set('read',()=>{show('over','FORGE / Text walkthrough');html('inside',details.map((a,i)=>'<h3>'+pad(i+1)+' · '+a[0]+'</h3><p>'+a[1]+'</p><p>'+a[3]+'</p><p>'+a[5]+'</p>').join(''));$('panel').showModal()})
+ html('message','3D view unavailable<br><br><button class="action" id="leave">Back to the page</button> <button class="action" id="retry">Retry 3D</button> <button class="action" id="read">Read the tour</button>');
+ $('loading').setAttribute('aria-hidden','false');set('leave',()=>front(vision.S.page));
+ set('retry',()=>{if(visioning&&wanted)history.replaceState(null,'',wanted);location.reload()});set('read',()=>{show('over','FORGE / Text walkthrough');html('inside',details.map((a,i)=>'<h3>'+pad(i+1)+' · '+a[0]+'</h3><p>'+a[1]+'</p><p>'+a[3]+'</p><p>'+a[5]+'</p>').join(''));$('panel').showModal()})
 }
-function boot(){
+function build(){
  try{
  world=createWorld($('scene'),manual);ui.capture=0;
  recoveryUI=makeUI({world,reset,fade,lab:makeOne});
  partUI=consoleUI({world,reset,fade,batch:()=>produce('submit'),floor:()=>produce('part'),chime:()=>audio.chime(),overnight:overnightCell});
  overnight=cellUI({world,reset,fade,chime:()=>audio.chime(),part:()=>partUI.model(),choosePart:()=>makeOne(undefined,true)});
  prodUI=makeProductionUI({makeOne,part:()=>partUI.order(),lab:()=>makeOne(undefined,true),world,icon,reset,fade,explore,audio:()=>audio.chime()});
+ walk=makeWalk({host:walkHost});
  floorUI=installFloor({launch,world,reset,icon,audio:()=>audio.chime(),jump:go,clean,hide:()=>state.clean});
- $('scene').addEventListener('webglcontextlost',e=>{e.preventDefault();cancelAnimationFrame(frameId);fail()});
+ $('scene').addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;if(!visioning)fail()});
+ $('scene').addEventListener('webglcontextrestored',()=>lost=false);
  show('total',time(total));html('film',chapters.map(c=>'<button aria-label="'+pad(c.index+1)+' '+c.title+'"><canvas width="368" height="200"></canvas><span>'+pad(c.index+1)+'</span><b>'+c.title+'</b></button>').join(''));
  Array.from($('film').children).forEach((b,i)=>b.onclick=()=>go(i,true));
  html('ticks',chapters.slice(1).map(c=>'<b style="left:'+c.start/total*100+'%"></b>').join(''));
- story=makeStory({host:taleHost});
- go(0,false,0,false);linked=true;
+ const was=linked;linked=false;go(0,false,0,false);linked=was;
  $('fMass').onclick=()=>produce();
+ return true
+ }catch(e){world=null;console.error(e);fail();return false}
+}
+function boot(){
+ vision=makeVision({root:$('vision'),go:visit,copy:copyLink});
  function deepLink(){
+   const [route,option]=location.hash.split('/');
+   if(['','#vision'].includes(route))front('vision');
+   else if(['#walk','#story'].includes(route))need(()=>arrive(()=>walk.open(option||'')));
+   else if(route==='#phase1')front('phase1',option);
+   else need(()=>arrive(factoryLink))
+ }
+ function factoryLink(){
    const route=location.hash;
-   if(['','#story'].includes(route))tell(!!route);
    if(['#order','#recovery'].includes(route))launch();
    if(['#factory','#measure','#rework','#handoff','#bench','#brief','#spring'].includes(route))launch(({'#spring':'spring','#factory':'floor','#measure':'master','#rework':'decide','#handoff':'unload','#bench':'bench','#brief':'order'})[route]);
    if(location.hash==='#cad')makeOne();
@@ -408,8 +525,12 @@ function boot(){
    if(['#explore','#flow','#campus','#aisle'].includes(location.hash)){explore();if(location.hash!=='#explore')world.plant().select(location.hash.slice(1))}
  }
  // A link such as #explore also matches a button's id, and the browser would focus it.
- deepLink();document.activeElement?.blur();window.addEventListener('hashchange',()=>{deepLink();document.activeElement?.blur()});advance(performance.now())
- }catch(e){console.error(e);fail()}
+ linked=true;arrive(deepLink);if(!visioning)document.activeElement?.blur();
+ window.addEventListener('hashchange',()=>{cameFrom=visioning?vision.S.page:'';arrive(deepLink);if(!visioning)document.activeElement?.blur()});
+ // Remember how far down the page was, so Back returns to the same place.
+ let saving;$('vision').addEventListener('scroll',()=>{place=$('vision').scrollTop;clearTimeout(saving);saving=setTimeout(()=>{if(visioning)history.replaceState({top:$('vision').scrollTop},'')},120)},{passive:true});
+ if(visioning){opening=false;$('loading').setAttribute('aria-hidden','true');$('loading').classList.add('done')}
+ advance(performance.now())
 }
 requestAnimationFrame(()=>requestAnimationFrame(boot))
 

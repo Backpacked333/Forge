@@ -1,6 +1,10 @@
 # FORGE World
 
-An interactive Three.js model of an autonomous factory. The story follows one order of 48 gearboxes from a phone call at two in the afternoon to a truck at ten that night. Every scene is a live simulation you can take over. The original capacity planning simulator lives in the same project.
+The vision for FORGE, a factory that takes in a design and sends out a finished part with nobody in the building. It is research and ideation, shown as things you can work with your hands.
+
+- **The walkthrough** (`#walk`) is the guided way in. It follows one order of 48 gearboxes from a cancelled delivery to a truck, then the three ways to start the business, then what it could become. Every step ends with the question the next one answers. The pictures are the simulators themselves, so any step can be taken over.
+- **The Vision and Phase 1 pages** make the same argument in words and sums: the goal, the problem, the seven decisions between a file and a box, and three ways to start.
+- **The simulators** are the working models behind it: one order, an overnight cell, a factory floor, CAD inspection and capacity planning.
 
 ## Run the downloaded copy
 
@@ -14,8 +18,10 @@ The ZIP includes a built copy, so the preview works before installing packages. 
 
 | Open | Try this |
 | --- | --- |
-| [Story](http://127.0.0.1:5173/) | Choose **Play with sound** for the full seven minutes. **How it works** explains any scene and the link beside it opens the live controls. |
-| [Order walkthrough](http://127.0.0.1:5173/#order) | Choose **Full order** to follow the RX-5 or **Trace the fault** to start at inspection. |
+| [Walkthrough](http://127.0.0.1:5173/#walk) | Choose **Start with sound**. Try the choices on the way, open **How it works**, or take over the live controls. |
+| [Vision](http://127.0.0.1:5173/) | Hand a step to software and watch the waiting move. Then follow one part through all seven steps. |
+| [Phase 1](http://127.0.0.1:5173/#phase1) | Try each option, then switch from first customers to ultimate customers. |
+| [One order](http://127.0.0.1:5173/#order) | Choose **Full order** to follow the RX-5 or **Trace the fault** to start at inspection. |
 | [Overnight cell](http://127.0.0.1:5173/#cell) | Place an order at 17:00, start the night, then break a cutter or change the design while it runs. |
 | [Factory floor](http://127.0.0.1:5173/#explore) | Explore the machines and transport system. |
 | [Measurement](http://127.0.0.1:5173/#measure) | Select an individual bore reading to see how the probe took it. |
@@ -39,7 +45,7 @@ The first install needs access to the npm registry or a populated npm cache. Edi
 | `npm run test:quick` | Check CAD reading, the manufacturing cycle and the guide. |
 | `npm test` | Run all factory and planning test scripts. |
 | `npm run test:planning` | Run the planning tests only. |
-| `npm run test:browser` | Open the built site in Chromium, check every view and walk through the order and CAD inspection. |
+| `npm run test:browser` | Open the built site in Chromium, check every view and every step of the walkthrough, the vision and all three Phase 1 demos, and go through the order and CAD inspection. |
 | `npm run build` | Build the production site and the standalone planning page into `dist/`. |
 | `npm start` | Serve the most recent build locally. |
 
@@ -62,11 +68,12 @@ The included `.gitignore` keeps local secrets, installed packages and the prebui
 
 | Area | Start here |
 | --- | --- |
+| Walkthrough | [walk16.js](src/walk16.js) holds the steps, their words, the choices and the sums behind them. [walk-ui16.js](src/walk-ui16.js) plays them over the simulators and [walk16.css](src/walk16.css) styles them. `node test-walk16.mjs` checks the words against the simulation. |
 | Navigation, layout and 3D rendering | [app.js](src/app.js), [index.html](src/index.html), [style.css](src/style.css), [render.js](src/render.js) |
-| Story | [story13.js](src/story13.js) holds the words, timings and scenes. [story-ui13.js](src/story-ui13.js) plays them. |
-| Shared look | [shell13.css](src/shell13.css) for every mode's type, buttons and player, [look13.js](src/look13.js) for light, shadow and lens, [grounds13.js](src/grounds13.js) for the campus outside the halls |
+| Vision and Phase 1 | [vision15.js](src/vision15.js) holds the words, sources and sums. [vision-ui15.js](src/vision-ui15.js) and [phase15.js](src/phase15.js) draw the pages, [vision15.css](src/vision15.css) styles them, and the pictures are in [assets/vision](src/assets/vision/). |
+| Shared look | [shell13.css](src/shell13.css) for every mode's type, buttons and player, [look13.js](src/look13.js) for shadow and lens, [look15.js](src/look15.js) for the light inside the halls, [grounds13.js](src/grounds13.js) for the campus outside the halls |
 | CAD import and geometry | [cad-reader.js](src/cad-reader.js), [cad-lens.js](src/cad-lens.js), [sample files](src/assets/examples/) |
-| Order walkthrough and routing | [order7.js](src/order7.js), [solver7.js](src/solver7.js), [process7.js](src/process7.js) |
+| One order and its routing | [order7.js](src/order7.js), [solver7.js](src/solver7.js), [process7.js](src/process7.js) |
 | Floor, machines and surge demand | [works.js](src/works.js), [floor-ui.js](src/floor-ui.js), [production.js](src/production.js), [surge.js](src/surge.js) |
 | Overnight cell | [cell14.js](src/cell14.js) simulates the night, [cell-world14.js](src/cell-world14.js) draws it, [cell-ui14.js](src/cell-ui14.js) holds the controls |
 | Transfer, inspection and correction | [cycle10.js](src/cycle10.js), [handoff10.js](src/handoff10.js), [metrology10.js](src/metrology10.js), [repair10.js](src/repair10.js), [reschedule10.js](src/reschedule10.js) |

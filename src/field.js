@@ -26,7 +26,7 @@ export function plantShell(scene){
   c.strokeStyle='#394249';c.lineWidth=9;c.strokeRect(0,0,w,w);c.strokeStyle='#98acaf';c.lineWidth=1;c.strokeRect(2,2,w-4,w-4);
   for(let i=0;i<320;i++){c.fillStyle='#ffffff08';c.fillRect(Math.random()*w,Math.random()*h,1,Math.random()*130)}
  });fl.wrapS=fl.wrapT=T.RepeatWrapping;fl.repeat.set(31,26);
- const floor=mesh(scene,new T.PlaneGeometry(160,135),new T.MeshStandardMaterial({color:0x8996a0,map:fl,roughness:.46,metalness:.18}),0,-.035,0);floor.rotation.x=-Math.PI/2;
+ const floor=mesh(scene,new T.PlaneGeometry(160,135),new T.MeshStandardMaterial({color:0x6d757a,map:fl,roughness:.34,metalness:.1}),0,-.035,0);floor.rotation.x=-Math.PI/2;
  for(let b of bays){
     let {x,z}=b;
     base(x,.005,z-.46,4.86,.076,4.19,0x27333a);
@@ -97,8 +97,8 @@ export function plantShell(scene){
    return {g,nx,nz}
  });
  // Marked walkways and pools of light tie the machines to the building.
- for(let x of [-22.3,22.3]){base(x,-.004,2,3.1,.02,40,0x2f6b62);for(let s of [-1,1])base(x+s*1.6,-.002,2,.12,.024,40,0xe7e3cc)}
- for(let z of [-16.3,19.6]){base(0,-.004,z,47,.02,2.6,0x2f6b62);for(let s of [-1,1])base(0,-.002,z+s*1.35,47,.024,.12,0xe7e3cc);for(let j=-20;j<=20;j+=8)for(let k=0;k<6;k++)base(j-1.6+k*.64,.001,z,.34,.026,2.2,0xe7e3cc)}
+ for(let x of [-22.3,22.3]){base(x,-.004,2,3.1,.02,40,0x3b454b);for(let s of [-1,1])base(x+s*1.6,-.002,2,.12,.024,40,0xb9b6a6)}
+ for(let z of [-16.3,19.6]){base(0,-.004,z,47,.02,2.6,0x3b454b);for(let s of [-1,1])base(0,-.002,z+s*1.35,47,.024,.12,0xb9b6a6);for(let j=-20;j<=20;j+=8)for(let k=0;k<6;k++)base(j-1.6+k*.64,.001,z,.34,.026,2.2,0xb9b6a6)}
  high(0,9.24,0,54,.15,49,0x111e25);
  for(let i=-22;i<25;i+=4){
     high(0,8.55,i,52,.18,.18,0x475964);high(0,7.15,i,53,.17,.21,0x263843);

@@ -2,25 +2,23 @@ import {test, expect, openWorld, contrast} from './app.js';
 
 // Each deep link, the navigation tab it selects and the heading it shows.
 const views = [
-  ['story', 'Story', '#taleText h1', 'One order. Eight hours.'],
-  ['', 'Story', '#taleText h1', 'One order. Eight hours.'],
-  ['order', 'Order', '#svStory h1', '60 µm too small.'],
-  ['factory', 'Order', '#svStory h1', 'The order fits.'],
-  ['handoff', 'Order', '#svStory h1', 'Take custody.'],
-  ['measure', 'Order', '#svStory h1', 'Check the stylus.'],
-  ['rework', 'Order', '#svStory h1', 'Recut on C1.'],
-  ['spring', 'Order', '#svStory h1', 'Open the jaws.'],
-  ['bench', 'Order', '#svStory h1', 'Test under load.'],
-  ['cad', 'Your part', '#pxSide h2', 'From CAD to part'],
-  ['batch', 'Factory', '#pdSide h2', 'A rush order for robot wrists'],
-  ['production', 'Factory', '#pdSide h2', 'A factory already at work'],
-  ['surge', 'Factory', '#pdSide h2', 'WR-204 × 2,400'],
-  ['explore', 'Factory', '#fTitle', 'Production floor'],
-  ['flow', 'Factory', '#fTitle', 'Robot wrist'],
-  ['aisle', 'Factory', '#fTitle', 'Inside the hall'],
-  ['campus', 'Factory', '#fTitle', 'Nine connected halls'],
-  ['cell', 'Factory', '#cellSide h2', 'Order tonight. Parts by morning.'],
-  ['network', 'Factory', '#head', /./],
+  ['order', 'Simulators', '#svStory h1', '60 µm too small.'],
+  ['factory', 'Simulators', '#svStory h1', 'The order fits.'],
+  ['handoff', 'Simulators', '#svStory h1', 'Take custody.'],
+  ['measure', 'Simulators', '#svStory h1', 'Check the stylus.'],
+  ['rework', 'Simulators', '#svStory h1', 'Recut on C1.'],
+  ['spring', 'Simulators', '#svStory h1', 'Open the jaws.'],
+  ['bench', 'Simulators', '#svStory h1', 'Test under load.'],
+  ['cad', 'Simulators', '#pxSide h2', 'From CAD to part'],
+  ['batch', 'Simulators', '#pdSide h2', 'A rush order for robot wrists'],
+  ['production', 'Simulators', '#pdSide h2', 'A factory already at work'],
+  ['surge', 'Simulators', '#pdSide h2', 'WR-204 × 2,400'],
+  ['explore', 'Simulators', '#fTitle', 'Production floor'],
+  ['flow', 'Simulators', '#fTitle', 'Robot wrist'],
+  ['aisle', 'Simulators', '#fTitle', 'Inside the hall'],
+  ['campus', 'Simulators', '#fTitle', 'Nine connected halls'],
+  ['cell', 'Simulators', '#cellSide h2', 'Order tonight. Parts by morning.'],
+  ['network', 'Simulators', '#head', /./],
   ['tour', null, '#head', 'The factory that learns.']
 ];
 
@@ -41,9 +39,9 @@ test('the planning simulator opens and draws its scene', async ({page}) => {
   await expect.poll(() => contrast(page, '#view')).toBeGreaterThan(40);
 });
 
-test('the factory tab switches between hall, campus and network', async ({page}) => {
+test('the live factory switches between hall, campus and network', async ({page}) => {
   await openWorld(page, 'explore');
-  const where = page.getByRole('group', {name: 'Factory view'});
+  const where = page.getByRole('group', {name: 'Simulators'});
   await where.getByRole('button', {name: 'Campus'}).click();
   await expect(page.locator('#pdSide h2')).toHaveText('A factory already at work');
   await where.getByRole('button', {name: 'Network'}).click();

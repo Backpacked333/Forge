@@ -377,7 +377,7 @@ export function makeProductionUI({makeOne,part,lab,world,icon,reset,fade,explore
     controls()
  }
  ui.onclick=dlg.onclick=command;
- const scene=el('scene'),active=()=>document.body.classList.contains('producing');
+ const scene=el('scene'),active=()=>document.body.classList.contains('producing')&&!document.body.classList.contains('walking');
  scene.addEventListener('pointerdown',e=>{if(active()&&S.mode==='production')prevDown=[e.clientX,e.clientY]});
  scene.addEventListener('pointerup',e=>{
     let a=prevDown;prevDown=null;
@@ -535,6 +535,8 @@ export function makeProductionUI({makeOne,part,lab,world,icon,reset,fade,explore
        txt('pdDecision',note)
     }
  }
- return {enter,paint,tick,key,release}
+ const fresh=()=>Object.assign(S,{qty:2400,useBases:true,rejected:false,delay:0,offline:-1});
+ const save=()=>{const {qty,useBases,rejected,delay,offline}=S;return {qty,useBases,rejected,delay,offline}},restore=v=>Object.assign(S,v);
+ return {enter,paint,tick,key,release,fresh,save,restore}
 
 }

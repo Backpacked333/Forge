@@ -3,6 +3,7 @@ import {createPartWorld} from './part-world.js';
 import {createCellWorld} from './cell-world14.js';
 import {createOrchestra} from './orchestra.js';
 import * as T from 'three';
+import {hallLight} from './look15.js';
 import {makePost,addSun,castShadows} from './look13.js';
 import {createWorks} from './works.js';
 import {buildFlow} from './flow.js';
@@ -32,7 +33,21 @@ export function createWorld(canvas,manual){
    return sc
  }
  let works=null,plantScene=scene(0x11232c);plantScene.environmentIntensity=.73;
- function plant(){return works??=createWorks(plantScene)}
+ let indoors=null;const hallEnv=()=>indoors??=hallLight(rend);
+ function plant(){
+  if(!works){works=createWorks(plantScene);plantScene.environment=hallEnv();plantScene.environmentIntensity=1.4;
+   for(const o of plantScene.children){if(o.isHemisphereLight)o.intensity=.16;else if(o.isDirectionalLight&&o!==plantScene.userData.sun.light)o.intensity*=.35}}
+  return works
+ }
+ // The order's machines stand in the same building as the hall and the cell, so
+ // their metal reflects the same lamps and windows. Only the two product studies
+ // on black keep the softer studio light.
+ function orderScene(color){
+  const sc=scene(color);if(color===0x04080b)return sc;
+  sc.environment=hallEnv();
+  for(const o of sc.children){if(o.isHemisphereLight)o.intensity=.12;else if(o.isDirectionalLight)o.intensity*=o===sc.userData.sun.light?1.02:.45}
+  return sc
+ }
  let factory=scene(0x233744),lab=scene(0x080d11,true),space=new T.Scene();
  space.background=new T.Color(0x03070a);
  factory.fog=new T.FogExp2(0x203843,.046);lab.environmentIntensity=.77;lab.fog=new T.FogExp2(0x060e14,2.25);
@@ -51,17 +66,18 @@ export function createWorld(canvas,manual){
  const pins3D=[
  ['home','Handling robot',[0,1.37,0]],['mill','CNC mill',[-3.45,2.39,-3.7]],['print','Print bank',[2.4,2.28,-4.2]],['measure','Inspection',[4.4,1.65,-.59]],['assembly','Assembly',[4.48,1.29,1.4]],['ship','Dispatch',[-6.15,2.33,.6]]
  ];
- let proj=V();
+ let proj=V(),reaching=false;
  function project(a){proj.copy(a).project(camera);return [(proj.x+1)*w/2,(1-proj.y)*h/2,proj.z>1||proj.z<0]}
  function positions(key){
  if(key==='explore')return [];
  if(key==='explore')return pins3D.map(([id,title,pt])=>[id,title,...project(V(...pt))]);
- if(key==='network')return net.pins.map((a,i)=>{
+ if(key==='network')return reaching?[]:net.pins.map((a,i)=>{
  let data=project(a.position),center=V(1.1,0,0); if(a.position.clone().sub(center).dot(camera.position.clone().sub(a.position))<0)data[2]=true;return ['site'+i,a.name,...data]});
  return []
  }
- let studio7,orchestra=null,customView=null,cellView=null;
+ let studio7,orchestra=null,customView=null,cellView=null,again=null;
  function show(sc,dist){
+   again=()=>show(sc,dist);
    const full=rich&&scale>.67;castShadows(sc,camera,control.target,dist,full);
    if(full)post(sc,camera,dist);else rend.render(sc,camera)
  }
@@ -69,9 +85,9 @@ export function createWorld(canvas,manual){
  function frame(t,s,thumb=false){
  let k=s.chapter,p=s.phase,room=factory,f=39,dx=thumb?0:small?0:.174,dy=thumb?0:small?-.145:-.035,eye,aim,look,aspect=thumb?1.85:w/h,close=false;
  if(k==='rx'&&!thumb){
-   studio7??=createStudio(scene);
+   studio7??=createStudio(orderScene);
    const v=studio7.render(s.job,camera,control,free,w,h,s.delta||0,s.clean);
-   active=k;lastPose=null;flight=null;rend.toneMappingExposure=({gears:.63,stock:.65,ship:.98,floor:.90,gauge:.76,bench:.82,repair:.77,handoff:.89})[v.key]??.83;
+   active=k;lastPose=null;flight=null;rend.toneMappingExposure=({gears:.63,stock:.65,ship:1.16,floor:1.1,gauge:.92,bench:1.12,repair:.94,handoff:1.08})[v.key]??1.05;
    show(v.sc,v.dist);
    return
  }
@@ -83,9 +99,9 @@ export function createWorld(canvas,manual){
    return
  }
  if(k==='cell'&&!thumb){
-   cellView??=createCellWorld(scene);cellView.reflect(rich&&!small&&scale>.72);
+   cellView??=createCellWorld(scene,hallEnv(),rich&&!small);cellView.reflect(rich&&!small&&scale>.72);
    const {sc,dist}=cellView.render(s.job,camera,control,free,w,h,s.delta||0,s.clean);
-   active=k;lastPose=null;flight=null;rend.toneMappingExposure=1.02;show(sc,dist);
+   active=k;lastPose=null;flight=null;rend.toneMappingExposure=1.08;show(sc,dist);
    return
  }
  if(k==='mass'&&!thumb){
@@ -104,7 +120,7 @@ export function createWorld(canvas,manual){
     return
  }
  control.enablePan=false;
- if(k==='network'){room=space;net.update(t,s)}
+ if(k==='network'){room=space;reaching=!thumb&&!!s.reach;net.update(t,s)}
  else if(['order','plan','setup','gate'].includes(k)){room=lab;test.update(t,s)}
  else{
  cart.root.position.x=((t*.47+4)%33)-16;cart2.root.position.x=14-((t*.62+8)%30);
@@ -198,11 +214,16 @@ export function createWorld(canvas,manual){
  }
  if(!thumb){active=k;lastPose={eye:camera.position.clone(),aim:control.target.clone(),dx,dy,room,dist,f}}
  rend.toneMappingExposure=room===lab?1.05:room===space?1:.99;
- if(room===space||thumb)rend.render(room,camera);else show(room,dist);
+ if(thumb)rend.render(room,camera);else if(room===space){again=()=>rend.render(room,camera);again()}else show(room,dist);
  }
  function snap(s,output){
  let saved=camera.clone(),a=rend.getSize(new T.Vector2()),x=output.width,y=output.height;
  rend.setSize(x,y,false);frame(4,s,true);output.getContext('2d').drawImage(canvas,0,0,x,y);rend.setSize(a.x,a.y,false);camera.copy(saved)
+ }
+ // Draw the last picture once more and copy it, so the next scene can fade in over it.
+ function hold(out){
+  if(!again)return false;
+  again();const k=Math.min(1,1600/canvas.width);out.width=canvas.width*k;out.height=canvas.height*k;out.getContext('2d').drawImage(canvas,0,0,out.width,out.height);return true
  }
  // Position sound relative to the real orbit camera. Never infer depth
  // from the off-axis frustum used to leave space for the interface.
@@ -215,6 +236,6 @@ export function createWorld(canvas,manual){
     // Pan, relative distance, whether it is behind the camera, and height.
     return [Math.tanh(pan*2.6),dist/Math.max(.01,refDistance)+(auralPoint.z>0?.42:0),auralPoint.z>0,auralPoint.y/Math.max(.01,dist)]
  }
- return {spatialAudio,frame,positions,snap,production,plant,project,reset(){free=false;control.enableDamping=false;control.update();control.enableDamping=true},setQuality(v){scale=v;resize()},get free(){return free},get small(){return small}}
+ return {spatialAudio,hold,frame,positions,snap,production,plant,project,reset(){free=false;control.enableDamping=false;control.update();control.enableDamping=true},setQuality(v){scale=v;resize()},get free(){return free},get small(){return small}}
 }
 

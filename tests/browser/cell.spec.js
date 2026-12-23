@@ -21,16 +21,27 @@ test('a night runs from order to result', async ({page}) => {
   expect((await download).suggestedFilename()).toBe('overnight-readings.csv');
 });
 
-test('meddling moves the finish and leaves the past alone', async ({page}) => {
+const nightAt22 = async page => {
   await openWorld(page, 'cell');
   await press(page, 'Start the night');
   await seek(page, 300);
+  // The panel redraws with the next frame, which can be slow without a graphics card.
+  await expect(side(page).locator('.cellClock')).toHaveText(/^22:/);
+};
+
+test('meddling moves the finish and leaves the past alone', async ({page}) => {
+  await nightAt22(page);
   const count = await side(page).locator('.cellCount b').textContent();
+  expect(Number(count)).toBeGreaterThan(0);
   await press(page, 'Break a cutter');
   await page.locator('#cellPlay').click();
   await expect(side(page)).toContainText('stops itself');
   await expect(side(page).locator('.cellShift')).toContainText('Finish moves');
   await expect(side(page).locator('.cellCount b')).toHaveText(count);
+});
+
+test('a changed design and a stopped correction show in the night', async ({page}) => {
+  await nightAt22(page);
   await press(page, 'Change the design');
   await press(page, '0.5 mm larger');
   await expect(side(page)).toContainText('Version B arrives');

@@ -50,7 +50,7 @@ export function installFloor({launch,world,reset,icon,audio,jump,hide}){
     E.resetMotion();version='';mark='';lastBtn='';
     if(S.lens!=='floor'||S.done)E.select('floor');
     if(S.t<S.plan.start)E.seek(.07);
-    S.playing=true;
+    S.playing=true;put('fRate',S.speed+'×');
  }
  function switchTo(f){reset();f();audio();version='';mark=''}
  function view(k,b){switchTo(()=>E.select(k,b))}
@@ -168,7 +168,7 @@ export function installFloor({launch,world,reset,icon,audio,jump,hide}){
    return best
  }
  let canvas=$('scene');
- const canHover=()=>document.body.classList.contains('floor')&&S?.lens==='floor'&&!hide()&&S.settled;
+ const canHover=()=>document.body.classList.contains('floor')&&!document.body.classList.contains('walking')&&S?.lens==='floor'&&!hide()&&S.settled;
  canvas.addEventListener('pointerdown',e=>{if(canHover())pre=[e.clientX,e.clientY]});
  canvas.addEventListener('pointermove',e=>{
    hit=canHover()&&!e.buttons&&e.pointerType==='mouse'?nearest(e.clientX,e.clientY):null;

@@ -94,7 +94,7 @@ function tourCue(k,s,p) {
     // The five close-ups in the plant chapter use the camera cut points.
     case 'plant':return plantViews[p<.22?0:p<.42?1:p<.61?2:p<.804?3:4];
     // Limits in app.js, summed after the work is reassigned.
-    case 'network':return s.volume>(s.outage?1000:1350)?'short':s.outage?'two':'network';
+    case 'network':return s.volume>(s.outage?1000:1500)?'short':s.outage?'two':'network';
   }
 }
 function exploreCue(s) {

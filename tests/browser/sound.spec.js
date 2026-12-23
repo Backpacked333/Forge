@@ -26,3 +26,18 @@ test('the guide speaks about what is on screen and goes deeper on request', asyn
   expect(files.filter(f => f[0] === 'sound').length).toBeGreaterThan(20);
   expect(files.filter(f => f[0] === 'voice').length).toBeGreaterThan(1);
 });
+
+test('the guide starts with the opening line and follows the loop', async ({page}) => {
+  await openWorld(page, '');
+  const line = page.locator('#transcript11');
+  await page.locator('#sound').click();
+  await expect(line).toContainText('three in the morning');
+  await page.locator('#vision [data-v="to.loop"]').click();
+  await expect(line).toContainText('Start with the file');
+  // The page is still gliding there, and a real click would make the test scroll it somewhere else.
+  await page.locator('#vision [data-v="step.2"]').dispatchEvent('click');
+  await expect(line).toContainText('The plan needs the top open');
+  await page.locator('#phaseTab').click();
+  await page.locator('#pPage').getByRole('tab', {name: 'Factory'}).click();
+  await expect(line).toContainText('Here we own everything');
+});

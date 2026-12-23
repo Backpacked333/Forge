@@ -1,0 +1,97 @@
+/* The guided walkthrough: words left, the live simulator right, the path below. */
+#walk{display:none}
+.walking #walk{display:block}
+.walking :is(main,footer,#status,#drag,#floor,#px,#cell,#productionUI,#worldUI,#where),.clean #walk{display:none!important}
+.walking #sv{display:none!important}.walking.rescue #sv{display:block!important}.walking #sv>:not(#svLeaders){display:none!important}
+.walking #svLeaders,.walking #svLeaders button{pointer-events:none!important}
+.walking #float{bottom:128px;right:var(--pad)}.walking #float #trace,.walking:not(.clean) #float #return{display:none}
+#walkText{position:fixed;z-index:2;left:var(--pad);bottom:142px;width:min(35vw,540px);max-height:calc(100dvh - var(--head) - 158px);overflow-y:auto;scrollbar-width:none;padding:4px 6px 4px 0}
+#walk.wide #walkText{width:min(56vw,860px)}
+#walkText.more{padding-bottom:26px;mask-image:linear-gradient(#000 calc(100% - 30px),transparent);-webkit-mask-image:linear-gradient(#000 calc(100% - 30px),transparent)}
+#walkText.in{animation:rise .5s cubic-bezier(.2,.7,.2,1)}
+.walkWhere{color:var(--accent);font-size:15px;font-weight:650;margin-bottom:10px}
+#walkText h1{font-size:clamp(28px,min(3vw,5.6vh),52px);line-height:1.08;letter-spacing:-.036em;font-weight:620;text-wrap:balance;margin:0}
+#walkText p{margin:14px 0 0;font-size:var(--text);line-height:1.54;color:#dbe2e4;max-width:33em;text-wrap:pretty}
+#walkText .walkSaid{padding-left:16px;border-left:3px solid #ffffff4d;color:#fff}
+#walkText .walkSaid.good{border-color:var(--accent)}#walkText .walkSaid.warn{border-color:#ffa14a}
+.walkDepth h2{font-size:16px;font-weight:700;margin:20px 0 -8px;color:#fff}
+#walkText dl{display:flex;flex-wrap:wrap;gap:12px 28px;margin:20px 0 0}
+#walkText dt{font-size:14px;color:var(--faint);margin-bottom:2px}
+#walkText dd{margin:0;font-size:clamp(16px,1.25vw,20px);line-height:1.3;font-weight:650;letter-spacing:-.012em;font-variant-numeric:tabular-nums}
+#walkText dl.rows{display:grid;gap:10px}
+#walkText .rows div{display:grid;grid-template-columns:8.6em 1fr;align-items:baseline}
+#walkText .rows dd{font-size:16px;font-weight:600}
+.walkTry{margin-top:20px}.walkTry>span{display:block;font-size:15px;font-weight:650;margin-bottom:8px}
+.walkTry>div{display:flex;flex-wrap:wrap;gap:8px}
+.walkTry button{height:40px;padding:0 16px;border-radius:var(--round);font-size:15px;font-weight:600;background:#ffffff1c;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.walkTry button:hover{background:#ffffff2e;color:#fff}.walkTry button[aria-pressed=true]{background:#fff;color:#081014}
+.walkNext{position:relative;overflow:hidden;width:100%;max-width:33em;min-height:54px;margin-top:22px;padding:10px 18px;border-radius:14px;background:#0c151ab8;box-shadow:inset 0 0 0 1px #35dfc066;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:flex;align-items:center;justify-content:flex-start;gap:14px;text-align:left}
+.walkNext i{position:absolute;inset:0;width:auto;height:auto;background:#35dfc02e;transform-origin:left;transform:scaleX(0)}
+.walkNext>:not(i){position:relative}.walkNext span{color:var(--accent);font-size:15px;font-weight:700}.walkNext b{flex:1;font-size:16px;line-height:1.35;font-weight:620;color:#fff;text-wrap:balance}
+.walkNext:hover{background:#163a36;color:#fff}.walkNext svg{flex:none;width:19px;height:19px}
+.walkMore{display:flex;gap:22px;margin-top:12px}
+.walkMore .link,.walkGo .link{height:36px;padding:0;font-size:15px;font-weight:600;color:var(--soft)}.walkMore .link:hover,.walkGo .link:hover{color:#fff}.walkMore svg,.walkGo .link svg{width:17px;height:17px}
+.walkGo{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-top:24px}
+.walkGo :is(.cta,.quiet){height:48px;padding:0 22px;border-radius:var(--round);font-size:16px;font-weight:650}
+.walkGo .cta{background:var(--accent);color:#04231d;font-weight:720}.walkGo .cta:hover{background:#7bf3dc}
+.walkGo .quiet{background:#ffffff1c;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}.walkGo .quiet:hover{background:#ffffff2e;color:#fff}
+#walkText .walkSmall{font-size:14px;color:var(--faint);margin-top:18px;max-width:30em}
+/* Comparing the three ways in, and the three people */
+.walkJump,.walkSeats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
+.walkJump button,.walkSeats>div{display:block;text-align:left;padding:18px;border-radius:14px;background:#13202695;box-shadow:inset 0 0 0 1px #ffffff1f;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);height:auto}
+.walkJump button:hover{background:#1d2d33}.walkJump b,.walkSeats b{display:block;font-size:19px;font-weight:680;color:#fff}.walkJump span{display:block;margin-top:4px;font-size:15px;color:var(--soft)}
+.walkSeats b{font-size:15px;color:var(--accent)}.walkSeats span{display:block;margin-top:8px;font-size:18px;line-height:1.25;font-weight:650;color:#fff}#walkText .walkSeats p{font-size:15px;margin-top:8px}
+.walkTable{margin-top:20px;border-radius:14px;overflow:hidden;background:#0c151ad9;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.walkTable>div{display:grid;grid-template-columns:1.05fr 1.35fr 1.35fr 1.35fr;gap:16px;padding:12px 18px;border-top:1px solid #ffffff14}
+.walkTable>div:first-child{border:0}.walkTable span{font-size:15px;line-height:1.4;color:#dbe2e4}
+.walkTable>div:first-child span{font-size:17px;font-weight:680;color:#fff}.walkTable>div>span:first-child{color:var(--faint)}
+/* Cover */
+.cover #walkText{bottom:auto;top:calc(50% - 20px);transform:translateY(-50%);animation:none;width:min(44vw,680px)}
+.cover #walkText h1{font-size:clamp(46px,min(5.8vw,11vh),100px);line-height:1;letter-spacing:-.048em}
+.cover #walkText p:first-of-type{font-size:clamp(17px,1.4vw,22px);margin-top:22px}
+/* The path */
+#walkBar{position:fixed;z-index:3;left:var(--pad);right:var(--pad);bottom:26px;display:grid;grid-template-columns:auto 1fr auto;gap:30px;align-items:center;height:62px}
+#walkKeys{display:flex;align-items:center;gap:8px}
+#walkKeys button{width:38px;height:44px}#walkKeys #walkPlay{width:50px;height:50px;border-radius:50%;background:#fff;color:#081014}
+#walkKeys #walkPlay:hover{background:var(--accent)}#walkPlay svg{width:20px;height:20px}
+#walkMap{display:flex;gap:14px;min-width:0}
+.walkPart{min-width:0}.walkPart>div{display:flex;gap:4px}
+.walkPart>div button{flex:1;height:22px;position:relative}
+.walkPart>div button:before,.walkPart>div button i{content:"";position:absolute;left:0;top:9px;height:4px;width:100%;border-radius:4px;background:#ffffff38}
+.walkPart>div button:hover:before{background:#ffffff73}
+.walkPart>div button i{width:0;background:var(--accent)}.walkPart>div button.done i{width:100%}
+.walkPart>button{justify-content:flex-start;font-size:14px;font-weight:600;color:var(--faint);height:26px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.walkPart>button:hover,.walkPart.on>button{color:#fff}
+#walkClock{min-width:148px;text-align:right}
+#walkClock b{display:block;font-size:26px;font-weight:650;line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#walkClock span{font-size:14px;color:var(--soft)}
+#walkClock[hidden]{display:none}
+/* Keep the words readable over bright machines */
+.walking #shade{background:linear-gradient(90deg,#050b0ff7,#050b0fe8 27%,#050b0fa8 40%,transparent 58%),linear-gradient(180deg,#050b0fcc,transparent 17%,transparent 66%,#050b0fe6 92%)!important}
+.walking:has(#walk.wide) #shade{background:linear-gradient(90deg,#050b0feb,#050b0fb8 44%,#050b0f4d 64%,transparent 82%),linear-gradient(180deg,#050b0fcc,transparent 17%,transparent 66%,#050b0fe6 92%)!important}
+#hold{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;z-index:0}
+
+@media(max-width:1100px) and (min-width:681px){
+ #walkText{width:42vw}#walk.wide #walkText{width:74vw}#walkText dl{gap:10px 18px}#walkClock{min-width:120px}
+ .walkPart>button{font-size:13px}#walkBar{gap:18px}
+}
+@media(max-height:700px) and (min-width:681px){
+ #walkText{bottom:104px;max-height:calc(100dvh - var(--head) - 108px)}#walkText p{margin-top:9px;font-size:15px;line-height:1.45}#walkText dl,.walkTry{margin-top:12px}.walkNext{margin-top:14px;min-height:46px}.walkMore{margin-top:4px}#walkBar{bottom:14px}.walkWhere{margin-bottom:5px}
+ #walk.wide #walkText h1{font-size:clamp(24px,4.6vh,32px)}.walkTable{margin-top:12px}.walkTable>div{padding:6px 16px}.walkTable span{font-size:14px;line-height:1.3}.walkJump button,.walkSeats>div{padding:12px}
+ .walkSeats,.walkJump{margin-top:12px}.walkSeats span{font-size:16px;margin-top:5px}#walkText .walkSeats p{font-size:14px;line-height:1.38;margin-top:5px}.walkGo{margin-top:14px}.walkGo :is(.cta,.quiet){height:42px}
+ #walk.wide #walkText{width:min(66vw,860px)}
+}
+@media(max-width:680px){
+ .walking #shade,.walking:has(#walk.wide) #shade{background:linear-gradient(180deg,#050b0fb3,transparent 14%,transparent calc(var(--words) - 90px),#050b0fde calc(var(--words) - 6px),#050b0ff2 calc(var(--words) + 90px),#050b0f calc(var(--words) + 200px))!important}
+ .walking :is(#pins,#svLeaders){mask-image:linear-gradient(#000 calc(var(--words) - 34px),transparent calc(var(--words) - 12px));-webkit-mask-image:linear-gradient(#000 calc(var(--words) - 34px),transparent calc(var(--words) - 12px))}
+ #walkText,#walk.wide #walkText,.cover #walkText{left:var(--pad);right:var(--pad);width:auto;top:auto;transform:none;bottom:calc(148px + env(safe-area-inset-bottom));max-height:54dvh}
+ #walkText h1{font-size:clamp(24px,7vw,32px)}.cover #walkText h1{font-size:clamp(42px,13vw,60px)}
+ .walkWhere{margin-bottom:6px}#walkText p{margin-top:10px;line-height:1.48}
+ #walkText dl{gap:8px 20px;margin-top:14px}#walkText dt{font-size:13px}#walkText dd{font-size:16px}.walkGo{margin-top:16px}.walkTry,.walkNext{margin-top:14px}
+ .walkJump,.walkSeats{grid-template-columns:1fr;gap:8px}.walkJump button,.walkSeats>div{padding:12px 14px}
+ .walkTable>div{grid-template-columns:repeat(3,1fr);gap:4px 10px;padding:10px 12px}.walkTable>div>span:first-child{grid-column:1/-1}.walkTable>div:first-child>span:first-child{display:none}.walkTable span{font-size:13px}.walkTable>div:first-child span{font-size:15px}
+ #walkBar{left:var(--pad);right:var(--pad);bottom:calc(58px + env(safe-area-inset-bottom));grid-template-columns:auto 1fr;gap:2px 14px;height:auto}
+ #walkMap{grid-column:1/-1;grid-row:1;gap:8px}.walkPart>button{display:none}.walkPart>div{gap:2px}
+ #walkClock b{font-size:20px}#walkKeys #walkPlay{width:46px;height:46px}
+}
+@media(prefers-reduced-motion:reduce){#walkText.in{animation:none}}

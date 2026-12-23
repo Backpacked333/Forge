@@ -6,8 +6,8 @@ import {insight12} from './insight12.js';
 
 export function queue12(f){
  const primary=cue11(f);
- // The story says one line per scene and then lets the picture finish.
- if(f.story&&!f.modal)return [primary];
+ // The walkthrough says one line per step and then lets the picture finish.
+ if(f.story&&!f.modal)return [primary].filter(Boolean);
  const follow=continuation11(f,primary);
  return [...new Set([primary,follow,...insight12(f)].filter(Boolean))]
 }
@@ -16,7 +16,8 @@ export function queue12(f){
 export function subject12(f){
  const s=f.job||{},x=f.state||{};
  if(f.modal)return f.modal+f.page;
- if(f.story)return 'story/'+f.story.key;
+ if(f.mode==='vision')return f.cue;
+ if(f.story)return 'walk/'+f.story.key;
  return [f.mode,...(f.mode==='production'?[s.mode,s.selected,s.focus,s.tracking,s.own,s.tracking&&s.trace,s.compare,s.offline,s.qty]:
    f.mode==='explore'?[s.lens,s.focus?.id,s.product,s.issue,s.lots>1]:
    f.mode==='cad'?[s.phase,s.job?.id,s.job?.metal,s.job?.offline]:

@@ -45,7 +45,7 @@ test('a CAD part takes its slots on the production floor', async ({page}) => {
   await expect(page.locator('#pxSide h2')).toContainText('wins the slot');
   const cell = (await page.locator('#pxSide h2').textContent()).slice(0, 3);
   await page.getByRole('button', {name: 'Follow it on the production floor'}).click();
-  await expect(page.locator('header nav [aria-current=true]')).toHaveText('Factory');
+  await expect(page.locator('header nav [aria-current=true]')).toHaveText('Simulators');
   await expect(page.locator('#pdSide h2')).toHaveText('Follow your part');
   await expect(page.locator('#pdSide')).toContainText('BM-110.step');
   await expect(page.locator('#pdSide .pdTag')).toContainText(cell);

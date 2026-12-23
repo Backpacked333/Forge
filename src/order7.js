@@ -58,6 +58,7 @@ export function makeUI({world,reset,fade,lab}){
 
  const root=$('sv'),dialog=$('svDialog');
  const s={i:0,p:0,t:0,playing:false,speed:1,serial:0,lot:1,override:null,focus:'',mode:'normal',policy:'recovery',sim:solve7(),auto:true,camera:'',pin:'auto',fault:'small',oval:0};
+ const first=s.sim;
  let dirty=true,key='',tagKey='',runKey='',path,total,chapterKey='',indexKey='';
  function rebuild(){
     const base=s.sim[s.policy],now=[s.serial,s.fault,s.pin,s.oval].join('/');
@@ -100,7 +101,7 @@ export function makeUI({world,reset,fade,lab}){
    }
    s.lot=Math.floor(s.serial/6)+1;
    rebuild();shot=lookup(shot.key);s.shot=shot;
-   s.trial=200;s.i=shot.i;s.playing=run&&shot.key!=='hero';s.p=p;s.override=null;s.focus='';
+   s.trial=200;s.i=shot.i;s.playing=run&&shot.key!=='hero';s.p=p;s.override=null;s.block=false;s.focus='';
    s.auto=s.policy==='recovery';
    s.mode=shot.i===4&&s.auto&&p<.35?'wait':shot.i<4?'normal':s.policy;
    frameRoute();
@@ -320,6 +321,7 @@ export function makeUI({world,reset,fade,lab}){
       else if(s.i===4&&v.startsWith('C'))press('mode.'+(v===s.sim.outage.station?'wait':v));
       else inspect('schedule',v)
    }
+   if(a==='block'){s.override=0;s.block=true;dirty=true}
    if(a==='stock'){s.override=parseFloat(action.slice(6));s.playing=false;dirty=true;reset()}
    if(a==='shim'){s.trial=+v;s.p=.513;s.playing=false;dirty=true}
    if(a==='trial'){s.trial=200;s.p=.30;s.playing=true}
@@ -347,6 +349,9 @@ export function makeUI({world,reset,fade,lab}){
    else{s.p=pos;s.playing=false;s.auto=s.policy==='recovery';s.override=null;s.focus='';dirty=true}
  };
  const keypress=k=>press({' ':'play',ArrowLeft:'prev',ArrowRight:'next',r:'reset'}[k]);
- return {tick,paint,enter,key:keypress}
+ // The order as the walkthrough tells it, whatever was changed in here before.
+ const fresh=()=>{Object.assign(s,{sim:first,fault:'small',oval:0,stored:null,shot:null})};
+ const save=()=>{const {sim,fault,oval,stored}=s;return {sim,fault,oval,stored}},restore=v=>{Object.assign(s,v,{shot:null})};
+ return {tick,paint,enter,press,fresh,save,restore,key:keypress}
 
 }
