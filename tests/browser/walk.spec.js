@@ -144,6 +144,22 @@ test('Escape and the cell’s own page do what a visitor expects', async ({page}
   await expect(page.locator('#cellSide h2')).toHaveText('Order tonight. Parts by morning.');
 });
 
+test('the previews of the concept tour are drawn on the tour, not behind other views', async ({page}) => {
+  const drawn = () => page.evaluate(() => [...document.querySelectorAll('#film canvas')]
+    .filter(c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(Boolean)).length);
+  await openWorld(page, 'walk/scan');
+  await page.locator('#walkPlay').dispatchEvent('click');
+  // They come one to a picture, so a few pictures are enough to show them.
+  await page.waitForFunction(() => document.getElementById('walk').state.u > .03);
+  expect(await drawn()).toBe(0);
+  await page.evaluate(() => { location.hash = '#network'; });
+  await expect(page.locator('#outage')).toBeVisible();
+  await page.evaluate(() => new Promise(done => { let n = 6; (function next() { n-- ? requestAnimationFrame(next) : done(); })(); }));
+  expect(await drawn()).toBe(0);
+  await page.evaluate(() => { location.hash = '#tour'; });
+  await expect.poll(drawn).toBeGreaterThan(1);
+});
+
 test('the walkthrough narrates the step on screen', async ({page}) => {
   await openWorld(page, 'walk');
   await page.getByRole('button', {name: 'Start with sound'}).click();

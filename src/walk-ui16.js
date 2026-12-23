@@ -19,7 +19,7 @@ export function makeWalk({host}){
  function to(n,run=true){
   n=Math.max(0,Math.min(list.length-1,n));
   Object.assign(S,{n,u:0,v:0,shot:0,playing:run,begun:S.begun||run||n>0,depth:false,ended:false,pick:null,result:null});
-  S.take++;drawn='';host.enter(list[n],list[n].shots[0],-1);return S
+  S.take++;drawn='';host.hush();host.enter(list[n],list[n].shots[0],-1);return S
  }
  // Open the cover, or a step from a link. Nothing plays until the first press, so sound can start with it.
  function open(key=''){const n=Math.max(0,list.findIndex(b=>b.key===key));S.begun=!!key;return to(n,false)}
@@ -83,7 +83,7 @@ export function makeWalk({host}){
   c.hidden=!S.begun||m==null;c.firstChild.textContent=clockText(m);c.lastChild.textContent=leftText(m)
  }
  function press(a){
-  const [k,...rest]=a.split('.'),v=rest.join('.');
+  const [k,...rest]=a.split('.'),v=rest.join('.'),busy=()=>S.playing||S.pick!=null,was=busy();
   if(k==='sound'||k==='silent'){host.sound(k==='sound');to(0)}
   if(k==='play'){
    if(!S.begun||S.ended)to(0);
@@ -101,6 +101,8 @@ export function makeWalk({host}){
   }
   if(k==='take'){S.playing=false;host.open(list[S.n].open)}
   if(k==='own')host.open(['cad']);if(k==='plan')host.open(['vision'])
+  // A pause is heard at once, even if the next picture takes a while.
+  if(was&&!busy())host.hush()
  }
  root.onclick=e=>{const b=e.target.closest('[data-walk]');if(b)press(b.dataset.walk)};root.state=S;
  return {S,list,truth,open,resume(){return to(S.n,true)},tick,paint,press,key(k){press({' ':'play',ArrowLeft:'prev',ArrowRight:'next'}[k]||'')},

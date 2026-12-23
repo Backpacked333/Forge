@@ -16,6 +16,8 @@ const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let world,at=0,play=false,exploring=false,t=0,finished=false,rate=1,stopped=false,elapsed=0,frameId,opening=true,filter='auto',quality=1;
 let recoveryUI,rescueMode=false,floorUI,prodUI,producing=false,partUI,single=false,overnight,celling=false,vision,visioning=false,cameFrom='',walk,walking=false,keep=false;
 const state={trace:true,volume:1000,chapter:'home',phase:0,rev:'B',bad:true,safe:true,recycle:true,common:true,explode:false,outage:false,clean:false,baseline:false,sites:3};
+// The previews of the concept tour always show the plan as it starts, not a visitor's changes.
+const plain={...state};
 let ui={};let firstTime=0,latest=0,frames=[],clock=0;
 const scene=() => chapters[at];
 const title=(id,name)=>{let o=$(id);o.title=name;o.setAttribute('aria-label',name)};
@@ -305,7 +307,7 @@ const walkHost={
   if(key==='beyond')state.sites=+k
  },
  open([key,option]){walk.S.playing=false;visit(key==='production'?'produce':key,option);cameFrom='walk';nav(visioning?vision.S.page:'')},
- sound(on){if(on!==audio.enabled)audio.toggle()},reset
+ sound(on){if(on!==audio.enabled)audio.toggle()},hush:audio.hold,reset
 };
 function inject(){borrow(()=>prodUI.release());state.job.auto=false}
 function takeWalk(key){need(()=>{if(key===undefined&&walk.S.begun&&!walk.S.ended)walk.resume();else walk.open(key||'')})}
@@ -342,7 +344,7 @@ function togglePlay(){
  if(exploring){go(at,true,Math.max(0,(elapsed-scene().start)/scene().duration));return}
  if(finished){go(0,true);return}
  if(!play&&state.explode){state.explode=false;scenario()}
- if(!play)reset();play=!play;stopped=!play;renderControls();
+ if(!play)reset();play=!play;stopped=!play;if(!play)audio.hold();renderControls();
 }
 function findAt(v){let i=chapters.length-1;while(i>0&&chapters[i].start>v)i--;return i}
 let seek=$('seek');seek.max=total;
@@ -364,7 +366,7 @@ set('speed',()=>{rate=rate===1?1.5:rate===1.5?2:rate===2?.5:1;show('speed',rate+
 function drawList(list){return list.map(([key,value])=>'<div class="row stat"><span>'+key+'</span><em>'+value+'</em></div>').join('')}
 function drawer(what){
  let modal=$('panel'),c=scene();modal.dataset.page=what;
- if(!modal.open){ui.resume=play;play=false;stopped=true;renderControls()}
+ if(!modal.open){if(walking&&walk.frame.busy)audio.hold();ui.resume=play;play=false;stopped=true;renderControls()}
  let d=details[at],over=pad(at+1)+' / '+c.brow,body='',buttons={};
  function button(id,label,fn,ic='play'){buttons[id]=fn;return '<button class="action" id="'+id+'">'+icon(ic)+label+'</button>'}
  if(what==='capacity'){
@@ -452,25 +454,29 @@ function advance(ts){
  if(at===3&&!state.safe&&state.phase>.81){state.safe=true;scenario()}
  timeline();phaseLabel()
  }
- if(clock<chapters.length&&ts>firstTime+150&&ts-ui.capture>74){
+ // Each preview builds a different scene and can hold up the picture, so they are
+ // only drawn while the strip that holds them is on the screen.
+ const previews=clock<chapters.length&&!!$('film').offsetParent;
+ if(previews&&ts>firstTime+150&&ts-ui.capture>74){
  let c=chapters[clock],out=$('film').children[clock].querySelector('canvas');ui.capture=ts;
- world.snap({...state,chapter:c.id,phase:c.thumb,explode:false,clean:false},out);
+ world.snap({...plain,chapter:c.id,phase:c.thumb,explode:false,clean:false},out);
  clock++;
  }
  state.delta=$('panel').open||$('pxDialog').open||$('logic').open?0:dt;
  if(walking)walk.tick(state.delta);else if(rescueMode)recoveryUI.tick(state.delta);else if(single)partUI.tick(state.delta);else if(producing)prodUI.tick(state.delta);else if(celling)overnight.tick(state.delta);
  if(exploring)world.plant().S.raised=walking;
- world.frame(t,state);if(held)release();
- if(walking){walk.paint();if(rescueMode)recoveryUI.paint();else placePins()}
- else if(rescueMode)recoveryUI.paint();else if(single)partUI.paint();else if(producing)prodUI.paint();else if(celling)overnight.paint();else if(exploring)floorUI.paint();else placePins();
- if(opening){opening=false;$('loading').setAttribute('aria-hidden','true');firstTime=ts;requestAnimationFrame(()=>$('loading').classList.add('done'))}
- if(audio.active)audio.frame(soundFrame());
- if(filter==='auto'&&clock===chapters.length&&dt>0&&dt<.14&&ts>firstTime+5000&&(!stopped||exploring||producing||celling||rescueMode||walking)){
+ // A new size clears the picture, so it is set just before the next one is drawn.
+ if(filter==='auto'&&!previews&&dt>0&&ts>firstTime+5000&&(!stopped||exploring||producing||celling||rescueMode||walking)){
  frames.push(elapsedFrame);
  if(frames.length>=90){let mean=frames.reduce((x,y)=>x+y,0)/frames.length;
  if(mean>.036&&quality>.68){quality=Math.max(.65,quality-.16);world.setQuality(quality)}
  else if(mean<.018&&quality<1){quality=Math.min(1,quality+.07);world.setQuality(quality)}frames=[]}
  }
+ world.frame(t,state);if(held)release();
+ if(walking){walk.paint();if(rescueMode)recoveryUI.paint();else placePins()}
+ else if(rescueMode)recoveryUI.paint();else if(single)partUI.paint();else if(producing)prodUI.paint();else if(celling)overnight.paint();else if(exploring)floorUI.paint();else placePins();
+ if(opening){opening=false;$('loading').setAttribute('aria-hidden','true');firstTime=ts;requestAnimationFrame(()=>$('loading').classList.add('done'))}
+ if(audio.active)audio.frame(soundFrame());
  frameId=requestAnimationFrame(advance)
 }
 function fail(){

@@ -55,6 +55,9 @@ export function installAudio(){
        if(r.source===src){r.source=null;r.done=true;r.offset=r.duration}
     }
  }
+ // Silence the line now. The next picture decides whether it carries on. A pause
+ // also ends an earlier request to hear the line on a step that stands still.
+ function hold(){stop(run);if(run)run.again=false;again=false}
  function toggle(){
    if(!enabled){
      try{start()}catch{failed=true}
@@ -147,5 +150,5 @@ export function installAudio(){
     last={scene:f.scene,playing:f.playing,progress:f.progress,step:f.story?.key,take:f.story?.take};restart=again=false
  }
  return {get enabled(){return enabled},get active(){return enabled||!document.getElementById('mix11').hidden},
-      toggle,adjust,replay,frame,show:ui.show,pace(dt){return dt*scale},visibility,chime(){}}
+      toggle,adjust,replay,hold,frame,show:ui.show,pace(dt){return dt*scale},visibility,chime(){}}
 }
