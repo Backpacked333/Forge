@@ -69,7 +69,7 @@ function pushed(outline,tris,length){
 }
 
 const load=async f=>study(await readCAD(new File([readFileSync(new URL('assets/examples/'+f,import.meta.url))],f)));
-const mount=await load('BM-110.step'),impeller=await load('AX-76.stl'),plate=await load('LP-240.stl'),housing=await load('RX-5.step');
+const mount=await load('BM-110.step'),impeller=await load('AX-76.stl'),plate=await load('LP-240.stl'),housing=await load('RX-5.step'),box=await load('SB-112.stl');
 // One part never has two prices: the overnight cell asks the same for this one.
 {
  const a=answer(mount,{metal:'al',qty:50}),cell=quote(simulate({cycle:a.cut,qty:50,metal:'al',grams:301.7/.35990876879099154}));
@@ -84,7 +84,9 @@ assert.equal(impeller.reach.blocked,0);assert.equal(answer(impeller).verdict,'ha
 for(const part of [mount,impeller,plate,housing])assert.ok(!part.check.sharp&&!part.check.slot&&!part.check.thin&&!part.check.tight.slow);
 assert.ok(answer(plate).asks.some(q=>q.key==='laser'));assert.equal(answer(plate).jaws,false);
 assert.match(answer(housing).steps.at(-1).text,/three jaws.*nine round holes/);
-for(const part of [mount,impeller,plate,housing])for(const metal of ['al','ss']){
+// The sensor box is wrong on purpose. Every check has something to say.
+{const a=answer(box);assert.equal(a.verdict,'change');assert.deepEqual(a.checks.map(c=>c.ok),['change','ask','ask','ask']);assert.equal(a.checks.filter(c=>c.show).length,3);assert.match(a.checks[3].text,/Four holes.*M3/)}
+for(const part of [mount,impeller,plate,housing,box])for(const metal of ['al','ss']){
  const r=part.reach,a=answer(part,{metal});near(r.top+r.side+r.under+r.blocked,1,.005);assert.equal(r.faces.length,part.model.faces);
  assert.ok(!/undefined|NaN|null/.test(JSON.stringify([a.title,a.text,a.steps,a.asks,a.checks.map(c=>[c.title,c.text])])));
 }

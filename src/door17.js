@@ -7,7 +7,7 @@ import {study,answer,metals,exact} from './plan17.js';
 import {makeView,tint} from './view17.js';
 import {icon} from './icons.js';
 
-export const samples=[['BM-110.step','Bearing mount','bm110',{metal:'al',qty:50}],['RX-5.step','Gearbox housing','rx5',{metal:'al',qty:10}],['LP-240.stl','Mounting plate','lp240',{metal:'ss',qty:10}],['AX-76.stl','Impeller','ax76',{metal:'al',qty:1}]];
+export const samples=[['BM-110.step','Bearing mount','bm110',{metal:'al',qty:50}],['RX-5.step','Gearbox housing','rx5',{metal:'al',qty:10}],['LP-240.stl','Mounting plate','lp240',{metal:'ss',qty:10}],['AX-76.stl','Impeller','ax76',{metal:'al',qty:1}],['SB-112.stl','Sensor box, with mistakes','sb112',{metal:'al',qty:10}]];
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
 const usd=(v,n=0)=>'$'+v.toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:n});
 const price=v=>usd(v,v<100?2:0);
@@ -41,7 +41,7 @@ export function makeDoor({root,page,go}){
   ${p.steps.length?`${p.each?`<dl class="dSums"><div><dt>Rough price each</dt><dd data-each>${price(p.each)}</dd></div><div><dt>Cutting, each</dt><dd>${Math.round(p.cut)} min</dd></div><div><dt>${S.qty===1?'One part':S.qty+' parts'}</dt><dd>${price(p.order)}</dd></div></dl>`:'<p class="dNoPrice">No price yet. It would be a guess until those faces have an answer.</p>'}
   <div class="dPicks">${choice('qty','How many',[1,10,50,200].map(n=>[n,n]),S.qty)}${choice('metal','Metal',Object.entries(metals),S.metal)}</div>
   <h2>How we’d make it</h2><ol class="dSteps">${p.steps.map(s=>`<li><button data-v="cut.${s.key}" aria-pressed="${!S.show&&s.key===S.step}" style="--c:${tint[s.key]||'#dfe8ea'}"><b>${s.name}</b><span>${s.text}</span></button></li>`).join('')}</ol>
-  <h2>What a machinist would check</h2><ul class="dChecks">${p.checks.map(c=>`<li class="${c.ok||'fine'}"><h3>${c.title}</h3><p>${c.text}</p>${c.show?`<button data-v="show.${c.key}" aria-pressed="${S.show===c.key}">Show it on the part</button>`:''}</li>`).join('')}</ul>
+  <h2>What a machinist would check</h2><ul class="dChecks">${p.checks.map(c=>`<li class="${c.ok||'fine'}"><h3>${c.title}</h3><p>${c.text}</p>${c.show?`<button data-v="show.${c.key}" aria-pressed="${S.show===c.key}">Show it on the part</button>`:''}</li>`).join('')}</ul>${own||p.checks.some(c=>c.show)?'':`<button class="vLink" data-v="sample.${samples.length-1}">See a part with mistakes in it</button>`}
   <h2>${unsure===1?'One thing we’d ask you':`${['','','Two','Three','Four','Five','Six','Seven'][unsure]} things we’d ask you`}</h2>
   <ul class="dAsks"><li><h3>How exact does it have to be?</h3><p>${p.seat?`The ${p.seat} mm hole looks like the one that matters. `:''}We don’t read limits from the file, so we priced the loosest. A tighter one needs a slower last cut.</p>${choice('limit','Limit, mm',exact.map((v,i)=>[i,'± '+v]),S.limit)}</li>${p.asks.map(a=>`<li><h3>${a.title}</h3><p>${a.text}</p></li>`).join('')}</ul>
   <p class="dLimits"><b>Not checked yet:</b> room for the tool holder, how hard the jaws squeeze, surface finish and limits written on a drawing. The checks above use rules of thumb, so a machinist should still look.</p>`:''}

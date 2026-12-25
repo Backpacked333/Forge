@@ -19,7 +19,7 @@ The ZIP includes a built copy, so the preview works before installing packages. 
 
 | Open | Try this |
 | --- | --- |
-| [Your part](http://127.0.0.1:5173/#part) | Choose a STEP, STL or OBJ file, or one of the four samples. Pick a step to see the part tilt and turn over. The impeller is the hard one. |
+| [Your part](http://127.0.0.1:5173/#part) | Choose a STEP, STL or OBJ file, or one of the five samples. Pick a step to see the part tilt and turn over. The impeller is the hard one, and the sensor box has mistakes for the checks to find. |
 | [Walkthrough](http://127.0.0.1:5173/#walk) | Choose **Start with sound**. Try the choices on the way, open **How it works**, or take over the live controls. |
 | [Vision](http://127.0.0.1:5173/) | Hand a step to software and watch the waiting move. Then follow one part through all seven steps. |
 | [Phase 1](http://127.0.0.1:5173/#phase1) | Try each option, then switch from first customers to ultimate customers. |
