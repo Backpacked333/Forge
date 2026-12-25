@@ -3,6 +3,7 @@ import {makePhase1} from './phase15.js';
 import {photo,slider,matrix} from './vision-kit15.js';
 import {icon} from './icons.js';
 import {makeDoor,doorButtons} from './door17.js';
+import {makeRepair} from './repair-ui18.js';
 
 const seatOf=k=>seats.find(s=>s.key===k);
 // Where each label sits on its photo, in hundredths of the picture.
@@ -31,7 +32,7 @@ export function makeVision({root,go,sound,copy}){
  root.innerHTML=`<div id="vPage">
  <section class="vCover" data-sec="cover">${photo('day','','vDay','100vw',true)}${photo('night','A robot arm loading a part in a dark machine shop, lit only by the running machines','vNight','100vw',true)}
   <div class="vCoverText"><h1>Send a design.<br>Get the part.</h1><p>FORGE is a plan for factories that run themselves. Try the first step now: give it a part, and see how it would be held, cut and priced.</p>
-  ${doorButtons}<div class="dMore"><button class="vLink" data-v="go.walk">Start the walkthrough</button><button class="vLink" data-v="to.why">Read the plan</button><button class="vLink" data-v="phase1">Go to Phase 1</button></div></div>
+  ${doorButtons}<div class="dMore"><button class="vLink" data-v="go.repair">Fix a broken part</button><button class="vLink" data-v="go.walk">Start the walkthrough</button><button class="vLink" data-v="to.why">Read the plan</button><button class="vLink" data-v="phase1">Go to Phase 1</button></div></div>
   <p class="vNote">This is research and ideation. The photos are concept images. The numbers come from our own simulations, or are marked as assumptions.</p></section>
  <div class="vNav" role="navigation" aria-label="Sections">${nav.map(([k,n])=>`<button data-v="to.${k}">${n}</button>`).join('')}</div>
 
@@ -57,6 +58,8 @@ export function makeVision({root,go,sound,copy}){
   <div class="vGo"><button class="vSoft" data-v="stepBack" aria-label="Previous step">${icon('left')}</button><button class="vMain" data-v="stepOn"></button><button class="vLink" data-v="go.cell">Watch it run in 3D</button>
    <div class="vSeat"><span id="seatAsk">What would you own?</span><div role="group" aria-labelledby="seatAsk">${seats.map(s=>`<button data-v="seat.${s.key}" aria-pressed="false">${s.name}</button>`).join('')}</div></div></div></div></section>
 
+ <section class="vDark vMend" data-sec="mend"><div class="vIn"><div><h2>It could bring old parts back, too.</h2><p>A machine stops because one part broke, and nobody makes it any more. Send what is left and the sheet it was made from. FORGE would work out what is broken, what is worn and what someone changed, then make it as it was meant to be.</p><div class="vGo"><button class="vMain" data-v="go.repair">Fix a broken part</button></div><p class="vSmall">A demonstration with a made-up part. We don’t take parts in yet.</p></div><figure>${photo('caliper','Two hands measuring a machined part beside its drawing')}</figure></div></section>
+
  <section class="vLight" data-sec="memory"><div class="vIn vTwo"><div><h2>The hundredth part should be easier than the first.</h2><p>In most shops, what worked stays in one person’s head. When they retire, it leaves with them. Here every part leaves its answer behind, so each new design starts closer to finished.</p><p>That is what makes this a company and not a machine shop. The machines can be bought by anyone. The memory can’t.</p></div>
   <div class="vMemory"><div data-memory></div><div class="vPair">${slider('designs','Different designs made',1,1000,1,100,'100')}${slider('saving','Work saved each time experience doubles',5,35,1,20,'20%')}</div><p class="vSmall">An assumption, and the first thing we would try to prove. The first design takes ${firstDesign/60} hours of expert time here.</p></div></div></section>
 
@@ -74,10 +77,10 @@ export function makeVision({root,go,sound,copy}){
   ${seats.map(s=>`<article data-own="${s.key}" id="seat-${s.key}">${photo(s.image,'','','(max-width:760px) 100vw, 45vw')}<div><span>${s.name}</span><h3>${s.title}</h3><dl><div><dt>You own</dt><dd>${s.own}</dd></div><div><dt>The hard part</dt><dd>${s.hard}</dd></div><div><dt>Where you’d start</dt><dd>${s.start}</dd></div><div><dt>What it unlocks</dt><dd>${s.unlock}</dd></div><div><dt>You, probably</dt><dd>${s.you}</dd></div></dl><button class="vLink" data-v="go.${s.go[0]}">${s.go[1]}${icon('right')}</button></div></article>`).join('')}</div></section>
 
  <section class="vDark vEnd" data-sec="end">${photo('ship','Finished parts packed in a box beside an open loading door at sunrise')}<div class="vIn"><h2>Bring a part we can’t make.</h2><p>Open a design of your own and watch the planner take it apart. If it gets something wrong, or one of the three seats sounds like yours, tell the person who sent you this link.</p><div class="vGo"><button class="vMain" data-v="pick">Choose your part</button><button class="vSoft" data-v="copy">Copy the link to this page</button></div></div></section>
- </div><div id="pPage" hidden></div><div id="dPage" hidden></div>`;
+ </div><div id="pPage" hidden></div><div id="dPage" hidden></div><div id="fPage" hidden></div>`;
 
  const $=q=>root.querySelector(q),$$=q=>[...root.querySelectorAll(q)],still=matchMedia('(prefers-reduced-motion:reduce)').matches;
- const phase=makePhase1({root:$('#pPage'),go}),door=makeDoor({root,page:$('#dPage'),go});
+ const phase=makePhase1({root:$('#pPage'),go}),door=makeDoor({root,page:$('#dPage'),go}),repair=makeRepair({root,page:$('#fPage'),go});
 
  function paintTries(){
    const n=tries(S.wait),one=S.wait+designDays,p=v=>v/quarter*100;
@@ -135,10 +138,10 @@ export function makeVision({root,go,sound,copy}){
    root.scrollTo({top:key==='cover'?0:n.offsetTop-(innerWidth<760?0:48),behavior:smooth&&!still?'smooth':'instant'})
  }
  function open(page,option,clicked){
-   const changed=S.page!==page;S.page=page;$('#vPage').hidden=page!=='vision';$('#pPage').hidden=page!=='phase1';$('#dPage').hidden=page!=='part';
+   const changed=S.page!==page;S.page=page;$('#vPage').hidden=page!=='vision';$('#pPage').hidden=page!=='phase1';$('#dPage').hidden=page!=='part';$('#fPage').hidden=page!=='repair';
    if(changed)root.scrollTop=0;
    if(page==='phase1'){phase.open(option);if(option&&(clicked||option!=='software'||!changed))phase.reveal()}
-   if(page==='part')door.enter();
+   if(page==='part')door.enter(option?.file);if(page==='repair')repair.enter();
    spy()
  }
  const step=n=>{S.step=n;S.recut=false;paintStep()};
@@ -149,7 +152,7 @@ export function makeVision({root,go,sound,copy}){
  }
  function act(v){
    const [a,k]=v.split('.');
-   if(door.act(a,k))return;
+   if(door.act(a,k)||repair.act(a,k))return;
    if(a==='to')to(k);
    if(a==='phase1')go('phase1');
    if(a==='option')go('phase1',k);
@@ -174,7 +177,7 @@ export function makeVision({root,go,sound,copy}){
  const secs=$$('#vPage [data-sec]'),tabs=$$('.vNav button');
  function spy(){
    if(S.page==='phase1'){S.section=phase.S.option;return}
-   if(S.page==='part'){S.section='part';return}
+   if(S.page==='part'||S.page==='repair'){S.section=S.page;return}
    const mid=root.scrollTop+root.clientHeight*.42;let cur=secs[0];for(const s of secs)if(s.offsetTop<=mid)cur=s;
    S.section=cur.dataset.sec;const tab={now:'problem',memory:'loop',end:'team'}[S.section]||S.section;
    tabs.forEach(t=>t.setAttribute('aria-current',String(t.dataset.v==='to.'+tab)))
@@ -186,13 +189,13 @@ export function makeVision({root,go,sound,copy}){
    // Narration follows what is on screen: the section, or the step of the loop.
    get cue(){
      // Nothing is recorded for a part the guide has never seen.
-     if(S.page==='part')return '';
+     if(S.page==='part'||S.page==='repair')return '';
      if(S.page==='phase1')return 'v_'+phase.S.option+(phase.S.who==='later'&&['software','cell'].includes(phase.S.option)?'_later':'');
      return S.section==='loop'?'v_loop_'+loop[S.step].key:'v_'+S.section
    },
    // Arrows move between tabs, or between steps while the page itself has the focus.
    key(k,target){
-     const tab=target.matches?.('[role=tab]'),on=k==='ArrowRight'?1:-1;if(S.page==='part'||!tab&&target!==root&&target!==document.body)return false;
+     const tab=target.matches?.('[role=tab]'),on=k==='ArrowRight'?1:-1;if(S.page==='part'||S.page==='repair'||!tab&&target!==root&&target!==document.body)return false;
      if(S.page==='phase1'){phase.step(on,o=>go('phase1',o));return true}
      if(S.section!=='loop'&&!tab)return false;
      step((S.step+on+7)%7);if(tab)$$('.vRail button')[S.step].focus({preventScroll:true});return true

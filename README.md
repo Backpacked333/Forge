@@ -3,6 +3,7 @@
 The vision for FORGE, a factory that takes in a design and sends out a finished part with nobody in the building. It is research and ideation, shown as things you can work with your hands.
 
 - **The front door** (`#part`) takes a part of your own. It shows how the part would be held and cut, a rough price, what a machinist would worry about, and what it would have to ask you first. The file is read in the browser and never leaves it.
+- **The repair demo** (`#repair`) follows a broken arm and its 1994 spec sheet to a new part. It decides, size by size, whether to believe the paper, the part or the owner. The part and its scan are made up.
 - **The walkthrough** (`#walk`) is the guided way in. It follows one order of 48 gearboxes from a cancelled delivery to a truck, then the three ways to start the business, then what it could become. Every step ends with the question the next one answers. The pictures are the simulators themselves, so any step can be taken over.
 - **The Vision and Phase 1 pages** make the same argument in words and sums: the goal, the problem, the seven decisions between a file and a box, and three ways to start.
 - **The simulators** are the working models behind it: one order, an overnight cell, a factory floor, CAD inspection and capacity planning.
@@ -20,6 +21,7 @@ The ZIP includes a built copy, so the preview works before installing packages. 
 | Open | Try this |
 | --- | --- |
 | [Your part](http://127.0.0.1:5173/#part) | Choose a STEP, STL or OBJ file, or one of the five samples. Pick a step to see the part tilt and turn over. The impeller is the hard one, and the sensor box has mistakes for the checks to find. |
+| [Broken part](http://127.0.0.1:5173/#repair) | Choose where the arm snapped and how far the bore wore. Follow the eight steps, try “Copy what arrived”, answer the owner’s question and download the new sheet. |
 | [Walkthrough](http://127.0.0.1:5173/#walk) | Choose **Start with sound**. Try the choices on the way, open **How it works**, or take over the live controls. |
 | [Vision](http://127.0.0.1:5173/) | Hand a step to software and watch the waiting move. Then follow one part through all seven steps. |
 | [Phase 1](http://127.0.0.1:5173/#phase1) | Try each option, then switch from first customers to ultimate customers. |
@@ -72,6 +74,7 @@ The included `.gitignore` keeps local secrets, installed packages and the prebui
 | --- | --- |
 | Walkthrough | [walk16.js](src/walk16.js) holds the steps, their words, the choices and the sums behind them. [walk-ui16.js](src/walk-ui16.js) plays them over the simulators and [walk16.css](src/walk16.css) styles them. `node test-walk16.mjs` checks the words against the simulation. |
 | Front door | [reach17.js](src/reach17.js) works out which surfaces a straight tool can reach, [check17.js](src/check17.js) measures corners, gaps and walls, [plan17.js](src/plan17.js) turns that into steps, questions and a price, [door17.js](src/door17.js) and [door17.css](src/door17.css) draw the page, and [view17.js](src/view17.js) shows the part. `node test-door17.mjs` and `node test-check17.mjs` check it on shapes with known answers. |
+| Repair demo | [arm18.js](src/arm18.js) draws, wears and snaps the arm, [repair18.js](src/repair18.js) reads the sheet, lines up the scan, measures and rebuilds, [repair-ui18.js](src/repair-ui18.js) and [repair-view18.js](src/repair-view18.js) show it. `node test-repair18.mjs` checks it. |
 | Navigation, layout and 3D rendering | [app.js](src/app.js), [index.html](src/index.html), [style.css](src/style.css), [render.js](src/render.js) |
 | Vision and Phase 1 | [vision15.js](src/vision15.js) holds the words, sources and sums. [vision-ui15.js](src/vision-ui15.js) and [phase15.js](src/phase15.js) draw the pages, [vision15.css](src/vision15.css) styles them, and the pictures are in [assets/vision](src/assets/vision/). |
 | Shared look | [shell13.css](src/shell13.css) for every mode's type, buttons and player, [look13.js](src/look13.js) for shadow and lens, [look15.js](src/look15.js) for the light inside the halls, [grounds13.js](src/grounds13.js) for the campus outside the halls |
