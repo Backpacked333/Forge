@@ -193,13 +193,13 @@ function placePins(){
  })
 }
 let linked=false,arriving=false,lost=false,wanted='',place=0;
-const titles={'#walk':'walkthrough','#vision':'factories that run themselves','#phase1':'Phase 1','#order':'one order','#cad':'your part','#production':'production','#cell':'overnight cell','#explore':'factory floor','#network':'network','#tour':'tour'};
+const titles={'#walk':'walkthrough','#vision':'factories that run themselves','#phase1':'Phase 1','#part':'could we make it?','#order':'one order','#cad':'your part','#production':'production','#cell':'overnight cell','#explore':'factory floor','#network':'network','#tour':'tour'};
 // Opening a link must not add a second entry to the browser's history.
 const arrive=fn=>{arriving=true;try{fn()}finally{arriving=false}};
 function nav(front=''){
  if(!keep&&walking){walking=false;state.reach=false;state.sites=3;giveBack();overnight.leave()}
  const reading=visioning;visioning=!!front;if(visioning){rescueMode=single=producing=exploring=celling=play=false;if(cameFrom!=='walk')cameFrom=''}
- const target=walking?'#walk'+(walk.S.begun?'/'+walk.frame.key:''):front==='phase1'?'#phase1/'+vision.option:front?'#vision':rescueMode?'#order':single?'#cad':producing?'#production':celling?'#cell':exploring?'#explore':at===13?'#network':'#tour';
+ const target=walking?'#walk'+(walk.S.begun?'/'+walk.frame.key:''):front==='phase1'?'#phase1/'+vision.option:front==='part'?'#part':front?'#vision':rescueMode?'#order':single?'#cad':producing?'#production':celling?'#cell':exploring?'#explore':at===13?'#network':'#tour';
  const sub=!walking&&(producing&&['#batch','#surge'].includes(location.hash)||exploring&&['#flow','#campus','#aisle'].includes(location.hash));
  if(linked&&!sub&&location.hash!==target)try{
    // Every place is a page of its own, so Back goes to the last one. The tour runs into the network by itself.
@@ -212,10 +212,10 @@ function nav(front=''){
  document.body.classList.toggle('rescue',rescueMode);document.body.classList.toggle('single',single);document.body.classList.toggle('producing',producing);document.body.classList.toggle('incell',celling);document.body.classList.toggle('home',!visioning&&!walking&&!at&&!exploring&&!producing&&!celling);document.body.classList.toggle('floor',exploring);document.body.classList.toggle('invision',visioning);document.body.classList.toggle('walking',walking);
  const factory=!visioning&&!walking&&(producing||exploring||celling||rescueMode||single||at===13);
  document.body.classList.toggle('infactory',factory);
- const tab=walking?'walkTab':front==='vision'?'visionTab':front?'phaseTab':factory?'plantTab':'';
+ const tab=walking?'walkTab':front==='phase1'?'phaseTab':front?'visionTab':factory?'plantTab':'';
  for(let key of ['walkTab','visionTab','phaseTab','plantTab'])$(key).setAttribute('aria-current',String(key===tab));
  for(let key of ['cellTab','makeOne','rescue','produce','explore','network'])$(key).setAttribute('aria-current',String(key===(celling?'cellTab':single?'makeOne':rescueMode?'rescue':producing?'produce':exploring?'explore':'network')));
- $('frontBack').hidden=!cameFrom;show('frontBack',({phase1:'Back to Phase 1',walk:'Back to the walkthrough'})[cameFrom]||'Back to Vision');
+ $('frontBack').hidden=!cameFrom;show('frontBack',({phase1:'Back to Phase 1',part:'Back to the answer',walk:'Back to the walkthrough'})[cameFrom]||'Back to Vision');
  if(factory){const n=$('where').querySelector('[aria-current=true]');$('where').scrollLeft=n.offsetLeft-($('where').clientWidth-n.offsetWidth)/2}
 }
 function setPhase(p){state.phase=Math.min(1,Math.max(0,p));elapsed=scene().start+scene().duration*state.phase;timeline()}
@@ -245,9 +245,9 @@ function need(fn){
 // Links from the pages into the running factory.
 function visit(key,option){
  if(key==='walk')return takeWalk(option);
- if(key==='phase1'||key==='vision')return front(key,option);
+ if(key==='phase1'||key==='vision'||key==='part')return front(key,option);
  const from=vision.S.page;wanted='#'+key;
- need(()=>{({cell:overnightCell,order:()=>launch(option),explore:()=>{explore();if(option)world.plant().select(option)},network:()=>go(13,true),produce:()=>produce('production'),cad:()=>makeOne()})[key]();cameFrom=from;nav()})
+ need(()=>{({cell:overnightCell,order:()=>launch(option),explore:()=>{explore();if(option)world.plant().select(option)},network:()=>go(13,true),produce:()=>produce('production'),cad:()=>makeOne(option?.file,false,option?.metal)})[key]();cameFrom=from;nav()})
 }
 // The walkthrough borrows each simulator's scene. `keep` holds its own words on
 // screen while the simulator behind them changes.
@@ -320,10 +320,10 @@ function launch(atShot){
    reset();play=false;stopped=false;exploring=producing=single=celling=false;rescueMode=true;nav();
    state.chapter='rx';state.phase=0;state.job=recoveryUI.enter(typeof atShot==='string'?atShot:'hero');fade();html('pins','')
 }
-function makeOne(file,keep=false){
+function makeOne(file,keep=false,metal){
    rescueMode=false;
    reset();play=false;stopped=false;exploring=false;producing=false;celling=false;single=true;nav();
-   state.chapter='part';state.phase=0;state.job=partUI.enter(file,keep);fade();html('pins','')
+   state.chapter='part';state.phase=0;state.job=partUI.enter(file,keep,metal);fade();html('pins','')
 }
 function produce(mode='production'){
    rescueMode=false;
@@ -511,6 +511,7 @@ function boot(){
    if(['','#vision'].includes(route))front('vision');
    else if(['#walk','#story'].includes(route))need(()=>arrive(()=>walk.open(option||'')));
    else if(route==='#phase1')front('phase1',option);
+   else if(route==='#part')front('part');
    else need(()=>arrive(factoryLink))
  }
  function factoryLink(){

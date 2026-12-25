@@ -2,6 +2,15 @@
 
 See [README.md](README.md) for local setup. Run npm commands from the project root. Source paths in this guide are relative to `src/`.
 
+## Front door
+
+Open #part, or choose a part on the front page. Without a file it shows the sample bearing mount.
+
+- reach17.js lays the part on its broadest side and looks at it from the six sides of the file's axes. Surface that is hidden from above and below is checked from the other sides, then from 90 directions all around. Whatever is still hidden is colored red, and the part gets no price.
+- It looks along straight lines and ignores the width of the tool. It doesn't check inside corners, thin walls, threads, clamping force or collisions, and it doesn't read tolerances from a file. The page says so.
+- The cutting time and the block come from route6.js and the price from cell14.js, so the CAD lab and the overnight cell agree with it. The rates are assumptions. The price is not a quote.
+- A file with an open surface, more than one body, or a size outside the mill is refused with a reason.
+
 ## Walkthrough
 
 `#walk` is the guided way in. It has 29 steps in seven parts: the problem, plan it, make it, check it, build it, where to start and what it becomes. It borrows the scenes of the other modes and sets their clocks, so each picture is the running simulation and not a video. The factory clock shows order time through the first five parts and is hidden for the last two, which are not part of the order.
