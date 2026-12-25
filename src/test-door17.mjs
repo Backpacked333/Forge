@@ -63,7 +63,7 @@ function pushed(outline,tris,length){
 {
  const box=flat(new BoxGeometry(80,60,30)),two=[...box,...box.map((v,i)=>i%3?v:v+200)];
  for(const [tris,title] of [[box.slice(9),/isn’t closed/],[two,/more than one part/],[box.map(v=>v/40),/units/]]){
-  const a=answer(study(await stl(tris)));assert.equal(a.verdict,'stop');assert.match(a.title,title);assert.equal(a.each,undefined);assert.equal(a.steps.length,0)
+  const a=answer(study(await stl(tris)));assert.equal(a.verdict,'stop');assert.match(a.title,title);assert.equal(a.each,undefined);assert.equal(a.steps.length+a.checks.length,0)
  }
  const big=answer(study(await stl(box.map(v=>v*8))));assert.equal(big.verdict,'stop');assert.match(big.title,/too big/)
 }
@@ -79,11 +79,13 @@ const mount=await load('BM-110.step'),impeller=await load('AX-76.stl'),plate=awa
  assert.ok(answer(mount,{qty:1}).each>answer(mount,{qty:200}).each&&answer(mount,{metal:'ss'}).each>answer(mount,{metal:'al'}).each);
 }
 // With too few directions the impeller looked impossible. It is only hard.
-assert.equal(impeller.reach.blocked,0);assert.equal(answer(impeller).verdict,'hard');assert.ok(answer(impeller).asks.some(q=>q.key==='lean'));
+assert.equal(impeller.reach.blocked,0);assert.equal(answer(impeller).verdict,'hard');assert.equal(answer(impeller).checks.find(c=>c.key==='slot').ok,'ask');
+// Nothing about the examples has to change. The mount's pockets have radii of 5 and 3.95.
+for(const part of [mount,impeller,plate,housing])assert.ok(!part.check.sharp&&!part.check.slot&&!part.check.thin&&!part.check.tight.slow);
 assert.ok(answer(plate).asks.some(q=>q.key==='laser'));assert.equal(answer(plate).jaws,false);
 assert.match(answer(housing).steps.at(-1).text,/three jaws.*nine round holes/);
 for(const part of [mount,impeller,plate,housing])for(const metal of ['al','ss']){
  const r=part.reach,a=answer(part,{metal});near(r.top+r.side+r.under+r.blocked,1,.005);assert.equal(r.faces.length,part.model.faces);
- assert.ok(!/undefined|NaN|null/.test(JSON.stringify([a.title,a.text,a.steps,a.asks])));
+ assert.ok(!/undefined|NaN|null/.test(JSON.stringify([a.title,a.text,a.steps,a.asks,a.checks.map(c=>[c.title,c.text])])));
 }
 console.log('Front door: reach, plan, questions and price agree.');
