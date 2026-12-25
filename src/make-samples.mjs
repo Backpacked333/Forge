@@ -1,4 +1,4 @@
-// Regenerate the two original STL examples with node make-samples.mjs.
+// Regenerate the three original STL examples with node make-samples.mjs.
 // All dimensions are millimetres, positive Z is up. These are demo meshes.
 import {Vector2, Vector3, ShapeUtils} from 'three'
 import {writeFileSync, mkdirSync} from 'node:fs'
@@ -133,6 +133,24 @@ function mountingPlate(){
   return holes.length
 }
 await save('LP-240',[240,142,3],mountingPlate())
+
+// A box for a sensor, with mistakes on purpose: a battery bay with sharp
+// corners, a 1.2 mm wall beside it and a deep, narrow cable slot. The four
+// holes are the size you drill for an M3 thread.
+function sensorBox(){
+  const H=26,side=(l,lo,hi)=>l.forEach((p,i)=>{const q=l[(i+1)%l.length];quad(at(p,lo),at(q,lo),at(q,hi),at(p,hi))})
+  const at=(p,z)=>new Vector3(p.x,p.y,z)
+  const box=(x0,x1,y,r)=>{const c=[[x0,-y],[x1,-y],[x1,y],[x0,y]];return r?rounded(c.map(p=>[...p,r])):c.map(p=>point(...p))}
+  const outer=box(-56,56,38,8),pockets=[[box(-50,-12,26),4],[box(-10.8,36,26,4),4],[box(42.5,45.5,18,1.499),4]]
+  for(const x of [-49,49])for(const y of [-31,31])pockets.push([seq(40,i=>point(x+1.25*cos(tau*i/40),y+1.25*sin(tau*i/40))),16])
+  if(ShapeUtils.isClockWise(outer))outer.reverse()
+  for(const [l] of pockets)if(!ShapeUtils.isClockWise(l))l.reverse()
+  const cap=(l,holes,z,up)=>{const all=[l,...holes].flat();for(const [i,j,k] of ShapeUtils.triangulateShape(l,holes))up?face(at(all[i],z),at(all[j],z),at(all[k],z)):face(at(all[k],z),at(all[j],z),at(all[i],z))}
+  side(outer,0,H);cap(outer,[],0,false);cap(outer,pockets.map(p=>p[0]),H,true)
+  for(const [l,z] of pockets){side(l,z,H);cap([...l].reverse(),[],z,true)}
+  return 0
+}
+await save('SB-112',[112,76,26],sensorBox())
 
 // One connected polar loft, no intersecting blade meshes. The annular gaps
 // share their boundary vertices with each root. The rear bowl reduces

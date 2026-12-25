@@ -107,6 +107,14 @@ test('the machinist checks point at what they found', async ({page}) => {
   await expect(page.locator('#dPage')).not.toHaveClass(/flat/);
 });
 
+test('a sample with mistakes shows what the checks catch', async ({page}) => {
+  await openWorld(page, 'part');
+  await page.getByRole('button', {name: 'See a part with mistakes in it'}).click();
+  await expect(answer(page).locator('.dFile')).toHaveText(/^Our sample: SB-112\.stl/);
+  await expect(page.locator('.dChecks').getByRole('button', {name: 'Show it on the part'})).toHaveCount(3);
+  await expect(page.getByRole('button', {name: 'See a part with mistakes in it'})).toHaveCount(0);
+});
+
 test('the part goes on to the CAD lab with its metal, and back', async ({page}) => {
   await openWorld(page, 'part');
   await answer(page).getByRole('button', {name: '316L stainless'}).click();
