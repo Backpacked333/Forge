@@ -1,12 +1,12 @@
 // Can a cutter get there? For each side a part can be cut from, find the
 // surface that a straight tool can touch. This looks along straight lines only.
-// It knows nothing about tool width, so a sharp inside corner still counts.
+// It knows nothing about tool width. check17.js looks at that.
 //
 // Points are in the drawing's own X, Y and Z, in millimeters from the center.
 const AX=['X','Y','Z'],N=320,LIFT=1.6,angles=90;
-const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-const unit=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)};
+export const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+export const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+export const unit=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)};
 const axis=(k,s=1)=>[0,1,2].map(i=>i===k?s:0);
 export const nameOf=(k,s)=>(s>0?'+':'-')+AX[k];
 
@@ -53,12 +53,16 @@ function sees(sky,pts,i){
  return top[y*N+x]<=dot(p,d)+size*1.5
 }
 
-export function reach(model){
+// The part's triangles in millimeters, with points spread over its surface.
+export function drawing(model){
  const g=model.geometry.attributes.position.array,extent=Math.max(...model.dims),s=extent/3.5,xyz=new Float32Array(g.length);
  let signed=0;
  for(let i=0;i<g.length;i+=3){xyz[i]=g[i]*s;xyz[i+1]=-g[i+2]*s;xyz[i+2]=g[i+1]*s}
  for(let p=0;p<xyz.length;p+=9)signed+=dot([xyz[p],xyz[p+1],xyz[p+2]],cross([xyz[p+3],xyz[p+4],xyz[p+5]],[xyz[p+6],xyz[p+7],xyz[p+8]]));
- const pts=sample(xyz,extent,signed<0?-1:1),total=pts.area.reduce((a,b)=>a+b,0);
+ const flip=signed<0?-1:1,pts=sample(xyz,extent,flip);
+ return {xyz,extent,flip,pts,total:pts.area.reduce((a,b)=>a+b,0)}
+}
+export function reach(model,{xyz,extent,pts,total}=drawing(model)){
  const all=Array.from({length:pts.n},(_,i)=>i);
  const look=(d,list=all)=>{const sky=skyline(xyz,d,extent),hit=new Uint8Array(pts.n);let area=0,open=0;
   for(const i of list)if(sees(sky,pts,i)){hit[i]=1;area+=pts.area[i];open+=pts.area[i]*Math.max(0,dot(d,[pts.face[3*i],pts.face[3*i+1],pts.face[3*i+2]]))}
@@ -101,7 +105,7 @@ export function reach(model){
  for(let i=0;i<pts.n;i++)share[group[i]]+=pts.area[i]/total;
  // Specks smaller than the squares we look through are not a finding.
  const blocked=share[4]>.004?share[4]:0;
- const faces=new Uint8Array(g.length/9),votes=new Map();
+ const faces=new Uint8Array(xyz.length/9),votes=new Map();
  for(let i=0;i<pts.n;i++){const key=pts.owner[i]*5+group[i];votes.set(key,(votes.get(key)||0)+1)}
  const most=new Uint16Array(faces.length);
  for(const [key,n] of votes){const f=Math.floor(key/5);if(n>most[f]){most[f]=n;faces[f]=key%5}}

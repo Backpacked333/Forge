@@ -6,6 +6,20 @@ const example = name => fileURLToPath(new URL('../../src/assets/examples/' + nam
 const answer = page => page.locator('#dPage [data-answer]');
 const fits = page => page.evaluate(() => { const e = document.querySelector('#vision'); return e.scrollWidth - e.clientWidth; });
 
+// A block w × d × h with a square window a × b through it, as an OBJ file.
+function frame(w, d, a, b, h) {
+  const ring = (x, y, z) => [[x, y], [-x, y], [-x, -y], [x, -y]].map(([p, q]) => `v ${p / 2} ${q / 2} ${z}`);
+  const points = [...ring(w, d, 0), ...ring(a, b, 0), ...ring(w, d, h), ...ring(a, b, h)], faces = [];
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4, quad = (...q) => faces.push('f ' + q.map(v => v + 1).join(' '));
+    quad(i, j, j + 8, i + 8);
+    quad(i + 4, i + 12, j + 12, j + 4);
+    quad(i + 8, j + 8, j + 12, i + 12);
+    quad(i, i + 4, j + 4, j);
+  }
+  return [...points, ...faces].join('\n') + '\n';
+}
+
 test('a visitor hands over a part on the front page and gets an answer', async ({page}) => {
   await openWorld(page, '');
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.vCover').getByRole('button', {name: 'Choose your part'}).click()]);
@@ -70,6 +84,27 @@ test('a part that can’t be made gets a reason, and no price or demo', async ({
   await expect(answer(page).locator('h1')).toHaveText('This shape isn’t closed.');
   await expect(page.locator('[data-each]')).toHaveCount(0);
   await expect(page.getByRole('button', {name: 'Watch it being made'})).toHaveCount(0);
+});
+
+test('the machinist checks point at what they found', async ({page}) => {
+  await openWorld(page, 'part');
+  const checks = page.locator('.dChecks');
+  await expect(checks.locator('li')).toHaveCount(4);
+  await expect(checks).toContainText('The inside corners are round enough.');
+  await expect(checks).toContainText('Do those holes need threads?');
+  await expect(checks.getByRole('button')).toHaveCount(0);
+  // An open frame with a square window: four corners a round cutter can't make.
+  await page.locator('[data-file]').setInputFiles({name: 'frame.obj', mimeType: 'text/plain', buffer: Buffer.from(frame(80, 60, 40, 30, 20))});
+  await expect(answer(page).locator('h1')).toHaveText('FORGE could make this with one change.');
+  await expect(checks).toContainText('Four inside corners are sharp.');
+  const show = checks.getByRole('button', {name: 'Show it on the part'});
+  await show.click();
+  await expect(show).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-key]')).toHaveText('The corners we mean');
+  await answer(page).getByRole('button', {name: /Cut from above/}).click();
+  await expect(show).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('[data-key]')).toHaveText('Drag to turn it');
+  await expect(page.locator('#dPage')).not.toHaveClass(/flat/);
 });
 
 test('the part goes on to the CAD lab with its metal, and back', async ({page}) => {

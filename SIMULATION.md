@@ -7,7 +7,10 @@ See [README.md](README.md) for local setup. Run npm commands from the project ro
 Open #part, or choose a part on the front page. Without a file it shows the sample bearing mount.
 
 - reach17.js lays the part on its broadest side and looks at it from the six sides of the file's axes. Surface that is hidden from above and below is checked from the other sides, then from 90 directions all around. Whatever is still hidden is colored red, and the part gets no price.
-- It looks along straight lines and ignores the width of the tool. It doesn't check inside corners, thin walls, threads, clamping force or collisions, and it doesn't read tolerances from a file. The page says so.
+- check17.js then measures what a machinist looks for. An inside corner is sharp when a cutter can't stand on either of its two faces. A rounded one is judged by its depth against the widest cutter that fits. Gaps are measured in front of about 4,500 points, and the metal behind them.
+- The limits are rules of thumb: a cutter may stick out 4 times its width before we ask and 8 times before we want a change, and a wall may be 10 times as tall as it is thick, or 0.8 mm thin. They don't change the price. The page says when something isn't priced.
+- A hole the size of a tapping drill, M3 to M12, gets a question about threads. The file can't answer it.
+- It doesn't check the tool holder, clamping force, surface finish or collisions, and it doesn't read tolerances from a file. Folds shorter than about 0.8% of the part are skipped as mesh noise. A corner rounded with triangles that don't line up along it isn't measured.
 - The cutting time and the block come from route6.js and the price from cell14.js, so the CAD lab and the overnight cell agree with it. The rates are assumptions. The price is not a quote.
 - A file with an open surface, more than one body, or a size outside the mill is refused with a reason.
 

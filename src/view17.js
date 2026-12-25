@@ -5,7 +5,7 @@ import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {environment} from './hall.js';
 
-export const tint={top:'#35dfc0',side:'#7fb4ff',under:'#ffc46b',blocked:'#ff7a5c'};
+export const tint={top:'#35dfc0',side:'#7fb4ff',under:'#ffc46b',blocked:'#ff7a5c',found:'#ff5cc8'};
 // The same colors, deeper, because the light on the bench washes them out.
 const lit={top:0x0fae92,side:0x3f7fe0,under:0xe0942a,blocked:0xe23c1c};
 const groups=[,'top','under','side','blocked'],bare=new T.Color(0x7f8a90);
@@ -23,7 +23,7 @@ export function makeView(canvas,still){
  const steel=new T.MeshStandardMaterial({color:0x59646a,metalness:.85,roughness:.38}),carbide=new T.MeshStandardMaterial({color:0xd6dcdf,metalness:1,roughness:.2});
  const turn=new T.Group(),jaws=new T.Group(),tool=new T.Group();scene.add(turn,jaws,tool);
  tool.add(new T.Mesh(new T.CylinderGeometry(.075,.075,.62,32),carbide),new T.Mesh(new T.CylinderGeometry(.2,.13,.42,40),steel));tool.children[0].position.y=.31;tool.children[1].position.y=.8;
- let part=null,block=null,colors=null,faces=null,step='hold',spin=null,queued=0,size=[1,1,1],lean=new T.Vector3(0,1,0);
+ let part=null,block=null,marks=null,frame=null,colors=null,faces=null,step='hold',spin=null,queued=0,size=[1,1,1],lean=new T.Vector3(0,1,0);
 
  const draw=()=>{queued||=requestAnimationFrame(now=>{queued=0;if(spin)advance(now);rend.render(scene,camera);if(spin)draw()})};
  orbit.addEventListener('change',draw);
@@ -43,7 +43,7 @@ export function makeView(canvas,still){
  function advance(now){
   spin.at??=now;const p=Math.min(1,(now-spin.at)/760);
   turn.quaternion.slerpQuaternions(spin.from,spin.to,ease(p));settle();orbit.update();
-  if(p===1){spin=null;tool.visible=step!=='hold'}
+  if(p===1){spin=null;tool.visible=!!tint[step]}
  }
  function paint(){
   if(!faces)return;
@@ -63,14 +63,15 @@ export function makeView(canvas,still){
  }
  new ResizeObserver(fit).observe(canvas);
  function show(model,reach,plan){
+  unmark();
   if(part){turn.remove(part);part.geometry.dispose();part.material.dispose()}
   clear(jaws);if(block){turn.remove(block);block.geometry.dispose();block.material.dispose();block=null}
   const g=model.geometry.clone(),k=3.5/Math.max(...model.dims),fr=reach?.frame;
   faces=reach?.faces||null;
-  if(fr){
+  frame=null;if(fr){
    // The file's X, Y, Z, turned so that the side to cut first faces up.
    const to=v=>[v[0],v[2],-v[1]],m=new T.Matrix4().makeBasis(new T.Vector3(...to(fr.right)),new T.Vector3(...to(fr.up)),new T.Vector3(...to(fr.back.map(x=>-x)))).transpose();
-   g.applyMatrix4(m)
+   g.applyMatrix4(m);frame=p=>new T.Vector3(...to(p)).multiplyScalar(k).applyMatrix4(m)
   }
   colors=new T.BufferAttribute(new Float32Array(g.attributes.position.count*3).fill(1),3);
   if(!faces)for(let i=0;i<colors.count;i++)bare.toArray(colors.array,3*i);
@@ -90,13 +91,32 @@ export function makeView(canvas,still){
   camera.position.set(.62,.62,1);orbit.target.set(0,0,0);focus(plan?.steps.length?'hold':'',true);
   camera.position.copy(orbit.target).add(new T.Vector3(.62,.62,1));fit();orbit.update()
  }
+ function unmark(){
+  if(!marks)return;turn.remove(marks);marks.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});marks=null;
+  part.material.transparent=false;part.material.depthWrite=true;part.material.opacity=1;part.material.needsUpdate=true;part.castShadow=true
+ }
+ // Something a check found. The part turns to glass, so it can't hide inside.
+ function mark({faces,lines}){
+  if(!part||!frame)return;
+  focus('mark');marks=new T.Group();turn.add(marks);
+  const glow=new T.MeshBasicMaterial({color:tint.found,side:T.DoubleSide,toneMapped:false});
+  if(faces?.length){
+   const from=part.geometry.attributes.position.array,to=new Float32Array(faces.length*9);faces.forEach((f,i)=>to.set(from.subarray(9*f,9*f+9),9*i));
+   marks.add(new T.Mesh(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(to,3)),glow))
+  }
+  for(const [a,b] of lines||[]){
+   const p=frame(a),q=frame(b),d=q.clone().sub(p),rod=new T.Mesh(new T.CylinderGeometry(.028,.028,d.length()+.02,10),glow);
+   rod.position.copy(p).add(q).multiplyScalar(.5);rod.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());marks.add(rod)
+  }
+  const m=part.material;m.transparent=true;m.depthWrite=false;m.opacity=.3;m.needsUpdate=true;part.castShadow=false;draw()
+ }
  function focus(k,now=false){
-  step=k;if(!part)return;
+  unmark();step=k;if(!part)return;
   const held=k==='hold';if(block)block.visible=held;jaws.visible=held;tool.visible=false;
   paint();const to=pose(k);
-  if(now||still||turn.quaternion.angleTo(to)<.01){spin=null;turn.quaternion.copy(to);settle();tool.visible=!!k&&!held;orbit.update()}
+  if(now||still||turn.quaternion.angleTo(to)<.01){spin=null;turn.quaternion.copy(to);settle();tool.visible=!!tint[k];orbit.update()}
   else spin={from:turn.quaternion.clone(),to};
   draw()
  }
- return {show,focus}
+ return {show,focus,mark}
 }
