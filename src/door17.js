@@ -100,5 +100,5 @@ export function makeDoor({root,page,go}){
  document.addEventListener('drop',e=>{if(!carries(e))return;e.preventDefault();drop.hidden=true;const f=e.dataTransfer.files[0];if(f)open(f)});
  return {S,act,
   // A link straight here, or a reload, has no file to show. Use the sample.
-  enter(){if(!S.part&&!S.busy&&!S.error)open(0)}}
+  enter(file){if(file)open(file);else if(!S.part&&!S.busy&&!S.error)open(0)}}
 }

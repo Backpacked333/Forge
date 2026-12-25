@@ -11,7 +11,9 @@ const lit={top:0x0fae92,side:0x3f7fe0,under:0xe0942a,blocked:0xe23c1c};
 const groups=[,'top','under','side','blocked'],bare=new T.Color(0x7f8a90);
 const ease=t=>t<.5?4*t**3:1-(2-2*t)**3/2;
 
-export function makeView(canvas,still){
+// The bench itself: light, floor, camera and the cutter. `tick` runs before each
+// picture while something moves, and says whether to go on.
+export function makeStage(canvas){
  const rend=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
  rend.toneMapping=T.ACESFilmicToneMapping;rend.shadowMap.enabled=true;rend.shadowMap.type=T.PCFSoftShadowMap;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(30,1,.1,80),orbit=new OrbitControls(camera,canvas);
@@ -21,12 +23,28 @@ export function makeView(canvas,still){
  const floor=new T.Mesh(new T.PlaneGeometry(40,40),new T.ShadowMaterial({opacity:.42}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
  orbit.enablePan=false;orbit.enableZoom=false;orbit.minPolarAngle=.15;orbit.maxPolarAngle=1.5;
  const steel=new T.MeshStandardMaterial({color:0x59646a,metalness:.85,roughness:.38}),carbide=new T.MeshStandardMaterial({color:0xd6dcdf,metalness:1,roughness:.2});
- const turn=new T.Group(),jaws=new T.Group(),tool=new T.Group();scene.add(turn,jaws,tool);
+ const tool=new T.Group();scene.add(tool);
  tool.add(new T.Mesh(new T.CylinderGeometry(.075,.075,.62,32),carbide),new T.Mesh(new T.CylinderGeometry(.2,.13,.42,40),steel));tool.children[0].position.y=.31;tool.children[1].position.y=.8;
- let part=null,block=null,marks=null,frame=null,colors=null,faces=null,step='hold',spin=null,queued=0,size=[1,1,1],lean=new T.Vector3(0,1,0);
-
- const draw=()=>{queued||=requestAnimationFrame(now=>{queued=0;if(spin)advance(now);rend.render(scene,camera);if(spin)draw()})};
+ let queued=0;const stage={scene,camera,orbit,rend,tool,steel,tick:null,after:null,size:[1,1,1],draw,fit,look};
+ function draw(){queued||=requestAnimationFrame(now=>{queued=0;const more=stage.tick?.(now);rend.render(scene,camera);stage.after?.();if(more)draw()})}
  orbit.addEventListener('change',draw);
+ function fit(){
+  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
+  rend.setPixelRatio(Math.min(2,devicePixelRatio));rend.setSize(w,h,false);camera.aspect=w/h;
+  const r=Math.hypot(...stage.size)/2*1.12+.12,half=Math.atan(Math.tan(T.MathUtils.degToRad(15))*Math.min(1,camera.aspect));
+  const away=camera.position.clone().sub(orbit.target);if(!away.lengthSq())away.set(.62,.6,1);
+  camera.position.copy(orbit.target).add(away.setLength(r/Math.sin(half)));camera.updateProjectionMatrix();draw()
+ }
+ function look(x,y,z){camera.position.copy(orbit.target).add(new T.Vector3(x,y,z));fit();orbit.update()}
+ new ResizeObserver(fit).observe(canvas);
+ return stage
+}
+
+export function makeView(canvas,still){
+ const stage=makeStage(canvas),{scene,orbit,tool,steel,draw}=stage,turn=new T.Group(),jaws=new T.Group();scene.add(turn,jaws);
+ let part=null,block=null,marks=null,frame=null,colors=null,faces=null,step='hold',spin=null,lean=new T.Vector3(0,1,0);
+
+ stage.tick=now=>{if(spin)advance(now);return !!spin};
  function clear(g){for(const o of [...g.children]){g.remove(o);o.geometry.dispose()}}
  // Rest the part on the bench, whichever way it is turned.
  function settle(){
@@ -54,14 +72,6 @@ export function makeView(canvas,still){
   }
   colors.needsUpdate=true
  }
- function fit(){
-  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
-  rend.setPixelRatio(Math.min(2,devicePixelRatio));rend.setSize(w,h,false);camera.aspect=w/h;
-  const r=Math.hypot(...size)/2*1.12+.12,half=Math.atan(Math.tan(T.MathUtils.degToRad(15))*Math.min(1,camera.aspect));
-  const away=camera.position.clone().sub(orbit.target);if(!away.lengthSq())away.set(.62,.6,1);
-  camera.position.copy(orbit.target).add(away.setLength(r/Math.sin(half)));camera.updateProjectionMatrix();draw()
- }
- new ResizeObserver(fit).observe(canvas);
  function show(model,reach,plan){
   unmark();
   if(part){turn.remove(part);part.geometry.dispose();part.material.dispose()}
@@ -77,9 +87,9 @@ export function makeView(canvas,still){
   if(!faces)for(let i=0;i<colors.count;i++)bare.toArray(colors.array,3*i);
   g.setAttribute('color',colors);
   part=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.4,side:T.DoubleSide}));part.castShadow=part.receiveShadow=true;turn.add(part);
-  g.computeBoundingBox();size=g.boundingBox.getSize(new T.Vector3()).toArray();
+  g.computeBoundingBox();stage.size=g.boundingBox.getSize(new T.Vector3()).toArray();
   if(plan?.block){
-   const [w,d,h]=plan.block.map(v=>v*k);size=[w,h,d];
+   const [w,d,h]=plan.block.map(v=>v*k);stage.size=[w,h,d];
    block=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:0xcfd8dc,transparent:true,opacity:.24,metalness:.1,roughness:.3,depthWrite:false}));
    block.add(new T.LineSegments(new T.EdgesGeometry(block.geometry),new T.LineBasicMaterial({color:0xdfe8ea,transparent:true,opacity:.75})));turn.add(block);
    const grip=Math.min(.2,h*.22),tall=.34+grip;
@@ -88,8 +98,8 @@ export function makeView(canvas,still){
   }
   lean.set(0,1,0);
   if(fr&&reach.sides[0]){const d=reach.sides[0].d,on=v=>d[0]*v[0]+d[1]*v[1]+d[2]*v[2];lean.set(on(fr.right),on(fr.up),-on(fr.back)).normalize()}
-  camera.position.set(.62,.62,1);orbit.target.set(0,0,0);focus(plan?.steps.length?'hold':'',true);
-  camera.position.copy(orbit.target).add(new T.Vector3(.62,.62,1));fit();orbit.update()
+  orbit.target.set(0,0,0);focus(plan?.steps.length?'hold':'',true);
+  stage.look(.62,.62,1)
  }
  function unmark(){
   if(!marks)return;turn.remove(marks);marks.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});marks=null;
