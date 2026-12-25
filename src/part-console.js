@@ -62,7 +62,7 @@ export function consoleUI({world,reset,fade,batch,chime,floor,overnight}){
    v.querySelector('strong').textContent=name;v.querySelector('i').style.width=pct(progress);
    v.querySelector('span').textContent=(progress<.11?'Reading file':progress<.66?'Building the surface mesh':progress<.86?'Checking continuity':'Measuring the part')+' · '+pct(progress)
  }
- async function load(source=0){
+ async function load(source=0,metal){
    const id=++serial,bundled=source==='RX-5-base.step',local=typeof source!=='number'&&!bundled,name=bundled?source:local?source.name:examples[source][0];
    el('pxHint').hidden=true;S.playing=false;
    updateFile(.02,name);
@@ -79,7 +79,7 @@ export function consoleUI({world,reset,fade,batch,chime,floor,overnight}){
       let digest=crypto.subtle?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await f.arrayBuffer()))).map(q=>q.toString(16).padStart(2,'0')).join(''):'';
       if(id!==serial){data.geometry.dispose();return}
       const fresh=describeModel({...data,digest,bytes:f.size,evidence:analyzeGeometry(data)});
-      const options={metal:local||bundled?'al':examples[source][2],shortage:false,offline:-1};
+      const options={metal:metal||local||bundled?metal||'al':examples[source][2],shortage:false,offline:-1};
       const result=buildJob(fresh,options);
       model?.geometry.dispose();model=fresh;cfg=options;S.example=local||bundled?-1:source;
       job=S.job=result;S.booked=false;selectCheck(-1);S.wire=false;S.miss=false;S.rechecked=false;S.cuts=null;
@@ -91,8 +91,8 @@ export function consoleUI({world,reset,fade,batch,chime,floor,overnight}){
       dirty=true
    }finally{if(id===serial)el('pxWait').hidden=true}
  }
- function enter(f,keep=false){
-    if(f)load(f);
+ function enter(f,keep=false,metal){
+    if(f)load(f,metal);
     else if(job&&keep){dirty=true;reset()}
     else if(!job&&el('pxWait').hidden)load(0);
     else if(job)step(0,false);

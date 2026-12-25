@@ -100,7 +100,7 @@ export function makeWalk({host}){
    settle()
   }
   if(k==='take'){S.playing=false;host.open(list[S.n].open)}
-  if(k==='own')host.open(['cad']);if(k==='plan')host.open(['vision'])
+  if(k==='own')host.open(['part']);if(k==='plan')host.open(['vision'])
   // A pause is heard at once, even if the next picture takes a while.
   if(was&&!busy())host.hush()
  }
