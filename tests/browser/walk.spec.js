@@ -82,8 +82,8 @@ test('the walkthrough and the simulators leave each other as they were', async (
   await step(page, 'beyond').dispatchEvent('click');
   await expect(heading(page)).toHaveText(words('beyond'));
   await expect(page.locator('#pins')).toBeEmpty();
-  await press(page, 'See the three phases');
-  await expect(page.locator('.vNav [aria-current=true]')).toHaveText('What follows');
+  await press(page, 'See the road there');
+  await expect(page.locator('.vNav [aria-current=true]')).toHaveText('The road');
   await page.goto('/#network');
   await expect(page.locator('#pins')).toContainText('Phoenix');
 });
@@ -159,7 +159,7 @@ test.describe('words', () => {
 
   test('the Vision page starts the walkthrough, and the end leads back to the plan', async ({page}) => {
     await page.goto('/');
-    await page.getByRole('button', {name: 'Start the walkthrough'}).click();
+    await page.locator('.vCover').getByRole('button', {name: 'Start the walkthrough'}).click();
     await expect(heading(page)).toHaveText('See how it would work.');
     await expect(page.locator('header nav [aria-current=true]')).toHaveText('Walkthrough');
     await step(page, 'seats').dispatchEvent('click');
