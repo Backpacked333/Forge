@@ -231,13 +231,7 @@ export const buyers=[
 ];
 
 // 8. Where it goes. We move on when the test passes, not on a date.
-export const phases=[
- {key:'1',image:'day',name:'Phase 1',title:'Make it work once.',text:'It starts with one of three first tests. Software and cells both lead to a cell under our own roof, and that is where the loop closes, on real parts for a real customer.',gate:'100 different designs for real customers. At least 95 right the first time, none shipped wrong, and nobody at the machine after each first part.'},
- {key:'2',image:'hall',name:'Phase 2',title:'Copy what works.',text:'A hall of identical cells. A new cell knows on its first day what every other cell has learned.',gate:'A part proven in one cell comes out right the first time in another.',open:['explore','Walk the hall']},
- {key:'3',image:'site',name:'Phase 3',title:'Put it near everyone.',text:'Plain buildings close to the people who need parts. Send a design once, and the nearest site that can make it does.',gate:'If one site goes dark, the others deliver on the same day.',open:['network','Run the network']}
-];
 
-// 9. The people.
 export const seats=[
  {key:'robotics',image:'grip',name:'Robotics and automation',title:'Make the night boring.',own:'The cell: loading, turning parts over, sensing, and recovering when something goes wrong.',
   hard:'A robot can repeat one motion a million times. It struggles with a part it has never seen, wet with coolant, with a chip stuck underneath.',start:'One mill, one arm, ten different shapes. Find out what breaks.',unlock:'A shop with one shift uses 40 of the 168 hours in a week. You open the other 128.',you:'You have made a machine run unattended, and you know why it stopped.',go:['cell','Stop a mill at midnight']},

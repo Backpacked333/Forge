@@ -20,9 +20,12 @@ function frame(w, d, a, b, h) {
   return [...points, ...faces].join('\n') + '\n';
 }
 
-test('a visitor hands over a part on the front page and gets an answer', async ({page}) => {
-  await openWorld(page, '');
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.vCover').getByRole('button', {name: 'Choose your part'}).click()]);
+test('a visitor opens the model that reads a design and tries a part', async ({page}) => {
+  await openWorld(page, 'vision');
+  await page.getByRole('button', {name: 'See it plan a part'}).click();
+  await expect(answer(page).locator('h1')).toBeVisible();
+  await expect(page.locator('#dPage .rDemo')).toContainText('nothing here can be ordered');
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), answer(page).getByRole('button', {name: 'Choose your part'}).click()]);
   await chooser.setFiles(example('RX-5-base.step'));
   await expect(answer(page).locator('h1')).toHaveText('FORGE could make this in two grips.');
   await expect(answer(page).locator('h1')).toBeFocused();
@@ -32,7 +35,7 @@ test('a visitor hands over a part on the front page and gets an answer', async (
   expect(await fits(page)).toBeLessThanOrEqual(0);
   // The answer needs nothing from the factory behind it.
   await page.goBack();
-  await expect(page.locator('.vCover h1')).toBeInViewport();
+  await expect(page.locator('#vPage')).toBeVisible();
 });
 
 test('dropping a file anywhere on the page opens it', async ({page}) => {
@@ -53,8 +56,7 @@ test('dropping a file anywhere on the page opens it', async ({page}) => {
 });
 
 test('the choices change the price and the steps turn the part', async ({page}) => {
-  await openWorld(page, '');
-  await page.getByRole('button', {name: 'Try a sample'}).click();
+  await openWorld(page, 'part');
   const each = page.locator('[data-each]');
   await expect(each).toHaveText('$92.66');
   await answer(page).getByRole('button', {name: '± 0.01'}).click();
@@ -127,10 +129,7 @@ test('the part goes on to the CAD lab with its metal, and back', async ({page}) 
 
 test('the front door fits a phone', async ({page}) => {
   await page.setViewportSize({width: 390, height: 664});
-  await openWorld(page, '');
-  await expect(page.locator('.vCover h1')).toBeInViewport({ratio: 1});
-  await expect(page.locator('.vCover').getByRole('button', {name: 'Choose your part'})).toBeInViewport({ratio: 1});
-  await page.getByRole('button', {name: 'Try a sample'}).click();
+  await openWorld(page, 'part');
   await expect(answer(page).locator('h1')).toBeInViewport();
   expect(await fits(page)).toBeLessThanOrEqual(0);
 });

@@ -12,14 +12,12 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const usd=(v,n=0)=>'$'+v.toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:n});
 const price=v=>usd(v,v<100?2:0);
 const nap=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));
-const upload='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M3 14v4a2 2 0 002 2h14a2 2 0 002-2v-4"/></svg>';
-export const doorButtons=`<div class="vGo"><button class="vMain" data-v="pick">${upload}Choose your part</button><button class="vSoft" data-v="sample.0">Try a sample</button></div><p class="dNote"><span>Or drop the file anywhere on this page. </span>STEP, STL or OBJ. It stays on your device.</p>`;
 
 export function makeDoor({root,page,go}){
  const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
  const S={busy:'',error:'',file:null,part:null,sample:-1,step:'hold',show:'',metal:'al',qty:10,limit:0};
  let serial=0,view=null,plan=null,drawn=null;
- page.innerHTML=`<div class="dGrid"><div class="dView"><canvas aria-label="3D model of the part. Drag to turn it."></canvas><p class="dKey" data-key></p></div><div class="dSay"><div data-read role="status"></div><div data-answer></div></div></div>`;
+ page.innerHTML=`<div class="dGrid"><div class="dView"><canvas aria-label="3D model of the part. Drag to turn it."></canvas><p class="dKey" data-key></p></div><div class="dSay"><p class="rDemo">A working model of how FORGE would read a design. It isn’t a shop, and nothing here can be ordered. <button class="vLink" data-v="go.vision">Back to the vision</button></p><div data-read role="status"></div><div data-answer></div></div></div>`;
  root.insertAdjacentHTML('beforeend',`<input type="file" data-file hidden accept=".step,.stp,.stl,.obj" aria-label="Your part"><div class="dDrop" hidden><b>Drop it here</b><span>STEP, STL or OBJ</span></div>`);
  const $=q=>page.querySelector(q),input=root.querySelector('[data-file]'),drop=root.querySelector('.dDrop');
 
