@@ -1,11 +1,12 @@
 # FORGE World
 
-The vision for FORGE, a factory that takes in a design and sends out a finished part with nobody in the building. It is research and ideation, shown as things you can work with your hands.
+The vision for FORGE, a factory that takes in a design and sends out a finished part with nobody in the building. It is research and ideation, and not a product. It shows life today beside life after FORGE, the road from the first step to the moonshot, and how each piece would work.
 
-- **The front door** (`#part`) takes a part of your own. It shows how the part would be held and cut, a rough price, what a machinist would worry about, and what it would have to ask you first. The file is read in the browser and never leaves it.
+- **The Vision page** (`#vision`) opens the site. One made-up valley lives the same 90 days twice, with the same breakdowns: once as things are, and once with FORGE at any of four stages. Then come why parts take weeks, how the loop works, three first steps, the road to a hall near everyone, and what it is worth.
+- **The front door** (`#part`) is a model of how FORGE would read a design. It takes a part of your own. It shows how the part would be held and cut, a rough price, what a machinist would worry about, and what it would have to ask you first. The file is read in the browser and never leaves it.
 - **The repair demo** (`#repair`) follows a broken arm and its 1994 spec sheet to a new part. It decides, size by size, whether to believe the paper, the part or the owner. The part and its scan are made up.
 - **The walkthrough** (`#walk`) is the guided way in. It follows one order of 48 gearboxes from a cancelled delivery to a truck, then the three ways to start the business, then what it could become. Every step ends with the question the next one answers. The pictures are the simulators themselves, so any step can be taken over.
-- **The Vision and Phase 1 pages** make the same argument in words and sums: the goal, the problem, the seven decisions between a file and a box, and three ways to start.
+- **The Phase 1 page** (`#phase1`) lets you try each of the three ways to start and change every assumption.
 - **The simulators** are the working models behind it: one order, an overnight cell, a factory floor, CAD inspection and capacity planning.
 
 ## Run the downloaded copy
@@ -76,6 +77,7 @@ The included `.gitignore` keeps local secrets, installed packages and the prebui
 | Front door | [reach17.js](src/reach17.js) works out which surfaces a straight tool can reach, [check17.js](src/check17.js) measures corners, gaps and walls, [plan17.js](src/plan17.js) turns that into steps, questions and a price, [door17.js](src/door17.js) and [door17.css](src/door17.css) draw the page, and [view17.js](src/view17.js) shows the part. `node test-door17.mjs` and `node test-check17.mjs` check it on shapes with known answers. |
 | Repair demo | [arm18.js](src/arm18.js) draws, wears and snaps the arm, [repair18.js](src/repair18.js) reads the sheet, lines up the scan, measures and rebuilds, [repair-ui18.js](src/repair-ui18.js) and [repair-view18.js](src/repair-view18.js) show it. `node test-repair18.mjs` checks it. |
 | Navigation, layout and 3D rendering | [app.js](src/app.js), [index.html](src/index.html), [style.css](src/style.css), [render.js](src/render.js) |
+| Life now and after | [life19.js](src/life19.js) holds the valley, its breakdowns, the four stages, the road and the value. [life-view19.js](src/life-view19.js) draws the valley twice, [life-ui19.js](src/life-ui19.js) runs it, and [road19.js](src/road19.js) lays out the road and the value. `node test-life19.mjs` checks it. |
 | Vision and Phase 1 | [vision15.js](src/vision15.js) holds the words, sources and sums. [vision-ui15.js](src/vision-ui15.js) and [phase15.js](src/phase15.js) draw the pages, [vision15.css](src/vision15.css) styles them, and the pictures are in [assets/vision](src/assets/vision/). |
 | Shared look | [shell13.css](src/shell13.css) for every mode's type, buttons and player, [look13.js](src/look13.js) for shadow and lens, [look15.js](src/look15.js) for the light inside the halls, [grounds13.js](src/grounds13.js) for the campus outside the halls |
 | CAD import and geometry | [cad-reader.js](src/cad-reader.js), [cad-lens.js](src/cad-lens.js), [sample files](src/assets/examples/) |

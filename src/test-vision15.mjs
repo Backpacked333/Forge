@@ -2,7 +2,7 @@
 // produced, and every number on the page follows from what the page shows.
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {sources,tries,steps,lead,loop,into,minutesFor,costPerPart,shopCost,forgeCost,softwareCase,cellCase,factoryCase,options,cover,compare,requests,requestPrice,nights,night,nightAt,faultAt,clockAt,plants,allowed,proving,shift,week,when,buyers,phases,seats} from './vision15.js';
+import {sources,tries,steps,lead,loop,into,minutesFor,costPerPart,shopCost,forgeCost,softwareCase,cellCase,factoryCase,options,cover,compare,requests,requestPrice,nights,night,nightAt,faultAt,clockAt,plants,allowed,proving,shift,week,when,buyers,seats} from './vision15.js';
 import {photo} from './vision-kit15.js';
 import {visionScripts} from './visionvoice15.js';
 const near=(a,b,e=.01)=>assert.ok(Math.abs(a-b)<=e*Math.max(1,Math.abs(b)),a+' is not close to '+b);
@@ -73,7 +73,7 @@ for(const who of ['first','later'])for(const urgent of [false,true])for(const do
 assert.ok(week('later',{urgent:true}).late>0&&week('later').late===0&&week('first').running<week('later').running);
 assert.equal(when(0),'Mon 08:00');assert.equal(when(24),'Tue 08:00');
 
-for(const x of [...buyers,...phases,...seats,...loop,...options])for(const file of photo(x.shot||x.image,'').match(/assets\/vision\/[\w-]+\.webp/g))assert.ok(existsSync(file),file);
+for(const x of [...buyers,...seats,...loop,...options])for(const file of photo(x.shot||x.image,'').match(/assets\/vision\/[\w-]+\.webp/g))assert.ok(existsSync(file),file);
 for(const file of ['tools','load','parts','stopmill','stoprobot'])assert.ok(existsSync(`assets/vision/${file}.webp`),file);
 for(const k of ['v_software_later','v_cell_later'])assert.ok(visionScripts[k]);
 // One schedule and one set of sums: the week on show makes what the money panel says it makes.
