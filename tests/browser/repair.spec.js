@@ -6,8 +6,8 @@ const title = page => page.locator('#fPage h1');
 const fits = page => page.evaluate(() => { const e = document.querySelector('#vision'); return e.scrollWidth - e.clientWidth; });
 
 test('a broken part becomes a new one, step by step', async ({page}) => {
-  await openWorld(page, '');
-  await page.locator('.vCover').getByRole('button', {name: 'Fix a broken part'}).click();
+  await openWorld(page, 'vision');
+  await page.getByRole('button', {name: 'Rebuild a broken part'}).click();
   await expect(page).toHaveURL(/#repair$/);
   await expect(title(page)).toHaveText('A part breaks. Nobody makes it any more.');
   await next(page).click();

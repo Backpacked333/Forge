@@ -1,9 +1,11 @@
-import {sources,tries,quarter,designDays,steps,lead,loop,into,firstDesign,minutesFor,buyers,phases,seats,night} from './vision15.js';
+import {sources,steps,lead,loop,into,firstDesign,minutesFor,buyers,seats,night} from './vision15.js';
 import {makePhase1} from './phase15.js';
-import {photo,slider,matrix} from './vision-kit15.js';
+import {photo,slider} from './vision-kit15.js';
 import {icon} from './icons.js';
-import {makeDoor,doorButtons} from './door17.js';
+import {makeDoor} from './door17.js';
 import {makeRepair} from './repair-ui18.js';
+import {lifeSection,makeLifeUI} from './life-ui19.js';
+import {startSection,roadSection,valueSection,trySection,paintWorth} from './road19.js';
 
 const seatOf=k=>seats.find(s=>s.key===k);
 // Where each label sits on its photo, in hundredths of the picture.
@@ -19,6 +21,8 @@ const card=`<div class="vRecord"><b>Bearing mount, part 17 of 50</b><dl><div><dt
 // The seat may land anywhere from 42.000 to 42.025 mm. The simulator works in
 // distances from the middle of that band.
 const half=.0125;
+// Newer sections borrow a line that was recorded for the same idea, or stay quiet.
+const spoken={life:'v_why',moon:'',value:'',try:'v_end',end:''};
 function drift(run,on){
  const rows=run.parts.filter(p=>p.mill===0),w=470,h=290,x=p=>62+p.start/720*(w-72),y=v=>14+(.026-v)/.096*(h-28),out=rows.filter(p=>Math.abs(on?p.dev:p.raw)>half).length;
  const line=k=>rows.map((p,i)=>`${i&&!(rows[i-1].tool>p.tool)?'L':'M'}${x(p).toFixed(1)} ${y(p[k]).toFixed(1)}`).join(''),low=rows.reduce((a,b)=>b.raw<a.raw?b:a);
@@ -27,19 +31,18 @@ function drift(run,on){
 }
 
 export function makeVision({root,go,sound,copy}){
- const S={page:'vision',section:'cover',wait:21,auto:[],step:0,seat:'',saving:20,designs:100,recut:false,correct:true,drift:null};
- const nav=[['why','Why'],['problem','The problem'],['loop','The loop'],['start','Phase 1'],['buyers','Customers'],['after','What follows'],['team','Team']];
+ const S={page:'vision',section:'cover',cost:4000,stops:3,auto:[],step:0,seat:'',saving:20,designs:100,recut:false,correct:true,drift:null};
+ const nav=[['life','Now and after'],['problem','Why it takes weeks'],['loop','How it works'],['start','First step'],['after','The road'],['value','The value'],['try','Working models'],['team','Team']];
  root.innerHTML=`<div id="vPage">
  <section class="vCover" data-sec="cover">${photo('day','','vDay','100vw',true)}${photo('night','A robot arm loading a part in a dark machine shop, lit only by the running machines','vNight','100vw',true)}
-  <div class="vCoverText"><h1>Send a design.<br>Get the part.</h1><p>FORGE is a plan for factories that run themselves. Try the first step now: give it a part, and see how it would be held, cut and priced.</p>
-  ${doorButtons}<div class="dMore"><button class="vLink" data-v="go.repair">Fix a broken part</button><button class="vLink" data-v="go.walk">Start the walkthrough</button><button class="vLink" data-v="to.why">Read the plan</button><button class="vLink" data-v="phase1">Go to Phase 1</button></div></div>
-  <p class="vNote">This is research and ideation. The photos are concept images. The numbers come from our own simulations, or are marked as assumptions.</p></section>
+  <div class="vCoverText"><h1>Design it today.<br>Hold it tomorrow.</h1><p>That is the world FORGE wants to build, with factories that run themselves, close to everyone. See life today beside life after, and the road from here to there.</p>
+  <div class="vGo"><button class="vMain" data-v="to.life">See life before and after</button><button class="vSoft" data-v="go.walk">Start the walkthrough</button></div><div class="dMore"><button class="vLink" data-v="to.start">From first step to moonshot</button><button class="vLink" data-v="phase1">Go to Phase 1</button></div></div>
+  <p class="vNote">This is a vision, and not a product. No factory exists yet and nothing here is for sale. The photos are concept images, and the numbers are our own simulations or marked assumptions.</p></section>
  <div class="vNav" role="navigation" aria-label="Sections">${nav.map(([k,n])=>`<button data-v="to.${k}">${n}</button>`).join('')}</div>
 
- <section class="vLight" data-sec="why"><div class="vIn vTwo"><div><h2>Hardware moves at the speed of its parts.</h2><p>A software team can try an idea in an afternoon. A robot team draws a better bracket, then waits weeks to hold it. Every wait is a version they never got to try.</p><p class="vGoal">Our goal is easy to say: finish a design today, hold the part tomorrow.</p></div>
-  <div class="vTries">${slider('wait','Days to get a part',1,42,1,21,'21')}<div class="vCount"><b data-tries></b><span>versions tried in ${quarter} days</span></div><div class="vStrip" data-strip></div><p class="vKey vStripKey"><span><i class="d"></i>Designing</span><span><i class="w"></i>Waiting</span><span><i class="p"></i>Part in hand</span></p><p class="vSmall">21 days is our assumption for a small shop. So are the ${designDays} days of design before each order.</p></div></div></section>
+ ${lifeSection}
 
- <section class="vDark vProblem" data-sec="problem"><div class="vPlate">${photo('shop','A small machine shop with bins of parts waiting beside an idle machine')}<div class="vIn"><h2>The work takes days. The waiting takes weeks.</h2><p>Follow one order of 20 brackets through an ordinary shop. At every step it waits for the one person who knows what to do next.</p></div></div>
+ <section class="vDark vProblem" data-sec="problem"><div class="vPlate">${photo('shop','A small machine shop with bins of parts waiting beside an idle machine')}<div class="vIn"><h2>Why life is like that: the waiting.</h2><p>The work takes days. The waiting takes weeks. Follow one order of 20 brackets through an ordinary shop. At every step it waits for the one person who knows what to do next.</p></div></div>
   <div class="vIn"><div class="vLeadTop"><div class="vCount"><b data-days></b><span data-days-unit></span></div><p data-lead-says></p></div><div class="vLead" data-lead></div>
   <p class="vAsk">Hand a step to FORGE and see what changes.</p><div class="vToggles" data-toggles></div>
   <div class="vGo"><button class="vMain" data-v="all">Hand over all six</button><button class="vLink" data-v="none">Start again</button></div>
@@ -51,43 +54,38 @@ export function makeVision({root,go,sound,copy}){
   <p class="vGoal">What’s missing is the judgment that connects them: what to do next, and why. That is what we want to build.</p>
   <div class="vOthers"><h3>Who already does part of this</h3><dl><div><dt>Fast part services</dt><dd>They price a 3D file in minutes, and the fastest ship a simple part the next day. As far as we can tell, the hard parts still wait for a person.</dd></div><div><dt>Programming software</dt><dd>It drafts tool paths. Someone still decides how to hold the part, and stands by for the first one.</dd></div><div><dt>Robot and pallet cells</dt><dd>They run a mix of parts all night, once a person has held and proven each one.</dd></div></dl><p>Each of these works today. We want to join them into one loop, so a design nobody has made before moves just as fast.</p></div></div></section>
 
- <section class="vDark vLoop" data-sec="loop"><div class="vIn"><div class="vLoopHead"><h2>One part, from file to box</h2><p>Seven decisions. Each one only makes sense because of the one before it, so follow what gets handed on.</p></div>
+ <section class="vDark vLoop" data-sec="loop"><div class="vIn"><div class="vLoopHead"><h2>How it works: one part, from file to box</h2><p>Seven decisions. Each one only makes sense because of the one before it, so follow what gets handed on.</p></div>
   <div class="vRail" role="tablist" aria-label="Steps of the loop">${loop.map((l,i)=>`<button role="tab" id="loop-${l.key}" aria-controls="stage" data-v="step.${i}" data-own="${l.seat}"><i></i>${l.name}</button>`).join('')}</div>
   <div class="vStage" id="stage" role="tabpanel"><div class="vSay" data-say aria-live="polite"></div><div class="vFig"><figure class="vShot" data-shot></figure><div data-over></div></div></div>
   <div class="vPass" data-pass></div>
   <div class="vGo"><button class="vSoft" data-v="stepBack" aria-label="Previous step">${icon('left')}</button><button class="vMain" data-v="stepOn"></button><button class="vLink" data-v="go.cell">Watch it run in 3D</button>
    <div class="vSeat"><span id="seatAsk">What would you own?</span><div role="group" aria-labelledby="seatAsk">${seats.map(s=>`<button data-v="seat.${s.key}" aria-pressed="false">${s.name}</button>`).join('')}</div></div></div></div></section>
 
- <section class="vDark vMend" data-sec="mend"><div class="vIn"><div><h2>It could bring old parts back, too.</h2><p>A machine stops because one part broke, and nobody makes it any more. Send what is left and the sheet it was made from. FORGE would work out what is broken, what is worn and what someone changed, then make it as it was meant to be.</p><div class="vGo"><button class="vMain" data-v="go.repair">Fix a broken part</button></div><p class="vSmall">A demonstration with a made-up part. We don’t take parts in yet.</p></div><figure>${photo('caliper','Two hands measuring a machined part beside its drawing')}</figure></div></section>
-
  <section class="vLight" data-sec="memory"><div class="vIn vTwo"><div><h2>The hundredth part should be easier than the first.</h2><p>In most shops, what worked stays in one person’s head. When they retire, it leaves with them. Here every part leaves its answer behind, so each new design starts closer to finished.</p><p>That is what makes this a company and not a machine shop. The machines can be bought by anyone. The memory can’t.</p></div>
   <div class="vMemory"><div data-memory></div><div class="vPair">${slider('designs','Different designs made',1,1000,1,100,'100')}${slider('saving','Work saved each time experience doubles',5,35,1,20,'20%')}</div><p class="vSmall">An assumption, and the first thing we would try to prove. The first design takes ${firstDesign/60} hours of expert time here.</p></div></div></section>
 
- <section class="vDark" data-sec="start"><div class="vIn"><div class="vHead"><h2>We don’t have to build all of it first.</h2><p>We could start by selling the thinking, the machine or the part. The loop is the same in all three. What changes is how much of it we own, who pays, and how much money it takes to begin.</p></div>${matrix('')}
-  <div class="vGo"><button class="vMain" data-v="phase1">Try all three in Phase 1</button></div></div></section>
+ ${startSection}
 
  <section class="vLight" data-sec="buyers"><div class="vIn"><div class="vHead"><h2>The first customers aren’t the final ones.</h2><p>The companies we want most are the hardest to win. They buy from suppliers who can prove years of good parts. So we start with people who need speed, and let every order build that proof. This is the order for selling parts. Software and cells begin with other buyers, shown in Phase 1.</p></div>
   <ol class="vBuyers">${buyers.map(b=>`<li>${photo(b.image,'','','(max-width:760px) 100vw, 33vw')}<span>${b.when}</span><h3>${b.who}</h3><p class="vEg">${b.eg}</p><p><b>${b.buy}</b> ${b.why}</p><p class="vGives"><b>What they give us</b>${b.gives}</p></li>`).join('')}</ol>
   <p class="vGoal">Speed wins the first order. Variety trains the system. The record wins the last one.</p></div></section>
 
- <section class="vDark" data-sec="after"><div class="vIn"><div class="vHead"><h2>What follows Phase 1</h2><p>We move on when a test is passed, not when a date arrives. A copy of something that doesn’t work is just two problems.</p></div>
-  <div class="vPhases">${phases.map(p=>`<article><figure>${photo(p.image,'','','(max-width:760px) 100vw, 60vw')}</figure><div><span>${p.name}</span><h3>${p.title}</h3><p>${p.text}</p><p class="vGate"><b>We move on when</b>${p.gate}</p>${p.open?`<button class="vLink" data-v="go.${p.open[0]}">${p.open[1]}${icon('right')}</button>`:'<button class="vLink" data-v="phase1">Compare the three ways'+icon('right')+'</button>'}</div></article>`).join('')}</div></div></section>
+ ${roadSection}
+
+ ${valueSection}
+
+ ${trySection}
 
  <section class="vLight vTeam" data-sec="team"><div class="vIn"><div class="vHead"><h2>Three people we’re looking for</h2><p>None of these jobs works without the other two. That is why we are looking for a founding team, and not for employees.</p></div>
   ${seats.map(s=>`<article data-own="${s.key}" id="seat-${s.key}">${photo(s.image,'','','(max-width:760px) 100vw, 45vw')}<div><span>${s.name}</span><h3>${s.title}</h3><dl><div><dt>You own</dt><dd>${s.own}</dd></div><div><dt>The hard part</dt><dd>${s.hard}</dd></div><div><dt>Where you’d start</dt><dd>${s.start}</dd></div><div><dt>What it unlocks</dt><dd>${s.unlock}</dd></div><div><dt>You, probably</dt><dd>${s.you}</dd></div></dl><button class="vLink" data-v="go.${s.go[0]}">${s.go[1]}${icon('right')}</button></div></article>`).join('')}</div></section>
 
- <section class="vDark vEnd" data-sec="end">${photo('ship','Finished parts packed in a box beside an open loading door at sunrise')}<div class="vIn"><h2>Bring a part we can’t make.</h2><p>Open a design of your own and watch the planner take it apart. If it gets something wrong, or one of the three seats sounds like yours, tell the person who sent you this link.</p><div class="vGo"><button class="vMain" data-v="pick">Choose your part</button><button class="vSoft" data-v="copy">Copy the link to this page</button></div></div></section>
+ <section class="vDark vEnd" data-sec="end">${photo('ship','Finished parts packed in a box beside an open loading door at sunrise')}<div class="vIn"><h2>None of this exists yet.</h2><p>It starts with a few people and one part made well. If you want to live in that valley, or one of the three seats sounds like yours, tell the person who sent you this link.</p><div class="vGo"><button class="vMain" data-v="to.life">See it once more</button><button class="vSoft" data-v="copy">Copy the link to this page</button></div></div></section>
  </div><div id="pPage" hidden></div><div id="dPage" hidden></div><div id="fPage" hidden></div>`;
 
  const $=q=>root.querySelector(q),$$=q=>[...root.querySelectorAll(q)],still=matchMedia('(prefers-reduced-motion:reduce)').matches;
- const phase=makePhase1({root:$('#pPage'),go}),door=makeDoor({root,page:$('#dPage'),go}),repair=makeRepair({root,page:$('#fPage'),go});
+ const phase=makePhase1({root:$('#pPage'),go}),door=makeDoor({root,page:$('#dPage'),go}),repair=makeRepair({root,page:$('#fPage'),go}),life=makeLifeUI({root,scrollTo:k=>to(k)});
 
- function paintTries(){
-   const n=tries(S.wait),one=S.wait+designDays,p=v=>v/quarter*100;
-   $('[data-tries]').textContent=n;$('[data-out=wait]').textContent=S.wait;
-   let h='';for(let d=0;d<quarter;d+=one){h+=`<i class="d" style="left:${p(d)}%;width:${Math.min(p(designDays),100-p(d))}%"></i>`;if(d+designDays<quarter)h+=`<i class="w" style="left:${p(d+designDays)}%;width:${Math.min(p(S.wait),100-p(d+designDays))}%"></i>`;if(d+one<=quarter)h+=`<i class="p" style="left:${p(d+one)}%"></i>`}
-   $('[data-strip]').innerHTML=h
- }
+ const paintValue=()=>{$('[data-worth]').innerHTML=paintWorth(S);$('[data-out=cost]').textContent='$'+S.cost.toLocaleString('en-US');$('[data-out=stops]').textContent=S.stops};
  function paintLead(){
    const base=lead(),now=lead(S.auto),hours=now.days<2;
    $('[data-days]').textContent=hours?Math.round(now.days*24):now.days.toFixed(now.days<10?1:0);$('[data-days-unit]').textContent=hours?'hours for 20 brackets':'working days for 20 brackets';
@@ -152,7 +150,7 @@ export function makeVision({root,go,sound,copy}){
  }
  function act(v){
    const [a,k]=v.split('.');
-   if(door.act(a,k)||repair.act(a,k))return;
+   if(door.act(a,k)||repair.act(a,k)||life.act(a,k))return;
    if(a==='to')to(k);
    if(a==='phase1')go('phase1');
    if(a==='option')go('phase1',k);
@@ -173,17 +171,17 @@ export function makeVision({root,go,sound,copy}){
    if(a==='copy')copy(root.querySelector('[data-v=copy]'))
  }
  root.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b&&!b.disabled)act(b.dataset.v)});
- root.addEventListener('input',e=>{const k=e.target.dataset?.range;if(!k||!(k in S))return;S[k]=+e.target.value;if(k==='wait')paintTries();else paintMemory()});
+ root.addEventListener('input',e=>{const k=e.target.dataset?.range;if(!k||!(k in S))return;S[k]=+e.target.value;if(k==='cost'||k==='stops')paintValue();else paintMemory()});
  const secs=$$('#vPage [data-sec]'),tabs=$$('.vNav button');
  function spy(){
    if(S.page==='phase1'){S.section=phase.S.option;return}
    if(S.page==='part'||S.page==='repair'){S.section=S.page;return}
    const mid=root.scrollTop+root.clientHeight*.42;let cur=secs[0];for(const s of secs)if(s.offsetTop<=mid)cur=s;
-   S.section=cur.dataset.sec;const tab={now:'problem',memory:'loop',end:'team'}[S.section]||S.section;
+   S.section=cur.dataset.sec;const tab={now:'problem',memory:'loop',buyers:'start',moon:'after',end:'team'}[S.section]||S.section;
    tabs.forEach(t=>t.setAttribute('aria-current',String(t.dataset.v==='to.'+tab)))
  }
  root.addEventListener('scroll',spy,{passive:true});
- paintTries();paintLead();paintStep();paintMemory();paintSeat();spy();
+ paintValue();paintLead();paintStep();paintMemory();paintSeat();spy();
  return {S,open,to,
    get option(){return phase.S.option},
    // Narration follows what is on screen: the section, or the step of the loop.
@@ -191,7 +189,7 @@ export function makeVision({root,go,sound,copy}){
      // Nothing is recorded for a part the guide has never seen.
      if(S.page==='part'||S.page==='repair')return '';
      if(S.page==='phase1')return 'v_'+phase.S.option+(phase.S.who==='later'&&['software','cell'].includes(phase.S.option)?'_later':'');
-     return S.section==='loop'?'v_loop_'+loop[S.step].key:'v_'+S.section
+     return S.section==='loop'?'v_loop_'+loop[S.step].key:spoken[S.section]??'v_'+S.section
    },
    // Arrows move between tabs, or between steps while the page itself has the focus.
    key(k,target){

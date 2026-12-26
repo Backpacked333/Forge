@@ -15,7 +15,7 @@ export function makeRepair({root,page,go}){
  const S={step:0,at:84,worn:.12,follow:'part',copy:false,pick:'',seen:99};
  let data=null,view=null,job=null,timer=0;
  page.innerHTML=`<div class="dGrid"><div class="dView"><canvas aria-label="3D model of the arm. Drag to turn it."></canvas><div class="rTags" aria-hidden="true"></div><p class="dKey">Drag to turn it</p></div>
- <div class="dSay rSay"><div class="rRail" role="navigation" aria-label="Steps">${steps.map(([k,n],i)=>`<button data-v="fix.${i}" aria-label="${i+1}. ${n}" title="${n}"><i>${i+1}</i></button>`).join('')}</div><div data-fix aria-live="polite"></div>
+ <div class="dSay rSay"><p class="rDemo">A working model of how an old part could come back. FORGE doesn’t take in parts. <button class="vLink" data-v="go.vision">Back to the vision</button></p><div class="rRail" role="navigation" aria-label="Steps">${steps.map(([k,n],i)=>`<button data-v="fix.${i}" aria-label="${i+1}. ${n}" title="${n}"><i>${i+1}</i></button>`).join('')}</div><div data-fix aria-live="polite"></div>
  <div class="vGo rGo"><button class="vSoft" data-v="fixBack" aria-label="Previous step">${icon('left')}</button><button class="vMain" data-v="fixOn"></button></div>
  <p class="vSmall">This is a demonstration. The arm, its owner, the damage and the scan are made up, and so are the readings in step 7. Reading the sheet, lining up the scan, measuring it and planning the cuts all really run in your browser. FORGE doesn’t take in parts yet.</p></div></div>`;
  const $=q=>page.querySelector(q),$$=q=>[...page.querySelectorAll(q)];
