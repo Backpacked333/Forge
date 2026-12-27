@@ -8,7 +8,8 @@ const fits = page => page.evaluate(() => { const e = document.querySelector('#vi
 
 test('the site opens on the vision and leads to Phase 1', async ({page}) => {
   await openWorld(page, '');
-  await expect(vision(page).locator('h1')).toHaveText(/Send a design/);
+  await expect(vision(page).locator('h1')).toHaveText(/Design it today/);
+  await expect(vision(page).locator('.vNote')).toContainText('not a product');
   await expect(page.locator('header nav [aria-current=true]')).toHaveText('Vision');
   await press(page, 'Go to Phase 1');
   await expect(page.locator('header nav [aria-current=true]')).toHaveText('Phase 1');

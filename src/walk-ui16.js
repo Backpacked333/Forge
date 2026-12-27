@@ -57,7 +57,7 @@ export function makeWalk({host}){
   const jump=b.jump?`<div class="walkJump">${b.jump.map(([k,name,line])=>`<button data-walk="key.${k}"><b>${name}</b><span>${line}</span></button>`).join('')}</div>`:'';
   const tryIt=c?`<div class="walkTry"><span>${c.ask}</span><div>${c.list(truth).map(([k,label])=>`<button data-walk="pick.${k}" aria-pressed="${S.pick===k}">${label}</button>`).join('')}</div></div>`:'';
   const next=b.so?`<button class="walkNext" data-walk="next"><i></i><span>Next</span><b>${b.so}</b>${icon('right')}</button>`
-   :`<div class="walkGo">${act('plan','Read the plan','cta')}${act('own','Try your own part','quiet')}${act('to.0','Start again','link','reset')}</div>`;
+   :`<div class="walkGo">${act('plan','Read the plan','cta')}${act('own','See life now and after','quiet')}${act('to.0','Start again','link','reset')}</div>`;
   return where+said+table+seats+jump+facts(r?r.facts:b.facts?.(truth),!r&&b.rows)+tryIt+next+`<div class="walkMore">${links}</div>`
  }
  function paint(){
@@ -100,7 +100,7 @@ export function makeWalk({host}){
    settle()
   }
   if(k==='take'){S.playing=false;host.open(list[S.n].open)}
-  if(k==='own')host.open(['part']);if(k==='plan')host.open(['vision'])
+  if(k==='own')host.open(['vision','life']);if(k==='plan')host.open(['vision'])
   // A pause is heard at once, even if the next picture takes a while.
   if(was&&!busy())host.hush()
  }
